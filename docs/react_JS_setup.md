@@ -1,0 +1,157 @@
+# ReactJS - Detaljan Vodič za Instalaciju, Podešavanje i Razvoj
+ 
+---
+
+## 1. Uvod u ReactJS
+
+ReactJS je moderna i efikasna JavaScript biblioteka kreirana za izgradnju korisničkih interfejsa (UI) u web aplikacijama. Razvio ju je tim iz Facebook-a kako bi olakšao pravljenje dinamičnih, interaktivnih i responzivnih korisničkih elemenata koji se lako održavaju i ponovo koriste kroz koncept komponenti. React koristi deklarativni pristup koji omogućava programerima da definišu kako UI treba da izgleda u određenom trenutku, a biblioteka automatski upravlja promenama u prikazu na osnovu promena podataka.
+
+---
+
+## 2. Tehnički zahtevi
+
+- Operativni sistem: Windows 10+, macOS 10.14+, Ubuntu 18.04+
+- Node.js: Verzija 16+ (LTS)
+- RAM: Minimum 4 GB (preporučeno 8 GB+)
+- Browser: Google Chrome ili Firefox
+- Editor: Visual Studio Code sa pluginima (React Snippets, ESLint, Prettier)
+
+---
+
+## 3. Instalacija i Podešavanje Okruženja
+
+### 3.1 Instalacija Node.js i npm
+
+Node.js i njegov paket menadžer npm su neophodni za pokretanje React aplikacija.
+
+### 3.1.1 Windows
+
+- Otvoriti pregledač i posetiti zvanični sajt: [https://nodejs.org/en/download/](https://nodejs.org/en/download/)
+
+- Preuzeti **LTS (Long Term Support)** verziju za Windows (instalacioni `.msi` fajl).
+
+- Pokrenuti preuzeti fajl i pratiti dalje korake:  
+
+  - Kliknuti "Next"  
+  - Prihvatiti licencni ugovor  
+  - Izabrati lokaciju instalacije ili ostaviti podrazumevanu  
+  - Kliknuti "Next" do završetka instalacije
+
+- Nakon instalacije, otvoriti **Command Prompt** ili **PowerShell** i proveriti da li su Node.js i npm uspešno instalirani:
+
+  - node -v
+  - npm -v
+
+Ako su obe komande uspešne i prikazuju verziju, instalacija je uspešna.
+
+### 3.1.2 macOS
+
+- Najjednostavniji način je korišćenje Homebrew paketa (instalirati ga sa https://brew.sh/):
+
+- Otvoriti Terminal i uneti:
+
+  - brew install node
+
+- Kada se instalacija završi, proveriti verzije:
+
+  - node -v
+  - npm -v
+
+Ako su obe komande uspešne i prikazuju verziju, instalacija je uspešna.
+
+Alternativno, možete skinuti Node.js instalacioni paket direktno sa nodejs.org i instalirati ga kao na Windowsu.
+
+### 3.1.3 Linux (Ubuntu)
+
+- Otvoriti terminal.
+
+- Ažurirati listu paketa:
+
+  - sudo apt update
+
+- Instalirati Node.js (koristi LTS verziju):
+
+- Najbolji način je instalacija preko NodeSource repozitorijuma:
+
+  - curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+  - sudo apt-get install -y nodejs
+
+- Proveriti instalaciju Node.js i npm:
+
+  - node -v 
+  - npm -v
+
+Ako su obe komande uspešne i prikazuju verziju, instalacija je uspešna.
+
+---
+
+## 4. Kreiranje React Projekta
+
+### 4.1 Create React App (CRA)
+
+Create React App (CRA) je zvanični alat za brzo postavljanje React projekata. Automatski konfiguriše sve neophodne alate kao što su Webpack, Babel i ESLint.
+
+- Otvoriti terminal ili komandnu liniju.
+
+- Preći u direktorijum gde želite da kreirate projekat, npr:
+
+  - cd ~/Documents
+
+- Kreirati novi React projekat komandom:
+
+  - npx create-react-app ime-projekta
+  - npx pokreće alat bez potrebe za globalnom instalacijom.
+
+- Ući u direktorijum projekta:
+
+  - cd ime-projekta
+
+- Pokrenuti razvojni server:
+
+  - npm start
+
+Otvoriti u browseru adresu: http://localhost:3000 ili zadržati Ctrl i kliknuti mišem na link server-a u terminal-u
+
+- Struktura osnovnog React projekta
+
+Nakon kreiranja projekta se možе videti sledeća struktura:
+
+ime-projekta/
+├── node_modules/       # Instalirani paketi
+├── public/             # Javne datoteke (index.html, favicon)
+├── src/                # Izvorni kod aplikacije
+│   ├── App.js          # Glavna React komponenta
+│   ├── index.js        # Ulazna tačka aplikacije
+│   └── ...             # Ostale komponente i fajlovi
+├── package.json        # Opis projekta i zavisnosti
+└── README.md           # Automatski generisani fajl sa informacijama
+
+src/index.js — pokreće React aplikaciju i renderuje je u public/index.html.
+
+src/App.js — glavna React komponenta koja se može menjati.
+
+---
+
+## 5. Osnovni React Koncepti
+
+- JSX (JavaScript XML)
+- Komponente
+- Props (Properties)
+- State (Stanje)
+- Event Handling
+- Conditional Rendering
+
+---
+
+## 6. Zaključak i Resursi
+
+ReactJS u kombinaciji sa modernim alatima poput Vite-a (alat za razvoj web aplikacija), Tailwind CSS-a (framework za brže pisanje stilova) i VS Code-a predstavlja snažan temelj za izgradnju savremenih frontend aplikacija. Omogućava komponentno baziran razvoj, efikasno upravljanje stanjima i laku integraciju sa dizajnerskim rešenjima iz alata kao što je Figma. Zahvaljujući velikoj zajednici i bogatom ekosistemu dodataka, React omogućava brzo prototipisanje, lakše održavanje koda i bržu isporuku funkcionalnih proizvoda spremnih za produkciju.
+
+---
+
+## 7. Preporučeni linkovi:
+
+- [Zvanična dokumentacija ReactJS](https://reactjs.org/)
+- [Create React App GitHub](https://github.com/facebook/create-react-app)
+- [Node.js download](https://nodejs.org/en/download/)
+- [Homebrew (macOS)](https://brew.sh/)
