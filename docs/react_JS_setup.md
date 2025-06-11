@@ -26,18 +26,18 @@ Node.js i njegov paket menadžer npm su neophodni za pokretanje React aplikacija
 
 ### 3.1.1 Windows
 
-- Otvori pregledač i poseti zvanični sajt: [https://nodejs.org/en/download/](https://nodejs.org/en/download/)
+- Otvoriti pregledač i posetiti zvanični sajt: [https://nodejs.org/en/download/](https://nodejs.org/en/download/)
 
-- Preuzmi **LTS (Long Term Support)** verziju za Windows (instalacioni `.msi` fajl).
+- Preuzeti **LTS (Long Term Support)** verziju za Windows (instalacioni `.msi` fajl).
 
-- Pokreni preuzeti fajl i prati dalje korake:  
+- Pokrenuti preuzeti fajl i pratiti dalje korake:  
 
-  - Klikni "Next"  
-  - Prihvati licencni ugovor  
-  - Izaberi lokaciju instalacije ili ostavi podrazumevanu  
-  - Klikni "Next" do završetka instalacije
+  - Kliknuti "Next"  
+  - Prihvatiti licencni ugovor  
+  - Izabrati lokaciju instalacije ili ostaviti podrazumevanu  
+  - Kliknuti "Next" do završetka instalacije
 
-- Nakon instalacije, otvori **Command Prompt** ili **PowerShell** i proveri da li su Node.js i npm uspešno instalirani:
+- Nakon instalacije, otvoriti **Command Prompt** ili **PowerShell** i proveriti da li su Node.js i npm uspešno instalirani:
 
   - node -v
   - npm -v
@@ -46,38 +46,37 @@ Ako su obe komande uspešne i prikazuju verziju, instalacija je uspešna.
 
 ### 3.1.2 macOS
 
-- Najjednostavniji način je korišćenje Homebrew paketa (ako nemaš Homebrew, instaliraj ga sa https://brew.sh/):
+- Najjednostavniji način je korišćenje Homebrew paketa (instalirati ga sa https://brew.sh/):
 
-- Otvori Terminal i unesi:
+- Otvoriti Terminal i uneti:
 
   - brew install node
 
-- Kada se instalacija završi, proveri verzije:
+- Kada se instalacija završi, proveriti verzije:
 
   - node -v
   - npm -v
 
 Ako su obe komande uspešne i prikazuju verziju, instalacija je uspešna.
 
-Alternativno, možeš skinuti Node.js instalacioni paket direktno sa nodejs.org i instalirati ga kao na Windowsu.
+Alternativno, možete skinuti Node.js instalacioni paket direktno sa nodejs.org i instalirati ga kao na Windowsu.
 
 ### 3.1.3 Linux (Ubuntu)
 
-- Otvori terminal.
+- Otvoriti terminal.
 
-- Ažuriraj listu paketa:
+- Ažurirati listu paketa:
 
   - sudo apt update
-  
 
-- Instaliraj Node.js (koristi LTS verziju):
+- Instalirati Node.js (koristi LTS verziju):
 
 - Najbolji način je instalacija preko NodeSource repozitorijuma:
 
   - curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
   - sudo apt-get install -y nodejs
 
-- Proveri instalaciju Node.js i npm:
+- Proveriti instalaciju Node.js i npm:
 
   - node -v 
   - npm -v
@@ -92,30 +91,30 @@ Ako su obe komande uspešne i prikazuju verziju, instalacija je uspešna.
 
 Create React App (CRA) je zvanični alat za brzo postavljanje React projekata. Automatski konfiguriše sve neophodne alate kao što su Webpack, Babel i ESLint.
 
-- Otvori terminal ili komandnu liniju.
+- Otvoriti terminal ili komandnu liniju.
 
-- Navigiraj do foldera gde želiš da kreiraš projekat, npr:
+- Preći u direktorijum gde želite da kreirate projekat, npr:
 
   - cd ~/Documents
 
-- Kreiraj novi React projekat komandom:
+- Kreirati novi React projekat komandom:
 
   - npx create-react-app ime-projekta
   - npx pokreće alat bez potrebe za globalnom instalacijom.
 
-- Uđi u direktorijum projekta:
+- Ući u direktorijum projekta:
 
   - cd ime-projekta
 
-- Pokreni razvojni server:
+- Pokrenuti razvojni server:
 
   - npm start
 
-Otvori u browseru adresu: http://localhost:3000 ili zadrži Ctrl i klikni mišem na link server-a u terminal-u
+Otvoriti u browseru adresu: http://localhost:3000 ili zadržati Ctrl i kliknuti mišem na link server-a u terminal-u
 
 - Struktura osnovnog React projekta
 
-Nakon kreiranja projekta videćeš sledeću strukturu:
+Nakon kreiranja projekta se možе videti sledeća struktura:
 
 ime-projekta/
 ├── node_modules/       # Instalirani paketi
@@ -129,7 +128,7 @@ ime-projekta/
 
 src/index.js — pokreće React aplikaciju i renderuje je u public/index.html.
 
-src/App.js — glavni React komponent koji se može menjati.
+src/App.js — glavna React komponenta koja se može menjati.
 
 ---
 
@@ -146,7 +145,7 @@ src/App.js — glavni React komponent koji se može menjati.
 
 ## 6. Zaključak i Resursi
 
-ReactJS u kombinaciji sa modernim alatima poput Vite-a, Tailwind CSS-a i VS Code-a predstavlja snažan temelj za izgradnju savremenih frontend aplikacija. Omogućava komponentno baziran razvoj, efikasno upravljanje stanjima i laku integraciju sa dizajnerskim rešenjima iz alata kao što je Figma. Zahvaljujući velikoj zajednici i bogatom ekosistemu dodataka, React omogućava brzo prototipisanje, lakše održavanje koda i bržu isporuku funkcionalnih proizvoda spremnih za produkciju.
+ReactJS u kombinaciji sa modernim alatima poput Vite-a (alat za razvoj web aplikacija), Tailwind CSS-a (framework za brže pisanje stilova) i VS Code-a predstavlja snažan temelj za izgradnju savremenih frontend aplikacija. Omogućava komponentno baziran razvoj, efikasno upravljanje stanjima i laku integraciju sa dizajnerskim rešenjima iz alata kao što je Figma. Zahvaljujući velikoj zajednici i bogatom ekosistemu dodataka, React omogućava brzo prototipisanje, lakše održavanje koda i bržu isporuku funkcionalnih proizvoda spremnih za produkciju.
 
 ---
 

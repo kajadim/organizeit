@@ -33,11 +33,11 @@ React Native CLI se koristi za kreiranje i upravljanje projektima.
 
 ### 3.3 Instalacija Android Studio (Windows/macOS/Linux)
 
-1. Preuzmi i instaliraj Android Studio sa [https://developer.android.com/studio](https://developer.android.com/studio)
+1. Preuzeti i instalirati Android Studio sa [https://developer.android.com/studio](https://developer.android.com/studio)
 
-2. Tokom instalacije, obavezno izaberi instalaciju Android SDK, Android SDK Platform i Android Virtual Device (AVD).
+2. Tokom instalacije, obavezno izabrati instalaciju Android SDK, Android SDK Platform i Android Virtual Device (AVD).
 
-3. Postavi ANDROID_HOME promenljivu okruženja:
+3. Postaviti ANDROID_HOME promenljivu okruženja:
 
     - Na Windowsu:
 
@@ -53,8 +53,8 @@ React Native CLI se koristi za kreiranje i upravljanje projektima.
 
     - Instalacija Xcode (samo macOS)
 
-        - Preuzmi i instaliraj Xcode iz Mac App Store.
-        - Otvori Xcode i instaliraj dodatne alate (Command Line Tools).
+        - Preuzeti i instalirati Xcode iz Mac App Store.
+        - Otvoriti Xcode i instalirati dodatne alate (Command Line Tools).
 
 ---
 
@@ -62,17 +62,17 @@ React Native CLI se koristi za kreiranje i upravljanje projektima.
 
 ### 4.1 Kreiranje projekta pomoću React Native CLI
 
-- Otvori terminal ili komandnu liniju.
+- Otvoriti terminal ili komandnu liniju.
 
-- Kreiraj novi projekat komandom:
+- Kreirati novi projekat komandom:
 
     - react-native init ImeProjekta
 
-- Uđi u direktorijum projekta:
+- Ući u direktorijum projekta:
 
     - cd ImeProjekta
 
-- Pokretanje projekta
+- Pokretanje projekta:
 
     - Za Android:
 
@@ -82,7 +82,7 @@ React Native CLI se koristi za kreiranje i upravljanje projektima.
 
         - npx react-native run-ios
 
-Napomena: Pre pokretanja emulacije, proveri da li je Android emulator ili iOS simulator pokrenut.
+Napomena: Pre pokretanja emulacije, proveriti da li je Android emulator ili iOS simulator pokrenut.
 
 - Struktura osnovnog React Native projekta
 
