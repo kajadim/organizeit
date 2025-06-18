@@ -1,0 +1,30 @@
+body {
+  font-family: Arial, sans-serif;
+  background-color: #d0e3f7;
+  color: #333;
+}
+
+#main-nav {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 12px;               
+  background-color: #003366; 
+  padding: 6px 12px;       
+  border-radius: 6px;       
+  align-items: center;   
+  margin-bottom: 16px;      
+}
+
+#main-nav a {
+  color: #fff;              
+  text-decoration: none;
+  font-weight: normal;     
+  padding: 4px 8px;         
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+  font-size: 20px;        
+}
+
+#main-nav a:hover {
+  background-color: #002244;
+}
