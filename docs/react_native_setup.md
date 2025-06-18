@@ -56,35 +56,59 @@ React Native CLI se koristi za kreiranje i upravljanje projektima.
         - Preuzeti i instalirati Xcode iz Mac App Store.
         - Otvoriti Xcode i instalirati dodatne alate (Command Line Tools).
 
----
+### 3.4 Kreiranje i pokretanje React Native CLI projekta
 
-## 4. Kreiranje React Native Projekta
-
-### 4.1 Kreiranje projekta pomoću React Native CLI
-
-- Otvoriti terminal ili komandnu liniju.
-
-- Kreirati novi projekat komandom:
+- Kreirati projekat:
 
     - react-native init ImeProjekta
 
-- Ući u direktorijum projekta:
+- Ući u projekat:
 
     - cd ImeProjekta
 
-- Pokretanje projekta:
+- Pokrenuti aplikaciju:
 
-    - Za Android:
+    - Android:
 
         - npx react-native run-android
 
-    - Za iOS (samo na macOS):
+    - iOS (samo macOS):
 
         - npx react-native run-ios
-
+    
 Napomena: Pre pokretanja emulacije, proveriti da li je Android emulator ili iOS simulator pokrenut.
 
-- Struktura osnovnog React Native projekta
+### 3.5 Expo (alternativa bez native podešavanja)
+
+Expo je alat koji omogućava pokretanje React Native aplikacije bez native podešavanja.
+
+- Instalacija Expo CLI:
+
+    - npm install -g expo-cli
+
+- Kreiranje Expo projekta:
+
+    - expo init ImeProjekta
+
+- Ući u projekat:
+
+    - cd ImeProjekta
+    
+- Pokrenuti aplikaciju:
+
+    - expo start
+
+- Povezivanje sa telefonom:
+
+    - Na telefonu instalirati aplikaciju Expo Go iz Play Store / App Store.
+    - Kada se pokrene expo start, na računaru će se pojaviti QR kod.
+    - Skenirati QR kod telefonom u Expo Go aplikaciji → odmah se vidi aplikacija.
+
+---
+
+## 4. Osnovne strukture React Native Projekata
+
+- Struktura osnovnog React Native CLI projekta
 
 ImeProjekta/
 ├── android/ # Android specifični fajlovi i konfiguracije
@@ -98,18 +122,137 @@ ImeProjekta/
 ├── package.json # Opis projekta i zavisnosti
 └── README.md # Informacije o projektu
 
+- Struktura osnovnog React Native projekta za Expo:
+
+ImeProjekta/
+├── src/                  # Preporučeno mesto za kod
+├── App.js                # Glavna komponenta
+├── app.json              # Expo konfiguracija
+├── package.json          # Zavisnosti i skripte
+└── ...
+
 ---
 
 ## 5. Osnovni React Native Koncepti
 
-- JSX (JavaScript XML)
-- Komponente
-- Props (Properties)
-- State (Stanje)
-- StyleSheet (stilizacija u React Native)
-- Navigation (React Navigation ili druge biblioteke)
-- Event Handling
-- Platform-specific code (pisanje koda specifičnog za iOS ili Android)
+### JSX (JavaScript XML)
+
+- JSX je sintaksni dodatak za JavaScript koji omogućava da u React/React Native komponentama pišeš kod sličan HTML-u.
+- Iako izgleda kao HTML, JSX se transpajluje u obične JavaScript pozive koji kreiraju elemente.
+
+- Primer:
+
+    - const element = <Text>Zdravo, svet!</Text>;
+    
+- Ovo omogućava lakše i preglednije pisanje UI-a unutar JavaScript koda.
+
+### Komponente
+
+- Komponente su osnovni gradivni blokovi React i React Native aplikacija.
+- To su funkcije ili klase koje vraćaju JSX i predstavljaju delove korisničkog interfejsa.
+
+- Primer funkcionalne komponente:
+
+    function Pozdrav() 
+    {
+        return <Text>Zdravo!</Text>;
+    }
+
+- Komponente mogu imati svoj izgled, logiku i stanje.
+
+### Props (Properties)
+
+- Props su svojstva koja se prosleđuju komponentama da bi ih prilagodile.
+- Mogu biti podaci, funkcije ili bilo šta što komponenta treba da zna ili koristi.
+
+- Primer:
+
+    function Pozdrav(props) 
+    {
+        return <Text>Zdravo, {props.ime}!</Text>;
+    }
+
+- Korišćenje:
+
+    - <Pozdrav ime="Marko" />
+
+- Props su nepromenljivi (read-only) unutar komponente.
+
+### State (Stanje)
+
+- State predstavlja podatke koji se menjaju unutar komponente i utiču na prikaz.
+- Za razliku od props-a, state može komponenta sama menjati.
+
+- Primer sa React Hook-om:
+
+    - const [broj, setBroj] = React.useState(0);
+
+    function Povećaj() 
+    {
+        setBroj(broj + 1);
+    }
+
+    return (
+        <View>
+            <Text>Broj: {broj}</Text>
+            <Button title="Povećaj" onPress={Povećaj} />
+        </View>
+    );
+
+- Promena state-a pokreće ponovno renderovanje komponente.
+
+### StyleSheet (stilizacija u React Native)
+
+- StyleSheet je način da se definišu stilovi u React Native-u, slični CSS-u, ali kao JavaScript objekti.
+
+- Primer:
+
+    const stilovi = StyleSheet.create({
+        naslov: 
+        {
+            fontSize: 24,
+            color: 'blue',
+        },
+    });
+
+    <Text style={stilovi.naslov}>Naslov</Text>
+
+- StyleSheet omogućava organizovan i efikasan rad sa stilovima.
+
+### Navigation (React Navigation ili druge biblioteke)
+
+- Navigation omogućava prelazak između različitih ekrana u aplikaciji.
+- Najpopularnija biblioteka je React Navigation.
+
+- Primer osnovne navigacije:
+
+    - Definisati stack navigator sa ekranima
+
+    - Koristi se navigation.navigate('ImeEkrana') za prelazak
+
+### Event Handling
+
+- Event handling u React Native podrazumeva reagovanje na korisničke akcije poput dodira, unosa teksta itd.
+
+- Primer:
+
+    <Button title="Klikni me" onPress={() => alert('Kliknuto!')} />
+
+- Metoda onPress reaguje na pritisak na dugme.
+
+### Platform-specific code (pisanje koda specifičnog za iOS ili Android)
+
+- React Native omogućava pisanje koda koji se izvršava samo na određenoj platformi.
+
+- Primer:
+
+    import { Platform, Text } from 'react-native';
+
+    <Text>
+        {Platform.OS === 'ios' ? 'iOS korisnik' : 'Android korisnik'}
+    </Text>
+
+- Takođe, mogu postojati posebni fajlovi Component.ios.js i Component.android.js sa različitim implementacijama.
 
 ---
 

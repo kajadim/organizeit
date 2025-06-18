@@ -112,7 +112,35 @@ Create React App (CRA) je zvanični alat za brzo postavljanje React projekata. A
 
 Otvoriti u browseru adresu: http://localhost:3000 ili zadržati Ctrl i kliknuti mišem na link server-a u terminal-u
 
-- Struktura osnovnog React projekta
+### 4.2 Kreiranje React projekta sa Vite
+
+[Vite](https://vitejs.dev/) je moderan alat za brzu izgradnju frontend aplikacija. Pruža brže pokretanje i rad u razvoju u poređenju sa Create React App (CRA).
+
+- Otvoriti terminal ili komandnu liniju.
+
+- Preći u direktorijum gde želite da kreirate projekat, npr:
+
+  - cd ~/Documents
+
+- Kreirati novi React projekat komandom:
+
+  - npm create vite@latest ime-projekta
+
+- Ući u direktorijum projekta:
+
+  - cd ime-projekta
+
+- Instalirati zavisnosti:
+
+  - npm install
+
+- Pokrenuti razvojni server:
+
+  - npm run dev
+
+Otvoriti u browseru adresu http://localhost:5173 ili zadržati Ctrl i kliknuti mišem na link server-a u terminalu.
+
+### 4.3 Struktura osnovnog React projekta
 
 Nakon kreiranja projekta se možе videti sledeća struktura:
 
@@ -134,12 +162,144 @@ src/App.js — glavna React komponenta koja se može menjati.
 
 ## 5. Osnovni React Koncepti
 
-- JSX (JavaScript XML)
-- Komponente
-- Props (Properties)
-- State (Stanje)
-- Event Handling
-- Conditional Rendering
+### JSX (JavaScript XML)
+
+  - JSX je poseban sintaksni dodatak za JavaScript koji omogućava da u kodu pišeš HTML u React komponentama.
+  - To nije klasičan HTML – pre nego što dođe do browsera, JSX se transpajluje u React.createElement pozive.
+
+    - const element = <h1>Zdravo, svete!</h1>;
+
+  - Ovo je isto što i:
+
+    - const element = React.createElement('h1', null, 'Zdravo, svete!');
+
+  - Zašto koristimo JSX?
+
+    - Lakše se pišu i čitaju strukture komponenti.
+
+    - Pišemo izgled interfejsa unutar JavaScript-a na prirodan način.
+
+### Komponente
+
+  - Komponente su delovi korisničkog interfejsa (UI) koje možeš da koristiš više puta.
+
+  - Mogu biti:
+
+    - funkcijske komponente (najčešće se koriste)
+
+    - klasne komponente (ređe, stariji način)
+
+  - Primer funkcijske komponente:
+
+    function Pozdrav() 
+    {
+      return <h1>Zdravo!</h1>;
+    }
+
+  - Kako se koristi:
+
+    - <Pozdrav />
+
+  - Zašto komponente?
+
+    - Organizuju kod u manje, nezavisne delove.
+    - Omogućavaju ponovno korišćenje koda.
+
+
+### Props (Properties)
+
+  - Props su podaci koje šalješ iz roditeljske komponente u dečiju komponentu.
+  - One su read-only (ne mogu se menjati u komponenti koja ih prima).
+
+  - Primer:
+
+    function Pozdrav(props) 
+    {
+      return <h1>Zdravo, {props.ime}!</h1>;
+    }
+
+  - Korišćenje:
+
+    - <Pozdrav ime="Ana" />
+    - <Pozdrav ime="Marko" />
+
+  - Zašto props?
+
+    - Omogućavaju komponentama da budu dinamične i prilagodljive.
+
+  
+### State (Stanje)
+
+  - State je interni podatak komponente koji može da se menja tokom vremena.
+  - Kad se state promeni → React osveži UI.
+
+  - Primer:
+
+    import { useState } from 'react';
+
+    function Brojac() 
+    {
+        const [broj, setBroj] = useState(0);
+
+        return (
+          <div>
+            <p>Broj: {broj}</p>
+            <button onClick={() => setBroj(broj + 1)}>Povećaj</button>
+          </div>
+        );
+      }
+
+  - Zašto state?
+
+    - Omogućava komponentama da pamte i menjaju podatke u toku rada aplikacije.
+
+### Event Handling
+
+  - To je način da reaguješ na korisničke akcije (klikovi, unosi, hover...).
+
+  - Primer:
+
+    function Dugme() 
+    {
+      function klik() 
+      {
+        alert('Kliknuto!');
+      }
+
+      return <button onClick={klik}>Klikni me</button>;
+    }
+
+  - Napomena:
+
+    - Koristi se camelCase (onClick, onChange, onSubmit…).
+    - Funkcija se najčešće daje kao referenca (ne pozivaš je odmah).
+
+  
+### Conditional Rendering
+
+  - To je uslovno prikazivanje elemenata na osnovu nekog stanja ili props-a.
+
+  - Primer:
+
+    function Prikaz({ ulogovan }) 
+    {
+      if (ulogovan) 
+      {
+        return <h1>Dobrodošao nazad!</h1>;
+      } 
+      else 
+      {
+        return <h1>Molim prijavite se.</h1>;
+      }
+    }
+
+  - Ili kraće (ternarni operator):
+
+    - <h1>{ulogovan ? 'Dobrodošao nazad!' : 'Molim prijavite se.'}</h1>
+
+  - Zašto conditional rendering?
+
+    - Omogućava da prikažeš različit sadržaj u zavisnosti od podataka ili stanja.
 
 ---
 
