@@ -1,20 +1,19 @@
 using CrudDotnetApi.Models;
 using CrudDotnetApi.Services;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Omogući API kontrolere
 builder.Services.AddControllers();
 
 // Registruj servis koji koristiš u kontroleru
-builder.Services.AddSingleton<CrudDotnetApi.Services.ItemService>();
+builder.Services.AddSingleton<ItemService>();
 
 // Swagger za testiranje (opciono)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// CORS za React frontend
+// CORS za React i mobilni frontend
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -25,17 +24,14 @@ builder.Services.AddCors(options =>
     });
 });
 
+// MongoDB konfiguracija
 builder.Services.Configure<MongoDbSettings>(
-    builder.Configuration.GetSection("MongoDB")); // ← Ovo odgovara ključnoj reči u appsettings.json
-
-builder.Services.AddSingleton<ItemService>();
-
+    builder.Configuration.GetSection("MongoDB"));
 
 var app = builder.Build();
 
 app.UseCors();
 
-// Swagger za razvoj
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -46,7 +42,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthorization();
 
-// Mape kontrolera
 app.MapControllers();
 
-app.Run();
+app.Run("http://0.0.0.0:5221");
+

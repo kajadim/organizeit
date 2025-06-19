@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CrudDotnetApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+217e0d9e759e492f4c6d29c5b30e58eed0752dad")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9916b4ea11dedc8415bcca750c2295b56f41a7d5")]
 [assembly: System.Reflection.AssemblyProductAttribute("CrudDotnetApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CrudDotnetApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
