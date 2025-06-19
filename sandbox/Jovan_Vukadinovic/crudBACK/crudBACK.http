@@ -1,0 +1,6 @@
+@crudBACK_HostAddress = http://localhost:5279
+
+GET {{crudBACK_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
