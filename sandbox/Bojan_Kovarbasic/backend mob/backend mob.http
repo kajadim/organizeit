@@ -1,6 +1,0 @@
-@backend_mob_HostAddress = http://localhost:5133
-
-GET {{backend_mob_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

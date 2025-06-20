@@ -16,11 +16,12 @@ namespace backend
                 options.AddPolicy(name: MyAllowSpecificOrigins,
                                   policy =>
                                   {
-                                      policy.WithOrigins("http://localhost:5173")
+                                      policy.WithOrigins("http://localhost:5173", "http://localhost:8081")
                                             .AllowAnyHeader()
                                             .AllowAnyMethod();
                                   });
             });
+            // obavezno napisati i 5173 i 8081 adresu
 
             builder.Services.AddControllers();
 

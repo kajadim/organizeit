@@ -14,7 +14,7 @@
       "dotnetRunMessages": true,
       "launchBrowser": true,
       "launchUrl": "api/student",
-      "applicationUrl": "http://localhost:5000",
+      "applicationUrl": "http://0.0.0.0:5000;http://localhost:5000", // ovde stavljamo obe ove adrese kako bismo imali jedan backend za obe aplikacije
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
