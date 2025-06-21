@@ -1,0 +1,6 @@
+@MongoDbProductAPI_HostAddress = http://localhost:5177
+
+GET {{MongoDbProductAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
