@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Home.css';
-import logo from "./logo.png"
+import logo from "../photos/logo.png"
 
 export default function Home() {
   
