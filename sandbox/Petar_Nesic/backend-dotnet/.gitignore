@@ -1,7 +1,8 @@
 bin/
 obj/
+.vs/
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
-*.vs/
+.DS_Store
+Thumbs.db
+*.log
