@@ -28,10 +28,10 @@ export default function SignIn() {
       <Text style={styles.title}>Sign in</Text>
 
       <View style={styles.inputWrap}>
-        <Feather name="mail" size={18} color="#909090" style={styles.icon} />
+        <Feather name="mail" size={18} color="#807A7A" style={styles.icon} />
         <TextInput
           style={styles.input}
-          placeholder="abc@email.com"
+          placeholder="example@mail.com"
           keyboardType="email-address"
           value={email}
           onChangeText={setEmail}
@@ -39,7 +39,7 @@ export default function SignIn() {
       </View>
 
       <View style={styles.inputWrap}>
-        <Feather name="lock" size={18} color="#909090" style={styles.icon} />
+        <Feather name="lock" size={18} color="#807A7A" style={styles.icon} />
         <TextInput
           style={styles.input}
           placeholder="Your password"
@@ -51,7 +51,7 @@ export default function SignIn() {
           <MaterialIcons
             name={showPwd ? "visibility" : "visibility-off"}
             size={20}
-            color="#909090"
+            color="#807A7A"
           />
         </TouchableOpacity>
       </View>
