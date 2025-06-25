@@ -21,12 +21,12 @@ export default function Register() {
 
     try {
       const payload = {
-        Name: form.name,
-        Surname: form.surname,
-        Email: form.email,
-        Password: form.password
+        name: form.name,
+        surname: form.surname,
+        email: form.email,
+        password: form.password
       };
-      // await api.post('/authentication/register', payload);
+      await api.post('/Organizer', payload);
       // ovde ce postojati komunikacija sa backend-om kada bude napravljen
 
       alert('Registration successful');
