@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Register.css';
+import api from '../api'; 
 
 export default function Register() {
 
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ name: '', surname: '', email: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', surname: '', email: '', password: '', confirmPassword: '', role: 'organizer', });
 
   const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -24,15 +25,18 @@ export default function Register() {
         name: form.name,
         surname: form.surname,
         email: form.email,
-        password: form.password
+        password: form.password,
+        role: form.role.toLowerCase()
       };
-      await api.post('/Organizer', payload);
-      // ovde ce postojati komunikacija sa backend-om kada bude napravljen
+
+      await api.post('/auth/register', payload);
 
       alert('Registration successful');
       navigate('/login');
-    } catch (err) {
-      alert(err.response?.data || "Registration error");
+    }
+    catch (err) {
+    console.error("Registration error details:", err);
+    alert(err.response?.data || "Registration error");
     }
   };
 
@@ -81,6 +85,14 @@ export default function Register() {
           <div className="input-group">
             <label>Confirm password</label>
             <input type="password" name="confirmPassword" placeholder="Confirm password" value={form.confirmPassword} onChange={handleChange} required />
+          </div>
+
+          <div className="input-group">
+            <label>Role</label>
+            <select name="role" value={form.role} onChange={handleChange} required>
+              <option value="organizer">Organizer</option>
+              <option value="supplier">Supplier</option>
+            </select>
           </div>
 
           <button type="submit" className="register-button">Register</button>

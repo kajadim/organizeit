@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Register.css'; // koristimo isti CSS kao za register
+import api from '../api'; 
 
 export default function Login() {
 
@@ -19,17 +20,26 @@ export default function Login() {
         Password: form.password,
       };
 
-    // const result = await api.post('/authentication/login', payload);
-    // localStorage.setItem('token', result.data.token);      
-    // localStorage.setItem('organizerId', result.data.organizerId);
-    // ovako ce otprilike izgledati logika za proveru tokena
+    const response = await api.post('/auth/login', payload);
 
-      alert("Logged in");
-    //   navigate(`/organizer/${result.data.organizerId}`);
-    // iz tokena ako je u redu se vidi gde dalje idemo tj na pocetnu stranu od ulogovanog organizatora
+    const role = response.data.role;
+    const userId = response.data.userId;
 
-    } catch (err) {
-      alert(err.response?.data || "Login error");
+    localStorage.setItem('token', response.data.token);
+    localStorage.setItem('role', role);
+    localStorage.setItem('userId', userId);
+
+    alert("Logged in successfully");
+
+    if (role === 'organizer') {
+        navigate(`/organizer/${userId}`);
+      } else if (role === 'supplier') {
+        navigate(`/supplier/${userId}`);
+      }
+    }
+    catch (err) {
+    console.error("Registration error details:", err);
+    alert(err.response?.data || "Registration error");
     }
   };
 

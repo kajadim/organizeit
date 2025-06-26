@@ -1,0 +1,6 @@
+@backend_obe_ap_HostAddress = http://localhost:5148
+
+GET {{backend_obe_ap_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
