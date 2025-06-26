@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Image,
   StyleSheet,
+  Alert,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
 
@@ -15,9 +16,56 @@ const RegisterScreen = ({ navigation }) => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const handleSignUp = () => {
-    console.log("Sign Up:", { fullName, email, password, confirmPassword });
-  };
+  const handleSignUp = async () => {
+  if (!fullName || !email || !password || !confirmPassword) {
+    alert("Sva polja su obavezna.");
+    return;
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    alert("Unesite ispravan email.");
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    alert("Šifre se ne poklapaju.");
+    return;
+  }
+
+  const ime = fullName.split(" ")[0];
+  const prezime = fullName.split(" ").slice(1).join(" ") || "-";
+
+  try {
+    const response = await fetch("https://localhost:7155/api/Auth/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: ime,
+        surname: prezime,
+        email: email,
+        password: password,
+        role: "user"
+      })
+    });
+
+    if (response.ok) {
+      alert("Registracija uspešna!");
+      navigation.navigate("Login");
+    } else {
+      const text = await response.text();
+      alert(text || "Neuspešna registracija.");
+    }
+  } catch (error) {
+    alert("Greška pri povezivanju sa serverom.");
+    console.error(error);
+  }
+};
+
+
+
 
   return (
     <View style={styles.container}>
@@ -25,7 +73,6 @@ const RegisterScreen = ({ navigation }) => {
 
       <Text style={styles.title}>Sign up</Text>
 
-      {/* Full Name */}
       <View style={styles.inputWrapper}>
         <Icon name="user" size={20} color="#666" style={styles.icon} />
         <TextInput
@@ -37,7 +84,6 @@ const RegisterScreen = ({ navigation }) => {
         />
       </View>
 
-      {/* Email */}
       <View style={styles.inputWrapper}>
         <Icon name="envelope" size={20} color="#666" style={styles.icon} />
         <TextInput
@@ -51,7 +97,6 @@ const RegisterScreen = ({ navigation }) => {
         />
       </View>
 
-      {/* Password */}
       <View style={styles.inputWrapper}>
         <Icon name="lock" size={20} color="#666" style={styles.icon} />
         <TextInput
@@ -64,7 +109,6 @@ const RegisterScreen = ({ navigation }) => {
         />
       </View>
 
-      {/* Confirm Password */}
       <View style={styles.inputWrapper}>
         <Icon name="lock" size={20} color="#666" style={styles.icon} />
         <TextInput
@@ -79,7 +123,6 @@ const RegisterScreen = ({ navigation }) => {
 
       <TouchableOpacity style={styles.button} onPress={handleSignUp}>
         <Text style={styles.buttonText}>SIGN UP</Text>
-
         <View style={styles.circle}>
           <Text style={styles.arrow}>→</Text>
         </View>
@@ -99,6 +142,9 @@ const RegisterScreen = ({ navigation }) => {
 };
 
 export default RegisterScreen;
+
+// ... (tvoji stilovi ostaju nepromenjeni ispod)
+
 
 const styles = StyleSheet.create({
   container: {
