@@ -1,0 +1,51 @@
+## Build results
+bin/
+obj/
+out/
+[Ll]og/
+
+## User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## VS Code directories
+.vscode/
+.history/
+
+## Visual Studio directories
+.vs/
+
+## OS-specific files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Icon?
+Desktop.ini
+
+## NuGet packages
+*.nupkg
+*.snupkg
+packages/
+*.nuspec
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Logs
+*.log
+
+## Others
+*.ide
+*.dbmdl
+*.bak
+*.tmp
+
+# Rider
+.idea/
+*.sln.iml
+
+# ASP.NET Scaffolding
+ScaffoldingReadMe.txt
