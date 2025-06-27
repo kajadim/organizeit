@@ -1,11 +1,11 @@
 import { Navigate, Outlet } from 'react-router-dom';
 
-export default function PrivateRoute() {
+export default function PrivateRoute({ children }) {
   const token = localStorage.getItem('token');
 
   if (!token) {
     return <Navigate to="/login" replace />;
   }
 
-  return <Outlet />;
+  return children ? children : <Outlet />;
 }

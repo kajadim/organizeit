@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Register.css'; // koristimo isti CSS kao za register
 import api from '../api'; 
@@ -7,12 +7,46 @@ export default function Login() {
 
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ email: '', password: '' });
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+    const role = localStorage.getItem("role");
+    if (token && userId && role) {
+      if (role === "organizer") navigate(`/organizer/${userId}`);
+      if (role === "supplier") navigate(`/supplier/${userId}`);
+    }
+  }, [navigate]);
 
-  const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function validate() {
+    const newErrors = {};
+    if (!emailRegex.test(form.email)) newErrors.email = "Enter a valid email address.";
+    if (!form.password) newErrors.password = "Password is required.";
+
+    return newErrors;
+  }
+
+  const handleChange = e => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors({});
+    setApiError('');
+    setSuccessMsg('');
+}
 
   const handleSubmit = async e => {
     e.preventDefault();
+
+    const newErrors = validate();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
 
     try {
       const payload = {
@@ -29,17 +63,15 @@ export default function Login() {
     localStorage.setItem('role', role);
     localStorage.setItem('userId', userId);
 
-    alert("Logged in successfully");
-
-    if (role === 'organizer') {
-        navigate(`/organizer/${userId}`);
-      } else if (role === 'supplier') {
-        navigate(`/supplier/${userId}`);
-      }
+    setSuccessMsg("Logged in successfully! Redirecting...");
+    setTimeout(() => {
+      if (role === 'organizer') navigate(`/organizer/${userId}`);
+      else if (role === 'supplier') navigate(`/supplier/${userId}`);
+    }, 1000);
     }
     catch (err) {
     console.error("Registration error details:", err);
-    alert(err.response?.data || "Registration error");
+    setApiError(err.response?.data || "Login error");
     }
   };
 
@@ -62,11 +94,9 @@ export default function Login() {
 
         <p className="subtitle">Sign in to your account</p>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
 
-          <div style={{marginTop : "50px",
-                       marginBottom : "50px"
-          }} className="input-group">
+          <div className="input-group">
             <label>E-mail</label>
             <input
               type="email"
@@ -74,13 +104,13 @@ export default function Login() {
               placeholder="example@email.com"
               value={form.email}
               onChange={handleChange}
+              className={errors.email ? 'error' : ''}
               required
             />
+            {errors.email && <span className="error-message">{errors.email}</span>}
           </div>
 
-          <div style={{marginTop : "50px",
-                       marginBottom : "50px"
-          }} className="input-group">
+          <div className="input-group">
             <label>Password</label>
             <input
               type="password"
@@ -88,13 +118,19 @@ export default function Login() {
               placeholder="Input password"
               value={form.password}
               onChange={handleChange}
+              className={errors.password ? 'error' : ''}
               required
+              autoComplete="current-password"
             />
+            {errors.password && <span className="error-message">{errors.password}</span>}
           </div>
 
           <button type="submit" className="register-button">Login</button>
 
         </form>
+
+        {apiError && <div className="api-error">{apiError}</div>}
+        {successMsg && <div className="success-msg">{successMsg}</div>}
 
         <p className="login-link">
           Don't have an account?{' '}
