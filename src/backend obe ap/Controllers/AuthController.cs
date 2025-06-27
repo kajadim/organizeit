@@ -92,7 +92,6 @@ namespace backend_obe_ap.Controllers
                     return BadRequest("Invalid role");
             }
 
-            // Nakon kreiranja user-a/supplier-a/organizer-a, vratimo token, userId, role
             string userId = "";
             string email = dto.Email;
             string retRole = "";
@@ -110,7 +109,7 @@ namespace backend_obe_ap.Controllers
             else if (createdUser is User u)
             {
                 userId = u.Id;
-                retRole = "customer"; // ili user
+                retRole = "customer";
             }
 
             return Ok(new
