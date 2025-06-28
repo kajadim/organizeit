@@ -41,68 +41,91 @@ namespace backend_obe_ap.Controllers
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
             string role = dto.Role.ToLower();
-            string appType = Request.Headers["X-App-Type"].ToString().ToLower();
-
-            if (appType == "web" && role == "customer")
-                return BadRequest("Customers must register via mobile app");
-
-            if (appType == "mobile" && (role == "organizer" || role == "supplier"))
-                return BadRequest("Organizers and suppliers must register via web app");
 
             if (await EmailExistsInAnyCollection(dto.Email))
                 return BadRequest("Email already exists");
 
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
+            object createdUser = null;
+
             switch (role)
             {
                 case "organizer":
-                    await _organizers.InsertOneAsync(new Organizer
+                    var org = new Organizer
                     {
                         Name = dto.Name,
                         Surname = dto.Surname,
                         Email = dto.Email,
                         PasswordHash = passwordHash
-                    });
+                    };
+                    await _organizers.InsertOneAsync(org);
+                    createdUser = org;
                     break;
 
                 case "supplier":
-                    await _suppliers.InsertOneAsync(new Supplier
+                    var sup = new Supplier
                     {
                         Name = dto.Name,
                         Surname = dto.Surname,
                         Email = dto.Email,
                         PasswordHash = passwordHash
-                    });
+                    };
+                    await _suppliers.InsertOneAsync(sup);
+                    createdUser = sup;
                     break;
 
                 case "customer":
                 case "user":
-                    await _users.InsertOneAsync(new User
+                    var usr = new User
                     {
                         Name = dto.Name,
                         Surname = dto.Surname,
                         Email = dto.Email,
                         PasswordHash = passwordHash
-                    });
+                    };
+                    await _users.InsertOneAsync(usr);
+                    createdUser = usr;
                     break;
 
                 default:
                     return BadRequest("Invalid role");
             }
 
-            return Ok("Registration successful");
+            string userId = "";
+            string email = dto.Email;
+            string retRole = "";
+
+            if (createdUser is Organizer o)
+            {
+                userId = o.Id;
+                retRole = "organizer";
+            }
+            else if (createdUser is Supplier s)
+            {
+                userId = s.Id;
+                retRole = "supplier";
+            }
+            else if (createdUser is User u)
+            {
+                userId = u.Id;
+                retRole = "customer";
+            }
+
+            return Ok(new
+            {
+                token = GenerateJwtToken(userId, email, retRole),
+                userId = userId,
+                role = retRole
+            });
         }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
-            string appType = Request.Headers["X-App-Type"].ToString().ToLower();
-
             var org = await _organizers.Find(x => x.Email == dto.Email).FirstOrDefaultAsync();
             if (org != null && BCrypt.Net.BCrypt.Verify(dto.Password, org.PasswordHash))
             {
-                if (appType != "web") return Unauthorized("Organizer login only from web");
 
                 return Ok(new
                 {
@@ -115,7 +138,6 @@ namespace backend_obe_ap.Controllers
             var sup = await _suppliers.Find(x => x.Email == dto.Email).FirstOrDefaultAsync();
             if (sup != null && BCrypt.Net.BCrypt.Verify(dto.Password, sup.PasswordHash))
             {
-                if (appType != "web") return Unauthorized("Supplier login only from web");
 
                 return Ok(new
                 {
@@ -128,7 +150,6 @@ namespace backend_obe_ap.Controllers
             var usr = await _users.Find(x => x.Email == dto.Email).FirstOrDefaultAsync();
             if (usr != null && BCrypt.Net.BCrypt.Verify(dto.Password, usr.PasswordHash))
             {
-                if (appType != "mobile") return Unauthorized("Customer login only from mobile");
 
                 return Ok(new
                 {

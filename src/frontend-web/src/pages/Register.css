@@ -18,41 +18,59 @@ body, html {
 
 .home-button {
   background: none;
-  border: 2px solid black;
+  border: 2px solid #4A43EC;
+  color: #4A43EC;
   padding: 8px 20px;
   border-radius: 20px;
   cursor: pointer;
   font-size: 16px;
   margin-bottom: 20px;
   background-color: white;
+  transition: 0.2s;
+}
+
+.home-button:hover {
+  background: #e5e8fc;
 }
 
 .form-card {
   margin-top: 20px;
   background-color: white;
-  padding: 30px 40px;
-  border-radius: 10px;
-  width: 500px;
-  border: 1px solid black;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  padding: 32px 44px;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 500px;
+  border: 1px solid #4A43EC;
+  box-shadow: 0 4px 24px rgba(74,67,236,0.06);
 }
 
 .form-card h2 {
   text-align: center;
   margin-bottom: 10px;
+  color: #4A43EC;
 }
 
 .subtitle {
   text-align: center;
-  font-size: 14px;
-  color: gray;
-  margin: 20px;
+  font-size: 15px;
+  color: #555;
+  margin: 20px 0 20px 0;
+}
+
+.input-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.input-row .input-group {
+  flex: 1;
 }
 
 .input-group {
   display: flex;
   flex-direction: column;
-  margin-bottom: 15px;
+  margin-bottom: 17px;
+  position: relative;
 }
 
 .input-group label {
@@ -60,47 +78,103 @@ body, html {
   font-weight: bold;
 }
 
-.input-group input {
-  padding: 8px;
-  border: 1px solid #ccc;
+ .input-group input {
+  padding: 10px;
+  border: 1.5px solid #c7c8ff;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 15px;
+  outline: none;
+  transition: 0.2s;
 }
 
-.input-row {
+.input-group input:focus {
+  border-color: #4A43EC;
+}
+
+.input-group input.error {
+  border-color: #e30000;
+  background: #fff4f4;
+}
+
+.error-message {
+  color: #e30000;
+  font-size: 13px;
+  margin-top: 3px;
+  min-height: 16px;
+}
+
+.role-radio-group {
   display: flex;
-  gap: 15px;
-  margin-bottom: 15px;
+  gap: 20px;
 }
 
-.input-row .input-group {
-  flex: 1;
+.role-radio-group label {
+  font-size: 16px;
+  padding: 7px 20px;
+  border-radius: 20px;
+  border: 1.5px solid #c7c8ff;
+  background: #f8f9ff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: 0.2s;
+  margin-right: 7px;
+}
+
+.role-radio-group label.selected {
+  border-color: #4A43EC;
+  background: #e5e8fc;
+  color: #4A43EC;
+  font-weight: bold;
+}
+
+.role-radio-group input[type="radio"] {
+  accent-color: #4A43EC;
 }
 
 .register-button {
   width: 100%;
-  padding: 10px;
-  background-color: #4338ca;
+  padding: 11px;
+  background-color: #4A43EC;
   color: white;
-  font-size: 16px;
+  font-size: 17px;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   cursor: pointer;
   margin-top: 10px;
+  font-weight: bold;
+  transition: 0.18s;
 }
 
 .register-button:hover {
   background-color: #3730a3;
 }
 
+.api-error {
+  color: #e30000;
+  text-align: center;
+  margin: 14px 0 5px 0;
+  font-size: 15px;
+}
+
+.success-msg {
+  color: #17953d;
+  text-align: center;
+  margin: 14px 0 5px 0;
+  font-size: 15px;
+  font-weight: bold;
+}
+
 .login-link {
   text-align: center;
-  font-size: 14px;
-  margin-top: 15px;
+  font-size: 15px;
+  margin-top: 17px;
 }
 
 .login-link span {
   color: #3366ff;
   cursor: pointer;
   text-decoration: underline;
+  margin-left: 5px;
 }
