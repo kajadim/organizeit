@@ -1,94 +1,125 @@
-# === .NET Core ===
+# === .NET Core / ASP.NET ===
 bin/
 obj/
-*.user
-*.suo
-*.vs/
-*.vscode/
-*.exe
 *.dll
+*.exe
 *.pdb
 *.cache
 *.log
-*.db
-
-# Rider IDE
-.idea/
-
-# Visual Studio
-.vs/
-*.dbmdl
+*.tmp
 *.bak
-*.Backup
-*.log
-*.ldf
-*.mdf
-*.ndk
-*.sdf
-*.sqlite
-*.sqlite3
 
-# NuGet
-*.nupkg
-*.snupkg
-packages/
-.nuget/
+# Debug/Release folders
+Debug/
+Release/
+
+# User-specific files
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+
+# Publish output
+publish/
+*.Publish.xml
+*.pubxml
+*.publishproj
 
 # ASP.NET temporary files
 wwwroot/lib/
 
-# Publish output
-publish/
+# Scaffolding
+ScaffoldingReadMe.txt
 
-# Resharper
-_ReSharper*/
-
-# dotCover
-*.dotCover
+# Tye
+.tye/
 
 # StyleCop
 StyleCopReport.xml
 
-# Rider
+# dotCover
+*.dotCover
+
+# BenchmarkDotNet
+BenchmarkDotNet.Artifacts/
+
+# MSTest, NUnit, Test results
+TestResult.xml
+nunit-*.xml
+TestResults/
+[Bb]uild[Ll]og.*
+*.coverage
+*.coveragexml
+
+# === MongoDB ===
+*.lock
+*.pid
+*.db
+data/
+dump/
+
+# === NuGet ===
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+**/packages/*
+!**/packages/build/
+
+# === Visual Studio ===
+.vs/
+.vscode/
+*.VC.db
+*.VC.VC.opendb
+*.sdf
+*.dbmdl
+*.sln.iml
+
+# === JetBrains Rider ===
 .idea/
+*.DotSettings.user
+*.sln.iml
 
-# User-specific files
-*.user
-*.userosscache
-*.sln.docstates
-
-# === React (Vite) ===
-
-# dependencies
+# === Node.js / React (Vite) ===
 node_modules/
-
-# production build
 dist/
 
-# local env files
+# Env files
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# log files
+# NPM/Yarn logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# VSCode workspace settings
-.vscode/
-
-# === MongoDB ===
-
-# Ignore local DB files if you use embedded/local MongoDB (rare)
-*.lock
-*.pid
-
-# === Misc ===
+# === macOS / Windows OS ===
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# === JetBrains Rider ===
-.idea/
+# === Misc / Backup ===
+*.orig
+*.rej
+*.swp
+*.tmp
+*.bak
+*.old
+*.backup
+*.log
+
+# === Others ===
+*.tss           # Tabs Studio
+.mfractor/      # Xamarin plugin
+*.jmconfig      # JustMock
+*.gpState       # Guidance Automation
+*.vssscc        # VS SourceSafe
+*.vspscc
+*.cachefile
+*.localhistory/

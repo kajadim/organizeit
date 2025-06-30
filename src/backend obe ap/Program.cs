@@ -1,4 +1,5 @@
 using backend_obe_ap.Models;
+using backend_obe_ap.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
@@ -71,6 +72,8 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddSingleton<IMongoClient>(s =>
     new MongoClient(builder.Configuration.GetSection("MongoDbSettings:ConnectionString").Value)
 );
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<OrganizerService>();
 
 var app = builder.Build();
 
