@@ -1,0 +1,252 @@
+body, html {
+  background: #f3f8fe;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', Arial, sans-serif;
+}
+
+.organizer-header {
+  width: 100vw;
+  background: #e5e7eb;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 42px 0 30px;
+  position: relative;
+  z-index: 10;
+}
+
+.logo {
+  font-family: 'Arial Black', 'Arial', sans-serif;
+  font-size: 2rem;
+  color: #151d90;
+  font-weight: bold;
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.main-logo2
+{
+  width: 60px !important;
+  height: 60px !important;
+  margin: 0 !important;
+}
+
+.organizer-header .logout-btn {
+  background: #083cff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 27px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .16s;
+  box-shadow: 0 2px 8px rgba(40,60,220,0.04);
+}
+.organizer-header .logout-btn:hover {
+  background: #2340d3;
+}
+
+.organizer-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 0 60px 0;
+}
+
+.organizer-title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  margin-top: 16px;
+}
+
+.organizer-title-bar h2 {
+  font-size: 2.15rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.add-event-btn {
+  background: #083cff;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  font-size: 1.07rem;
+  font-weight: 600;
+  padding: 13px 28px;
+  box-shadow: 0 2px 8px rgba(40,60,220,0.04);
+  cursor: pointer;
+  transition: background .17s;
+}
+
+.add-event-btn:hover {
+  background: #2340d3;
+}
+
+.stats-row {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 18px;
+  margin-top: 20px;
+}
+
+.stat-card {
+  background: #e5e7eb;
+  border-radius: 14px;
+  padding: 20px 32px 17px 24px;
+  min-width: 180px;
+  font-size: 1.09rem;
+  font-weight: 500;
+  flex: 1;
+}
+
+.stat-label {
+  font-size: 1.07rem;
+  color: #2244af;
+  font-weight: 700;
+}
+
+.stat-value {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #232347;
+  margin-top: 4px;
+}
+
+.filters-bar {
+  background: #e5e7eb;
+  border-radius: 14px;
+  padding: 20px 16px 12px 16px;
+  margin: 18px 0 28px 0;
+  box-shadow: 0 2px 8px rgba(80,90,220,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.filters-row1 {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+.search-input {
+  padding: 10px 13px;
+  border-radius: 7px;
+  border: 1px solid #b3bfd1;
+  background: #fff;
+  font-size: 1rem;
+  width: 797px;
+}
+
+.sort-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border-radius: 7px;
+  border: 1.3px solid #aaa;
+  background: #fff;
+  color: #2028a9;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: background .14s;
+  height: 42px;
+}
+
+.sort-btn:hover {
+  background: #f0f3fa;
+}
+
+.filters-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+.filters-row2 select, 
+.filters-row2 input[type="date"], 
+.filters-row2 .delete-filters-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  border-radius: 7px;
+  border: 1px solid #b3bfd1;
+  background: #fff;
+  font-size: 1rem;
+  box-sizing: border-box;
+  cursor: pointer;
+  height: 42px;
+}
+
+.filters-row2 .delete-filters-btn {
+  color: #1741b1;
+  border: 1.3px solid #aaa;
+  font-weight: 600;
+  transition: background .14s;
+}
+
+.filters-row2 .delete-filters-btn:hover {
+  background: #f0f3fa;
+}
+
+.event-list-card {
+  background: #e5e7eb;
+  border-radius: 14px;
+  padding: 20px 26px;
+  margin-bottom: 21px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 16px rgba(90,120,180,0.07);
+  border: 1px solid #d5deee;
+}
+
+.event-list-card .event-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.event-list-card .event-title {
+  font-size: 1.27rem;
+  font-weight: 700;
+  color: #132e5c;
+}
+
+.event-list-card .event-meta {
+  display: flex;
+  gap: 22px;
+  margin-top: 6px;
+  font-size: 0.99rem;
+  color: #3a3a67;
+}
+
+.event-list-card .event-meta span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.event-list-card .manage-btn {
+  background: #083cff;
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 8px 23px;
+  cursor: pointer;
+  margin-left: auto;
+  transition: background .14s;
+}
+
+.event-list-card .manage-btn:hover {
+  background: #2340d3;
+}
