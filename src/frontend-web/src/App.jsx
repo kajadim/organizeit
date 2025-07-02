@@ -4,11 +4,13 @@ import Register from './pages/Register';
 import Login from './pages/Login';
 import PrivateRoute from './pages/PrivateRoute';
 import OrganizerPage from './pages/OrganizerPage';
+import CreateEvent from './pages/CreateEvent';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -21,6 +23,16 @@ function App() {
               </PrivateRoute>
             }
           />
+
+          <Route 
+            path="/organizer/:id/create-event" 
+            element={
+              <PrivateRoute>
+                <CreateEvent />
+              </PrivateRoute>
+            }
+          />
+
       </Routes>
     </BrowserRouter>
   );
