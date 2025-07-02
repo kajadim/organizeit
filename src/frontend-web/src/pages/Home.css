@@ -87,11 +87,11 @@ body, html {
   flex: 1;
 }
 
-.main-logo {
-  width: 200px;
-  height: 200px;
+.intro .main-logo {
+  width: 200px !important;
+  height: 200px !important;
   border-radius: 30px;
-  margin: 0 auto 50px auto;
+  margin: 0 auto 50px auto !important;
   display: block;
 }
 
