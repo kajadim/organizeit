@@ -2,10 +2,12 @@ import React, { useEffect, useState, useMemo } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, ActivityIndicator } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import axios from "axios";
+import { useNavigation } from '@react-navigation/native'; 
 
 const API_URL = "https://localhost:7155/api/Events"; 
 
 const HomeScreen = () => {
+  const navigation = useNavigation(); 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState("All");
@@ -30,7 +32,6 @@ const HomeScreen = () => {
     return ["All", ...Array.from(typeSet)];
   }, [events]);
 
- 
   const filteredEvents = useMemo(() => {
     let data = events;
     if (selectedType !== "All") {
@@ -82,7 +83,7 @@ const HomeScreen = () => {
                     ? { backgroundColor: "#F79034" }
                     : idx === 2
                     ? { backgroundColor: "#3DD598" }
-                    : { backgroundColor: "#45AAF2" }, // dodatni tipovi
+                    : { backgroundColor: "#45AAF2" }, 
                 ]}
                 onPress={() => setSelectedType(type)}
               >
@@ -114,7 +115,12 @@ const HomeScreen = () => {
             <Text style={{ textAlign: "center", marginTop: 30, color: "#888" }}>Nema događaja za izabrani tip.</Text>
           ) : (
             filteredEvents.map(event => (
-              <View key={event.id} style={styles.eventCard}>
+              <TouchableOpacity
+                key={event.id}
+                style={styles.eventCard}
+                onPress={() => navigation.navigate("EventDetails", {id: event.id })}
+                activeOpacity={0.8}
+              >
                 <Image
                   source={require("../assets/logo.png")}
                   style={styles.eventIcon}
@@ -128,7 +134,7 @@ const HomeScreen = () => {
                   <Text style={styles.eventDesc}>{event.description}</Text>
                   <Text style={styles.eventLocation}>{event.location}</Text>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))
           )}
         </ScrollView>
@@ -161,9 +167,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    marginTop: 8,
+    marginTop: 35,
     marginBottom: 10,
-    marginHorizontal: 8,
+    //marginHorizontal: 8,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
