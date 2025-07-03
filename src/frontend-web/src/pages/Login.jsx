@@ -60,14 +60,15 @@ export default function Login() {
     const userId = response.data.userId;
 
     localStorage.setItem('token', response.data.token);
-    localStorage.setItem('role', role);
-    localStorage.setItem('userId', userId);
+    localStorage.setItem('role', response.data.role);
+    localStorage.setItem('userId', response.data.userId);
 
     setSuccessMsg("Logged in successfully! Redirecting...");
     setTimeout(() => {
-      if (role === 'organizer') navigate(`/organizer/${userId}`);
-      else if (role === 'supplier') navigate(`/supplier/${userId}`);
+      if (response.data.role === 'organizer') navigate(`/organizer/${response.data.userId}`);
+      else if (response.data.role === 'supplier') navigate(`/supplier/${response.data.userId}`);
     }, 1000);
+
     }
     catch (err) {
     console.error("Registration error details:", err);

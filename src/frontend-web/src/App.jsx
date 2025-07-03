@@ -4,6 +4,8 @@ import Register from './pages/Register';
 import Login from './pages/Login';
 import PrivateRoute from './pages/PrivateRoute';
 import OrganizerPage from './pages/OrganizerPage';
+import SupplierPage from './pages/SupplierPage';
+
 
 function App() {
   return (
@@ -21,6 +23,15 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route 
+            path="/supplier/:id" 
+            element={
+              <PrivateRoute>
+                <SupplierPage />
+              </PrivateRoute>
+            }
+          />
+
       </Routes>
     </BrowserRouter>
   );

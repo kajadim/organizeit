@@ -19,7 +19,6 @@ builder.Services.AddCors(options =>
     });
 });
 
-
 builder.Services.AddControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -74,22 +73,23 @@ builder.Services.AddSingleton<IMongoClient>(s =>
 );
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<OrganizerService>();
+builder.Services.AddScoped<SupplierService>();
+builder.Services.AddScoped<ResourceService>();
 
 var app = builder.Build();
 
 app.UseCors("AllowAll");
 
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-app.UseHttpsRedirection();
-
-app.UseAuthentication();
-app.UseAuthorization();
 
 app.MapControllers();
 

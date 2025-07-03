@@ -8,5 +8,7 @@
         public string SuppliersCollectionName { get; set; }
         public string UsersCollectionName { get; set; }
         public string EventsCollectionName { get; set; }
+        public string ResourcesCollectionName { get; set; }
+
     }
 }
