@@ -33,6 +33,8 @@ namespace backend_obe_ap.DTOs
 
         public string Description { get; set; }
 
+        public bool IsFree { get; set; }
+
         [Required]
         public List<TicketTypeDto> TicketTypes { get; set; }
     }

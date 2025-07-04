@@ -16,6 +16,7 @@ export default function CreateEvent() {
     description: "",
     location: "",
     maxPeople: "",
+    freeEvent: false,
     startDate: "",
     startTime: "",
     endDate: "",
@@ -27,7 +28,20 @@ export default function CreateEvent() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");  
 
-  const handleChange = e => setForm({...form, [e.target.name]: e.target.value});
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => {
+      if (name === "freeEvent") {
+        return {
+          ...prev,
+          freeEvent: checked,
+          maxPeople: checked ? "" : prev.maxPeople,
+          ticketTypes: checked ? [] : prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }]
+        };
+      }
+      return { ...prev, [name]: value };
+    });
+  };
 
   const handleTicketChange = (index, e) => {
     const newTickets = form.ticketTypes.map((t, i) =>
@@ -35,6 +49,7 @@ export default function CreateEvent() {
     );
     setForm({ ...form, ticketTypes: newTickets });
   };
+
 
   const addTicketType = () => setForm({ ...form, ticketTypes: [...form.ticketTypes, { type: "", price: "", quantity: "" }]});
 
@@ -46,24 +61,25 @@ export default function CreateEvent() {
     if (!form.name.trim()) errors.name = "Event name is required.";
     if (!form.type.trim()) errors.type = "Event type is required.";
     if (!form.location.trim()) errors.location = "Location is required.";
-    if (!form.maxPeople || form.maxPeople <= 0) errors.maxPeople = "Max people must be greater than zero.";
+    if (!form.freeEvent && (!form.maxPeople || form.maxPeople <= 0)) errors.maxPeople = "Max people must be greater than zero.";
     if (!form.startDate) errors.startDate = "Start date is required.";
     if (!form.startTime) errors.startTime = "Start time is required.";
     if (!form.endDate) errors.endDate = "End date is required.";
     if (!form.endTime) errors.endTime = "End time is required.";
 
-    form.ticketTypes.forEach((t, index) => {
+    if (!form.freeEvent) {
+      form.ticketTypes.forEach((t, index) => {
+        if (!t.type.trim()) errors[`ticket-type-${index}`] = "Type required";
+        if (!t.price || Number(t.price) <= 0) errors[`ticket-price-${index}`] = "Price must be > 0";
+        if (!t.quantity || Number(t.quantity) <= 0) errors[`ticket-quantity-${index}`] = "Amount must be > 0";
+      });
 
-      if (!t.type.trim()) errors[`ticket-type-${index}`] = "Type required";
-      if (!t.price || Number(t.price) <= 0) errors[`ticket-price-${index}`] = "Price must be > 0";
-      if (!t.quantity || Number(t.quantity) <= 0) errors[`ticket-quantity-${index}`] = "Amount must be > 0";
+      const totalTickets = form.ticketTypes.reduce((sum, t) => sum + Number(t.quantity || 0), 0);
 
-    });
+      if (form.maxPeople && totalTickets > Number(form.maxPeople)) {
+        errors.ticketTotal = `Total number of tickets (${totalTickets}) exceeds max participants (${form.maxPeople}).`;
+      }
 
-    const totalTickets = form.ticketTypes.reduce((sum, t) => sum + Number(t.quantity || 0), 0);
-
-    if (form.maxPeople && totalTickets > Number(form.maxPeople)) {
-      errors.ticketTotal = `Total number of tickets (${totalTickets}) exceeds max participants (${form.maxPeople}).`;
     }
 
     return errors;
@@ -90,16 +106,19 @@ export default function CreateEvent() {
         type: form.type,
         description: form.description,
         location: form.location,
-        maxPeople: parseInt(form.maxPeople),
+        maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
         startDate: form.startDate,
         startTime: form.startTime,
         endDate: form.endDate,
         endTime: form.endTime,
-        ticketTypes: form.ticketTypes.map(t => ({
-          type: t.type,
-          price: parseFloat(t.price),
-          quantity: parseInt(t.quantity)
-        }))
+        ticketTypes: form.freeEvent
+          ? []
+          : form.ticketTypes.map((t) => ({
+              type: t.type,
+              price: parseFloat(t.price),
+              quantity: parseInt(t.quantity)
+            })),
+        isFree: form.freeEvent
       };
       
       await api.post("/events", payload);
@@ -145,6 +164,7 @@ export default function CreateEvent() {
                   className="input"
                   value={form.name}
                   onChange={handleChange}
+                  autoComplete="off"
                 />
                 {fieldErrors.name && <div className="input-error">{fieldErrors.name}</div>}
 
@@ -158,6 +178,7 @@ export default function CreateEvent() {
                   className="input"
                   value={form.type}
                   onChange={handleChange}
+                  autoComplete="off"
                 />
                 {fieldErrors.type && <div className="input-error">{fieldErrors.type}</div>}
 
@@ -172,9 +193,14 @@ export default function CreateEvent() {
                   value={form.description}
                   onChange={handleChange}
                   maxLength={250}
+                  autoComplete="off"
                 />
 
               </div>
+
+            </div>
+
+            <div className="row-inline">
 
               <div className="input-group">
 
@@ -184,25 +210,63 @@ export default function CreateEvent() {
                   className="input"
                   value={form.location}
                   onChange={handleChange}
+                  autoComplete="off"
                 />
                 {fieldErrors.location && <div className="input-error">{fieldErrors.location}</div>}
 
               </div>
 
-              <div className="input-group">
+              {!form.freeEvent && (
+                <div className="input-group">
 
-                <label className="input-label">Maximum number of participants</label>
-                <input
-                  name="maxPeople"
-                  className="input"
-                  type="number"
-                  min="1"
-                  value={form.maxPeople}
-                  onChange={handleChange}
-                />
-                {fieldErrors.maxPeople && <div className="input-error">{fieldErrors.maxPeople}</div>}
+                  <label className="input-label">Maximum number of participants</label>
+                  <input
+                    name="maxPeople"
+                    className="input"
+                    type="number"
+                    min="1"
+                    value={form.maxPeople}
+                    onChange={handleChange}
+                  />
+                  {fieldErrors.maxPeople && <div className="input-error">{fieldErrors.maxPeople}</div>}
+
+                </div>
+              )}
+
+              <div className="input-group">
+                
+                <label className="custom-checkbox-wrapper">
+
+                  <span
+                    className={
+                      "custom-checkbox" +
+                      (form.freeEvent ? " custom-checkbox-checked" : "")
+                    }
+                  >
+                    <input
+                      type="checkbox"
+                      name="freeEvent"
+                      checked={form.freeEvent}
+                      onChange={handleChange}
+                    />
+                    <svg viewBox="0 0 20 20">
+                      <polyline
+                        points="4 11 8 15 16 6"
+                        fill="none"
+                        stroke="white"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span style={{ fontWeight: 500, fontSize: 16, color: "#262878" }}>Free event</span>
+
+                </label>
 
               </div>
+
+            </div>
 
               <div className="date-row">
 
@@ -264,99 +328,100 @@ export default function CreateEvent() {
 
               </div>
 
-            </div>
-
           </div>
           
-          <div className="ticket-card">
+          {!form.freeEvent && (
 
-            <div className="ticket-types-header">
+            <div className="ticket-card">
 
-              <div>
+              <div className="ticket-types-header">
 
-                <div className="section-title">Ticket types</div>
-                <div className="section-desc">Define different ticket types for your event</div>
+                <div>
+
+                  <div className="section-title">Ticket types</div>
+                  <div className="section-desc">Define different ticket types for your event</div>
+
+                </div>
+
+                <button type="button" className="add-type-btn" onClick={addTicketType}>+ Add type</button>
 
               </div>
 
-              <button type="button" className="add-type-btn" onClick={addTicketType}>+ Add type</button>
+              {fieldErrors.ticketTotal && (
+                <div className="input-error" style={{ marginTop: "12px" }}>
+                  {fieldErrors.ticketTotal}
+                </div>
+              )}
+
+              <table className="ticket-table">
+                
+                <thead>
+                  <tr>
+                    <th>Ticket type</th>
+                    <th>Price ($)</th>
+                    <th>Available amount</th>
+                    <th></th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {form.ticketTypes.map((ticket, index) => (
+                    <tr key={index}>
+                      <td>
+                        <input
+                          name="type"
+                          placeholder="Type"
+                          value={ticket.type}
+                          className="input"
+                          onChange={e => handleTicketChange(index, e)}
+                        />
+                        {fieldErrors[`ticket-type-${index}`] && <div className="input-error">{fieldErrors[`ticket-type-${index}`]}</div>}
+                      </td>
+                      <td>
+                        <input
+                          name="price"
+                          type="number"
+                          placeholder="Price"
+                          min="0"
+                          value={ticket.price}
+                          className="input"
+                          onChange={e => handleTicketChange(index, e)}
+                        />
+                        {fieldErrors[`ticket-price-${index}`] && <div className="input-error">{fieldErrors[`ticket-price-${index}`]}</div>}
+                      </td>
+                      <td>
+                        <input
+                          name="quantity"
+                          type="number"
+                          placeholder="Amount"
+                          min="1"
+                          value={ticket.quantity}
+                          className="input"
+                          onChange={e => handleTicketChange(index, e)}
+                        />
+                        {fieldErrors[`ticket-quantity-${index}`] && <div className="input-error">{fieldErrors[`ticket-quantity-${index}`]}</div>}
+                      </td>
+                      <td>
+                        {form.ticketTypes.length > 1 && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{ color: "red", fontSize: "22px", fontWeight: 900 }}
+                            onClick={() => removeTicketType(index)}
+                            title="Remove"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+
+              </table>
 
             </div>
-
-            {fieldErrors.ticketTotal && (
-              <div className="input-error" style={{ marginTop: "12px" }}>
-                {fieldErrors.ticketTotal}
-              </div>
-            )}
-
-            <table className="ticket-table">
-              
-              <thead>
-                <tr>
-                  <th>Ticket type</th>
-                  <th>Price ($)</th>
-                  <th>Available amount</th>
-                  <th></th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {form.ticketTypes.map((ticket, index) => (
-                  <tr key={index}>
-                    <td>
-                      <input
-                        name="type"
-                        placeholder="Type"
-                        value={ticket.type}
-                        className="input"
-                        onChange={e => handleTicketChange(index, e)}
-                      />
-                      {fieldErrors[`ticket-type-${index}`] && <div className="input-error">{fieldErrors[`ticket-type-${index}`]}</div>}
-                    </td>
-                    <td>
-                      <input
-                        name="price"
-                        type="number"
-                        placeholder="Price"
-                        min="0"
-                        value={ticket.price}
-                        className="input"
-                        onChange={e => handleTicketChange(index, e)}
-                      />
-                      {fieldErrors[`ticket-price-${index}`] && <div className="input-error">{fieldErrors[`ticket-price-${index}`]}</div>}
-                    </td>
-                    <td>
-                      <input
-                        name="quantity"
-                        type="number"
-                        placeholder="Amount"
-                        min="1"
-                        value={ticket.quantity}
-                        className="input"
-                        onChange={e => handleTicketChange(index, e)}
-                      />
-                      {fieldErrors[`ticket-quantity-${index}`] && <div className="input-error">{fieldErrors[`ticket-quantity-${index}`]}</div>}
-                    </td>
-                    <td>
-                      {form.ticketTypes.length > 1 && (
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          style={{ color: "red", fontSize: "22px", fontWeight: 900 }}
-                          onClick={() => removeTicketType(index)}
-                          title="Remove"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-
-            </table>
-
-          </div>
+          )}
 
           <div className="form-actions">
             
