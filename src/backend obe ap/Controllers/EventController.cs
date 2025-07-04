@@ -21,8 +21,7 @@ namespace backend_obe_ap.Controllers
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateEventDto dto)
         {
-            if (dto == null || dto.TicketTypes == null || dto.TicketTypes.Count == 0)
-                return BadRequest(new { message = "All fields and at least one ticket type are required." });
+            if (dto == null) return BadRequest();
 
             var newEvent = new Event
             {
@@ -31,26 +30,21 @@ namespace backend_obe_ap.Controllers
                 Type = dto.Type,
                 Description = dto.Description,
                 Location = dto.Location,
-                MaxPeople = dto.MaxPeople,
                 StartDate = dto.StartDate,
                 StartTime = dto.StartTime,
                 EndDate = dto.EndDate,
                 EndTime = dto.EndTime,
-                TicketTypes = new List<TicketType>()
+                IsFree = dto.IsFree,
+                TicketTypes = dto.IsFree ? new List<TicketType>() : dto.TicketTypes.Select(t => new TicketType
+                {
+                    Type = t.Type,
+                    Price = t.Price,
+                    Quantity = t.Quantity
+                }).ToList(),
+                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople
             };
 
-            foreach (var ticket in dto.TicketTypes)
-            {
-                newEvent.TicketTypes.Add(new TicketType
-                {
-                    Type = ticket.Type,
-                    Price = ticket.Price,
-                    Quantity = ticket.Quantity
-                });
-            }
-
             await _eventService.Create(newEvent);
-
             return Ok(new { message = "Event created successfully", eventId = newEvent.Id });
         }
 

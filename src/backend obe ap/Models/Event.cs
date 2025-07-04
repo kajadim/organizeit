@@ -16,10 +16,12 @@ namespace backend_obe_ap.Models
         public string Description { get; set; }
         public string Location { get; set; }
         public int MaxPeople { get; set; }
-        public string StartDate { get; set; }   // "yyyy-MM-dd"
-        public string StartTime { get; set; }   // "HH:mm"
-        public string EndDate { get; set; }     // "yyyy-MM-dd"
-        public string EndTime { get; set; }     // "HH:mm"
+        public string StartDate { get; set; }   
+        public string StartTime { get; set; }   
+        public string EndDate { get; set; }     
+        public string EndTime { get; set; }
+
+        public bool IsFree { get; set; }
         public List<TicketType> TicketTypes { get; set; }
 
     }

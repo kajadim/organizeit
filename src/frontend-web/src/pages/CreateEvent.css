@@ -137,6 +137,66 @@ textarea {
   grid-column: 1/3;
 }
 
+.custom-checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  user-select: none;
+}
+
+.custom-checkbox {
+  width: 22px;
+  height: 22px;
+  border: 2.2px solid #2331ec;
+  border-radius: 6px;
+  background: #fff;
+  position: relative;
+  transition: border 0.18s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.custom-checkbox input[type="checkbox"] {
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  cursor: pointer;
+}
+
+.custom-checkbox-checked {
+  background: #2331ec;
+  border-color: #2331ec;
+}
+
+.custom-checkbox svg {
+  display: none;
+}
+
+.custom-checkbox-checked svg {
+  display: block;
+  color: #fff;
+  width: 15px;
+  height: 15px;
+}
+
+.row-inline {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.row-inline .input-group {
+  flex: 1 1 0px;
+  min-width: 180px;
+}
+
 .date-row {
   display: flex;
   gap: 11px;

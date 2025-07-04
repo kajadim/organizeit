@@ -33,7 +33,7 @@ export default function Register() {
 
   const nameRegex = /^.{3,}$/;
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\*\+#])[A-Za-z\d\*\+#]{8,}$/;
+  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
   function validate() {
     const newErrors = {};
@@ -41,7 +41,7 @@ export default function Register() {
     if (!nameRegex.test(form.name)) newErrors.name = "Name must be at least 3 characters.";
     if (!nameRegex.test(form.surname)) newErrors.surname = "Surname must be at least 3 characters.";
     if (!emailRegex.test(form.email)) newErrors.email = "Enter a valid email address.";
-    if (!passwordRegex.test(form.password)) newErrors.password = "Password must be at least 8 characters, contain upper, lower case, number and *, +, #.";
+    if (!passwordRegex.test(form.password)) newErrors.password = "Password must be at least 8 characters, contain upper, lower case letters, numbers and special characters.";
     if (form.password !== form.confirmPassword) newErrors.confirmPassword = "Passwords do not match.";
 
     return newErrors;
