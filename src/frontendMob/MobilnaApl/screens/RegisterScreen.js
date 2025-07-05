@@ -132,7 +132,7 @@ const RegisterScreen = ({ navigation }) => {
         Already have an account?{" "}
         <Text
           style={styles.signInLink}
-          onPress={() => navigation.navigate("Login")}
+          onPress={() => navigation.navigate("Home")}
         >
           Sign in
         </Text>
@@ -142,8 +142,6 @@ const RegisterScreen = ({ navigation }) => {
 };
 
 export default RegisterScreen;
-
-// ... (tvoji stilovi ostaju nepromenjeni ispod)
 
 
 const styles = StyleSheet.create({

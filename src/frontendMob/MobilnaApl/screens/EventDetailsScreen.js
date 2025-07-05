@@ -5,15 +5,15 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Image,
   TouchableOpacity,
   Dimensions,
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import MapView, { Marker } from "react-native-maps";
+import { Platform } from "react-native";
 
-const { width } = Dimensions.get("window");
-const API_URL = "https://localhost:7155/api/Events"; 
+const API_URL = "http://192.168.1.133:7155/api/Events"; 
 
 async function getLatLng(location) {
   try {
@@ -75,29 +75,16 @@ export default function EventDetailsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
-      {/* INTERAKTIVNA MAPA */}
+      {/* Yandex MAPA */}
       <View style={styles.mapContainer}>
         {coords ? (
-          <MapView
-            style={styles.map}
-            region={{
-              latitude: coords.latitude,
-              longitude: coords.longitude,
-              latitudeDelta: 0.08,
-              longitudeDelta: 0.08,
+          <Image
+            source={{
+              uri: `https://static-maps.yandex.ru/1.x/?lang=en-US&ll=${coords.longitude},${coords.latitude}&z=14&l=map&size=400,180&pt=${coords.longitude},${coords.latitude},pm2rdm`
             }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-          >
-            <Marker
-              coordinate={{
-                latitude: coords.latitude,
-                longitude: coords.longitude,
-              }}
-              title={event.location}
-              description={event.name}
-            />
-          </MapView>
+            style={styles.map}
+            resizeMode="cover"
+          />
         ) : (
           <ActivityIndicator color="#564DFE" style={{ marginTop: 70 }} />
         )}
@@ -188,7 +175,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 28,
     backgroundColor: "#e7e8ec",
   },
-  map: { width: width, height: 190 },
+  map: { width: "100%", height: 190 },
   bigTitle: {
     fontSize: 28,
     fontWeight: "bold",

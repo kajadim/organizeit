@@ -22,7 +22,7 @@ export default function LoginScreen({ navigation }) {
     }
 
     try {
-      const response = await fetch("https://localhost:7155/api/Auth/login", {
+      const response = await fetch("http://192.168.1.133:7155/api/Auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

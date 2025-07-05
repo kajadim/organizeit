@@ -4,7 +4,7 @@ import { Ionicons, Feather } from "@expo/vector-icons";
 import axios from "axios";
 import { useNavigation } from '@react-navigation/native'; 
 
-const API_URL = "https://localhost:7155/api/Events"; 
+const API_URL = "http://192.168.1.133:7155/api/Events"; 
 
 const HomeScreen = () => {
   const navigation = useNavigation(); 
