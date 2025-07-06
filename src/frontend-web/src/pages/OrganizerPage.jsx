@@ -131,7 +131,6 @@ export default function OrganizerPage() {
           </div>
 
           <button className="add-event-btn" onClick={() => navigate(`/organizer/${id}/create-event`)}>+ Add new event</button>
-          {/* tek ce biti dodata logika za dodavanje dogadjaja */}
 
         </div>
 
@@ -227,7 +226,6 @@ export default function OrganizerPage() {
               <button className="manage-btn" onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}>
                 Manage event
               </button>
-              {/* tek ce biti dodata logika za uredjivanje dogadjaja */}
             </div>
             
           </div>

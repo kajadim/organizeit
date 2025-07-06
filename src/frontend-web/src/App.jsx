@@ -7,6 +7,7 @@ import OrganizerPage from './pages/OrganizerPage';
 import SupplierPage from './pages/SupplierPage';
 
 import CreateEvent from './pages/CreateEvent';
+import ManageEventPage from './pages/ManageEventPage';
 
 function App() {
   return (
@@ -38,6 +39,15 @@ function App() {
             element={
               <PrivateRoute>
                 <CreateEvent />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/organizer/:orgId/event/:eventId"
+            element={
+              <PrivateRoute>
+                <ManageEventPage />
               </PrivateRoute>
             }
           />
