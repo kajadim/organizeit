@@ -1,0 +1,192 @@
+import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import api from "../api";
+import logo from "../photos/logo.png";
+import "./ManageEventPage.css";
+import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
+
+export default function ManageEventPage() {
+
+    const { orgId, eventId } = useParams();
+
+    const navigate = useNavigate();
+
+    const [event, setEvent] = useState(null);
+    const [resources, setResources] = useState([]);
+    const [suppliers, setSuppliers] = useState([]);
+    const [showModal, setShowModal] = useState(false);
+    const [editModalOpen, setEditModalOpen] = useState(false);
+    const [editReservation, setEditReservation] = useState(null);
+    const [tab, setTab] = useState("resources");
+    const [apiError, setApiError] = useState("");
+
+    useEffect(() => {
+      async function fetchAll() {
+        try {
+          const [eventRes, reservationsRes, supplierRes] = await Promise.all([
+            api.get(`/events/${eventId}`)
+            // api.get(`/resource/by-event/${eventId}`),
+            // api.get(`/supplier/with-resources`)
+          ]);
+          setEvent(eventRes.data);
+          // setResources(reservationsRes.data);
+          // setSuppliers(supplierRes.data);
+        } catch (err) {
+          setApiError("Failed to load data.");
+        }
+      }
+      fetchAll();
+    }, [eventId]);
+
+    const resourceTypes = useMemo(() => {
+      const set = new Set();
+      suppliers.forEach(s =>
+        (s.resources || []).forEach(r => set.add(r.type))
+      );
+      return Array.from(set);
+    }, [suppliers]);
+
+    // function handleAddResource(resourceData) {
+    //     console.log("Resource added (dummy):", resourceData);
+    // }
+
+    // async function handleAddResource({ resourceId, amount, location, timeFrom, timeTo, subevent }) {
+    //   setApiError("");
+    //   try {
+    //     await api.post("/resource/reserve", {
+    //       resourceId,
+    //       amount,
+    //       eventId,
+    //       location,
+    //       timeFrom,
+    //       timeTo,
+    //       subevent
+    //     });
+    //     setShowModal(false);
+    //     const res = await api.get(`/resource/by-event/${eventId}`);
+    //     setResources(res.data);
+    //   } catch (err) {
+    //     setApiError(err.response?.data?.title || "Failed to reserve resource.");
+    //   }
+    // }
+
+    // const handleDeleteReservation = async (reservation) => {
+    //   try {
+    //     await api.delete(`/resource/reservation/${reservation.resourceId}/${reservation.subevent}/${reservation.timeFrom}/${reservation.timeTo}`);
+    //     const res = await api.get(`/resource/by-event/${eventId}`);
+    //     setResources(res.data);
+    //   } catch (err) {
+    //     alert("Failed to delete reservation");
+    //   }
+    // };
+
+    // const handleEditReservation = (reservation) => {
+    //   setEditReservation(reservation);
+    //   setEditModalOpen(true);
+    // };
+
+    // const handleUpdateReservation = async (updatedReservation) => {
+    //   try {
+    //     await api.put(`/resource/reservation`, updatedReservation);
+    //     setEditModalOpen(false);
+    //     setEditReservation(null);
+    //     const res = await api.get(`/resource/by-event/${eventId}`);
+    //     setResources(res.data);
+    //   } catch {
+    //     alert("Failed to update reservation");
+    //   }
+    // };
+
+    // Svi komentarisani delovi ce raditi kada se postavi backend
+
+    const handleConfirm = () => {
+        navigate(`/organizer/${orgId}`);
+    };
+
+    if (!event) return <div>Loading...</div>;
+
+  return (
+    <>
+      <div className="manageevent-header">
+
+        <button className="back-btn" onClick={() => navigate(-1)}>
+          <FaArrowLeft />
+        </button>
+
+        <img src={logo} className="main-logo2" alt="logo" />
+        <div className="manageevent-title">Manage event</div>
+        <button className="confirm-btn" onClick={handleConfirm}>Confirm</button>
+
+      </div>
+
+      <div className="manageevent-container">
+
+        <div className="event-main-info">
+
+          <div>
+
+            <div className="event-title-row">
+
+              <div className="event-name">{event?.name || "Loading..."}</div>
+              <div>
+                <button className="cancel-btn">Cancel event</button>
+                <button className="event-trash-btn"><FaTrash /></button>
+              </div>
+
+            </div>
+
+            <div className="event-meta-row">
+              <span className="icon blue">📅</span> <span>{event?.startDate}</span>
+              <span className="icon blue">🏙️</span> <span>{event?.location}</span>
+              <span className="icon blue">👤</span> <span>sold tickets/{event.ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
+              <span className="icon blue">🅣</span> <span>{event?.type}</span>
+            </div>
+
+          </div>
+
+        </div>
+
+        <div className="tab-bar">
+          <button className={tab==="resources" ? "tab-active" : ""} onClick={() => setTab("resources")}>Resources</button>
+          <button className={tab==="tickets" ? "tab-active" : ""} onClick={() => setTab("tickets")}>Tickets</button>
+          <button className={tab==="schedule" ? "tab-active" : ""} onClick={() => setTab("schedule")}>Schedule</button>
+          <button className={tab==="users" ? "tab-active" : ""} onClick={() => setTab("users")}>Users</button>
+        </div>
+
+        {apiError && <div style={{color: "red", margin: 10}}>{apiError}</div>}
+
+        <div className="tab-content">
+
+          {tab === "resources" && (
+            <div>
+
+              <div className="event-resources-title-row">
+
+                <div>
+
+                  <div className="event-resources-title">Event resources</div>
+                  <div className="event-resources-sub">Manage the resources needed for your event</div>
+                
+                </div>
+                <button className="add-resource-btn" onClick={() => setShowModal(true)}>Add resources</button>
+              
+              </div>
+              
+              <div>
+                {resources.length === 0 && (
+                  <div style={{color:"#888"}}>No resources for this event.</div>
+                )}
+                {/* ovde ce se ucitavati resursi kada se doda backend */}
+              </div>
+            </div>
+          )}
+          {tab !== "resources" && (
+            <div style={{padding: 40, textAlign: "center", color: "#6b7280"}}>Coming soon...</div>
+          )}
+        </div>
+          
+        {/* ovde ce biti dodati modali za dodavanje resursa i za edit resursa */}
+      </div>
+    </>
+  );
+}
