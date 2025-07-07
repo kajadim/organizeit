@@ -14,10 +14,14 @@ export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [remember, setRemember] = useState(false);
+  const [message, setMessage] = useState("");
+  const [msgColor, setMsgColor] = useState("#34c759");
 
   const handleLogin = async () => {
+    setMessage(""); // očisti staru poruku
     if (!email || !pwd) {
-      alert("Unesite email i lozinku.");
+      setMessage("Unesite email i lozinku.");
+      setMsgColor("#ff3333");
       return;
     }
 
@@ -34,15 +38,23 @@ export default function LoginScreen({ navigation }) {
       });
 
       if (response.ok) {
-        alert("Uspešna prijava!");
-        navigation.navigate("Home"); // zameni "Home" ako koristiš drugi screen
+        setMessage("Uspešno ste se prijavili!");
+        setMsgColor("#34c759");
+        setTimeout(() => {
+          setMessage("");
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Home" }],
+          });
+        }, 1100); // Sačekaj malo da korisnik vidi poruku
       } else {
         const text = await response.text();
-        alert(text || "Pogrešan email ili lozinka.");
+        setMessage(text || "Pogrešan email ili lozinka.");
+        setMsgColor("#ff3333");
       }
     } catch (error) {
-      alert("Greška pri povezivanju sa serverom.");
-      console.error(error);
+      setMessage("Greška pri povezivanju sa serverom.");
+      setMsgColor("#ff3333");
     }
   };
 
@@ -60,8 +72,12 @@ export default function LoginScreen({ navigation }) {
           placeholder="example@mail.com"
           keyboardType="email-address"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={text => {
+            setEmail(text);
+            setMessage(""); // očisti poruku na promenu
+          }}
           placeholderTextColor="#666"
+          autoCapitalize="none"
         />
       </View>
 
@@ -73,7 +89,10 @@ export default function LoginScreen({ navigation }) {
           placeholder="Your password"
           secureTextEntry
           value={pwd}
-          onChangeText={setPwd}
+          onChangeText={text => {
+            setPwd(text);
+            setMessage(""); // očisti poruku na promenu
+          }}
           placeholderTextColor="#666"
         />
       </View>
@@ -95,6 +114,13 @@ export default function LoginScreen({ navigation }) {
           <Icon name="sign-in" size={16} color="#fff" />
         </View>
       </TouchableOpacity>
+
+      {/* Poruka za korisnika */}
+      {message !== "" && (
+        <Text style={{ color: msgColor, fontWeight: "600", marginTop: 14, fontSize: 15 }}>
+          {message}
+        </Text>
+      )}
 
       {/* Link to Register */}
       <Text style={styles.footerText}>

@@ -8,12 +8,14 @@ import {
   Image,
   TouchableOpacity,
   Dimensions,
+  Linking,
+  Platform,
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { Platform } from "react-native";
 
-const API_URL = "http://192.168.1.133:7155/api/Events"; 
+const API_URL = "http://192.168.1.133:7155/api/Events";
+const MAP_HEIGHT = 250; 
 
 async function getLatLng(location) {
   try {
@@ -60,6 +62,23 @@ export default function EventDetailsScreen() {
     if (id) fetchEvent();
   }, [id]);
 
+  // FUNKCIJA ZA OTVARANJE GOOGLE MAPS/A
+  const openInMaps = () => {
+    if (!coords) return;
+    const { latitude, longitude } = coords;
+    const label = encodeURIComponent(event?.location || "Event Location");
+    let url = "";
+
+    if (Platform.OS === "ios") {
+      // Apple Maps sa markerom i labelom
+      url = `http://maps.apple.com/?ll=${latitude},${longitude}&q=${label}`;
+    } else {
+      // Google Maps za Android i fallback za sve ostalo
+      url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}(${label})`;
+    }
+    Linking.openURL(url);
+  };
+
   if (loading)
     return (
       <View style={styles.center}>
@@ -75,19 +94,36 @@ export default function EventDetailsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
-      {/* Yandex MAPA */}
-      <View style={styles.mapContainer}>
-        {coords ? (
-          <Image
-            source={{
-              uri: `https://static-maps.yandex.ru/1.x/?lang=en-US&ll=${coords.longitude},${coords.latitude}&z=14&l=map&size=400,180&pt=${coords.longitude},${coords.latitude},pm2rdm`
-            }}
-            style={styles.map}
-            resizeMode="cover"
-          />
-        ) : (
-          <ActivityIndicator color="#564DFE" style={{ marginTop: 70 }} />
-        )}
+      {/* HEADER overlay na mapi */}
+      <View style={{ position: "relative" }}>
+        <TouchableOpacity
+          style={styles.mapContainer}
+          activeOpacity={0.88}
+          onPress={openInMaps}
+        >
+          {coords ? (
+            <Image
+              source={{
+                uri: `https://static-maps.yandex.ru/1.x/?lang=en-US&ll=${coords.longitude},${coords.latitude}&z=14&l=map&size=500,320&pt=${coords.longitude},${coords.latitude},pm2rdm`
+              }}
+              style={styles.map}
+              resizeMode="cover"
+            />
+          ) : (
+            <ActivityIndicator color="#564DFE" style={{ marginTop: MAP_HEIGHT / 2 - 10 }} />
+          )}
+          {/* Dugme na mapi */}
+          <View style={styles.mapOverlayText}>
+            <Feather name="map-pin" size={20} color="#fff" />
+            <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>Open in Maps</Text>
+          </View>
+        </TouchableOpacity>
+        <View style={styles.headerOverlay}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.overlayTitle}>Event Details</Text>
+        </View>
       </View>
 
       {/* Naslov */}
@@ -169,13 +205,55 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fff" },
   mapContainer: {
     width: "100%",
-    height: 190,
+    height: MAP_HEIGHT,
     overflow: "hidden",
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     backgroundColor: "#e7e8ec",
+    justifyContent: "flex-end"
   },
-  map: { width: "100%", height: 190 },
+  map: { width: "100%", height: MAP_HEIGHT },
+  mapOverlayText: {
+    position: "absolute",
+    bottom: 12,
+    left: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(60,60,60,0.58)",
+    borderRadius: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 17,
+  },
+  //  OVERLAY NA MAPI
+  headerOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 50, // zbog status bara na fonu
+    paddingHorizontal: 16,
+    zIndex: 100,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(30,30,30,0.26)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  overlayTitle: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 21,
+    textShadowColor: "rgba(0,0,0,0.2)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+    letterSpacing: 0.3,
+  },
   bigTitle: {
     fontSize: 28,
     fontWeight: "bold",
