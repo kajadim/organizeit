@@ -47,7 +47,9 @@
   cursor: pointer;
 }
 
-.confirm-btn:hover { background: #1937c0; }
+.confirm-btn:hover {
+ background: #1937c0; 
+}
 
 .manageevent-container {
   max-width: 1100px;
@@ -105,7 +107,9 @@
   transition: background .14s;
 }
 
-.event-trash-btn:hover { background: #f4f5ff; }
+.event-trash-btn:hover { 
+  background: #f4f5ff; 
+}
 
 .event-meta-row {
   display: flex;
@@ -183,4 +187,77 @@
   cursor: pointer;
 }
 
-.add-resource-btn:hover { background: #2340d3; }
+.add-resource-btn:hover {
+  background: #2340d3; 
+}
+
+.resource-card {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #36436b11;
+  padding: 18px 20px 13px 20px;
+  margin-bottom: 15px;
+  border: 1.2px solid #e2e3f4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.resource-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.08rem;
+  margin-bottom: 6px;
+}
+
+.resource-name {
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+.resource-type {
+  background: #f6faff;
+  color: #3a41ad;
+  border-radius: 7px;
+  padding: 3px 16px 3px 8px;
+  font-size: 0.97rem;
+  margin-left: 8px;
+}
+
+.resource-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: #36386e;
+  font-size: 1rem;
+}
+
+.resource-actions {
+  position: absolute;
+  right: 14px;
+  top: 25px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.edit-btn, .delete-btn {
+  background: #fff;
+  border: 1.2px solid #bfc8eb;
+  border-radius: 7px;
+  color: #3a41ad;
+  padding: 6px 9px;
+  cursor: pointer;
+  transition: background .13s;
+  font-size: 1rem;
+}
+
+.edit-btn:hover {
+  background: #f7f7ff; 
+}
+
+.delete-btn:hover { 
+  background: #ffeaea; color: #c71a1a; 
+}
