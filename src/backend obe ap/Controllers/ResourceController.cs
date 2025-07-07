@@ -4,11 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using backend_obe_ap.DTOs;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace backend_obe_ap.Controllers
 {
     [ApiController]
-    [Route("api/suppliers/{id}/resources")]
+    [Route("api/[controller]")]
     public class ResourceController : ControllerBase
     {
         private readonly ResourceService _resourceService;
@@ -18,30 +21,66 @@ namespace backend_obe_ap.Controllers
             _resourceService = resourceService;
         }
 
-        [HttpGet]
-        public async Task<ActionResult<List<Resource>>> GetResources(string id)
+        [Authorize]
+        [HttpPost]
+        public async Task<ActionResult> AddResource([FromBody] AddResourceDto dto)
         {
-            if (!ObjectId.TryParse(id, out _))
-                return BadRequest(new { message = "Invalid supplier id format." });
+            var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var resource = await _resourceService.AddResource(dto, supplierId);
+            return Ok(resource);
+        }
 
-            var resources = await _resourceService.GetResourcesBySupplierId(id);
+        [Authorize(Roles = "organizer")]
+        [HttpPost("reserve")]
+        public async Task<ActionResult> ReserveResource([FromBody] ReserveResourceDto dto)
+        {
+            var result = await _resourceService.ReserveResource(dto);
+            if (!result) return BadRequest("Cannot reserve this resource!");
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpGet("reserved")]
+        public async Task<ActionResult> GetReserved()
+        {
+            var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var resources = await _resourceService.GetReservedBySupplier(supplierId);
             return Ok(resources);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> CreateResource(string id, [FromBody] Resource resource)
+        [Authorize]
+        [HttpGet("unreserved")]
+        public async Task<ActionResult> GetUnreserved()
         {
-            if (!ObjectId.TryParse(id, out _))
-                return BadRequest(new { message = "Invalid supplier id format." });
+            var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var resources = await _resourceService.GetUnreservedBySupplier(supplierId);
+            return Ok(resources);
+        }
 
-            // Debug - da vidiš šta primaš
-            Console.WriteLine($"Received resource: {System.Text.Json.JsonSerializer.Serialize(resource)}");
+        [HttpGet("by-event/{eventId}")]
+        public async Task<ActionResult> GetByEvent(string eventId)
+        {
+            var reservations = await _resourceService.GetReservationsByEventId(eventId);
+            return Ok(reservations);
+        }
 
-            resource.SupplierId = id;
-            resource.IsReserved = false; // default vrednost
+        [Authorize(Roles = "organizer")]
+        [HttpDelete("reservation")]
+        public async Task<ActionResult> DeleteReservation(DeleteReservationDto dto)
+        {
+            var ok = await _resourceService.DeleteReservationAsync(dto);
+            if (!ok) return NotFound();
+            return Ok();
+        }
 
-            var created = await _resourceService.CreateResource(resource);
-            return CreatedAtAction(nameof(GetResources), new { id = id }, created);
+
+        [Authorize(Roles = "organizer")]
+        [HttpPut("reservation")]
+        public async Task<ActionResult> EditReservation([FromBody] EditReservationDto dto)
+        {
+            var ok = await _resourceService.EditReservationAsync(dto);
+            if (!ok) return NotFound();
+            return Ok();
         }
     }
 }

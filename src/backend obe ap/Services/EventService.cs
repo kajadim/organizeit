@@ -1,4 +1,5 @@
-﻿using backend_obe_ap.Models;
+﻿using backend_obe_ap.DTOs;
+using backend_obe_ap.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -31,9 +32,30 @@ namespace backend_obe_ap.Services
             return await _events.Find(_ => true).ToListAsync();
         }
 
-        public async Task Create (Event e)
+        public async Task<Event> Create (CreateEventDto dto)
         {
-            await _events.InsertOneAsync(e);
+            var newEvent = new Event
+            {
+                OrganizerId = dto.OrganizerId,
+                Name = dto.Name,
+                Type = dto.Type,
+                Description = dto.Description,
+                Location = dto.Location,
+                StartDate = dto.StartDate,
+                StartTime = dto.StartTime,
+                EndDate = dto.EndDate,
+                EndTime = dto.EndTime,
+                IsFree = dto.IsFree,
+                TicketTypes = dto.IsFree ? new List<TicketType>() : dto.TicketTypes.Select(t => new TicketType
+                {
+                    Type = t.Type,
+                    Price = t.Price,
+                    Quantity = t.Quantity
+                }).ToList(),
+                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople
+            };
+            await _events.InsertOneAsync(newEvent);
+            return newEvent;
         }
 
         public async Task<bool> Update (string id, Event updatedEvent, string organizerId)

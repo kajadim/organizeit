@@ -23,28 +23,7 @@ namespace backend_obe_ap.Controllers
         {
             if (dto == null) return BadRequest();
 
-            var newEvent = new Event
-            {
-                OrganizerId = dto.OrganizerId,
-                Name = dto.Name,
-                Type = dto.Type,
-                Description = dto.Description,
-                Location = dto.Location,
-                StartDate = dto.StartDate,
-                StartTime = dto.StartTime,
-                EndDate = dto.EndDate,
-                EndTime = dto.EndTime,
-                IsFree = dto.IsFree,
-                TicketTypes = dto.IsFree ? new List<TicketType>() : dto.TicketTypes.Select(t => new TicketType
-                {
-                    Type = t.Type,
-                    Price = t.Price,
-                    Quantity = t.Quantity
-                }).ToList(),
-                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople
-            };
-
-            await _eventService.Create(newEvent);
+            var newEvent = await _eventService.Create(dto);
             return Ok(new { message = "Event created successfully", eventId = newEvent.Id });
         }
 

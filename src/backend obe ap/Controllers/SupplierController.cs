@@ -18,20 +18,44 @@ namespace backend_obe_ap.Controllers
             _supplierService = supplierService;
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(string id)
+        [HttpGet]
+        public async Task<ActionResult> GetAllSuppliers()
         {
-            if (!ObjectId.TryParse(id, out var objectId))
-                return BadRequest(new { message = "Invalid supplier id format." });
+            var suppliers = await _supplierService.GetAllSuppliers();
+            return Ok(suppliers);
+        }
 
+        [HttpGet("{id}")]
+        public async Task<ActionResult> GetById(string id)
+        {
             var supplier = await _supplierService.GetById(id);
-            if (supplier == null)
-                return NotFound(new { message = "Supplier not found or invalid ID." });
-
+            if (supplier == null) return NotFound();
             return Ok(supplier);
         }
 
+    
+        [HttpGet("with-resources")]
+        public async Task<ActionResult> GetAllWithResources([FromServices] ResourceService resourceService)
+        {
+            var suppliers = await _supplierService.GetAllSuppliers();
+            var supplierDTOs = new List<object>();
+            foreach (var s in suppliers)
+            {
+                
+                var resources = await resourceService.GetBySupplierIdRaw(s.Id);
+                supplierDTOs.Add(new
+                {
+                    id = s.Id,
+                    name = s.Name,
+                    surname = s.Surname,
+                    email = s.Email,
+                    resources = resources 
+                });
+            }
+            return Ok(supplierDTOs);
+        }
 
-        
+
+
     }
 }

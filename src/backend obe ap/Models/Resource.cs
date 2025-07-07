@@ -9,15 +9,19 @@ namespace backend_obe_ap.Models
         [BsonRepresentation(BsonType.ObjectId)]
         public string Id { get; set; }
 
+        [BsonElement("SupplierId")]
         public string SupplierId { get; set; }
-        public string Name { get; set; }
+
+        [BsonElement("Type")]
+        public string Type { get; set; }
+
+        [BsonElement("TotalAmount")]
+        public int TotalAmount { get; set; }
+
+        [BsonElement("Description")]
         public string Description { get; set; }
 
-        public string ResourceType { get; set; }
-        public int Amount { get; set; }
-        public string LocationOnEvent { get; set; }
-        public string TimeFrom { get; set; }
-        public string TimeTo { get; set; }
-        public bool IsReserved { get; set; } = false;
+        [BsonElement("Reservations")]
+        public List<ResourceReservation> Reservations { get; set; } = new();
     }
 }

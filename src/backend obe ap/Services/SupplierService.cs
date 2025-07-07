@@ -10,7 +10,6 @@ namespace backend_obe_ap.Services
     public class SupplierService
     {
         private readonly IMongoCollection<Supplier> _suppliers;
-        private readonly IMongoCollection<Resource> _resources;
 
         public SupplierService(IOptions<MongoDbSettings> settings)
         {
@@ -18,7 +17,6 @@ namespace backend_obe_ap.Services
             var database = client.GetDatabase(settings.Value.DatabaseName);
 
             _suppliers = database.GetCollection<Supplier>(settings.Value.SuppliersCollectionName);
-            _resources = database.GetCollection<Resource>("Resources");
         }
 
         public async Task<Supplier?> GetById(string id)
@@ -30,19 +28,15 @@ namespace backend_obe_ap.Services
             return await _suppliers.Find(filter).FirstOrDefaultAsync();
         }
 
-        public async Task<List<Resource>?> GetResourcesBySupplierId(string supplierId)
+        public async Task<Supplier?> GetByEmail(string email)
         {
-            if (!ObjectId.TryParse(supplierId, out var objectId))
-                return null;
 
-            var filter = Builders<Resource>.Filter.Eq("SupplierId", supplierId);
-            return await _resources.Find(filter).ToListAsync();
+            return await _suppliers.Find(s => s.Email == email).FirstOrDefaultAsync();
         }
 
-        public async Task<Resource> CreateResource(Resource resource)
+        public async Task<List<Supplier>> GetAllSuppliers()
         {
-            await _resources.InsertOneAsync(resource);
-            return resource;
+            return await _suppliers.Find(_ => true).ToListAsync();
         }
     }
 }
