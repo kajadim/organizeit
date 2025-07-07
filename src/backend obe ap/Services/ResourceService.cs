@@ -100,6 +100,7 @@ namespace backend_obe_ap.Services
                 var update = Builders<Resource>.Update.Push("Reservations", newReservation);
                 await _resources.UpdateOneAsync(r => r.Id == dto.ResourceId, update);
                 return true;
+            }
         }
 
         public async Task<List<Resource>> GetReservedBySupplier(string supplierId)

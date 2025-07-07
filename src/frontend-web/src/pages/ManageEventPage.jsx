@@ -24,19 +24,24 @@ export default function ManageEventPage() {
       async function fetchAll() {
         try {
           const [eventRes, reservationsRes, supplierRes] = await Promise.all([
-            api.get(`/events/${eventId}`)
-            // api.get(`/resource/by-event/${eventId}`),
-            // api.get(`/supplier/with-resources`)
+            api.get(`/events/${eventId}`),
+            api.get(`/resource/by-event/${eventId}`),
+            api.get(`/suppliers/with-resources`)
           ]);
           setEvent(eventRes.data);
-          // setResources(reservationsRes.data);
-          // setSuppliers(supplierRes.data);
+          setResources(reservationsRes.data);
+          setSuppliers(supplierRes.data);
         } catch (err) {
           setApiError("Failed to load data.");
         }
       }
       fetchAll();
     }, [eventId]);
+
+    const fetchSuppliers = async () => {
+      const supplierRes = await api.get(`/suppliers/with-resources`);
+      setSuppliers(supplierRes.data);
+    };
 
     const resourceTypes = useMemo(() => {
       const set = new Set();
@@ -46,39 +51,44 @@ export default function ManageEventPage() {
       return Array.from(set);
     }, [suppliers]);
 
-    // function handleAddResource(resourceData) {
-    //     console.log("Resource added (dummy):", resourceData);
-    // }
+    async function handleAddResource({ resourceId, amount, location, timeFrom, timeTo, subevent }) {
+      setApiError("");
+      try {
+        await api.post("/resource/reserve", {
+          resourceId,
+          amount,
+          eventId,
+          location,
+          timeFrom,
+          timeTo,
+          subevent
+        });
+        setShowModal(false);
+        await fetchSuppliers();
+        const res = await api.get(`/resource/by-event/${eventId}`);
+        setResources(res.data);
+      } catch (err) {
+        setApiError(err.response?.data?.title || "Failed to reserve resource.");
+      }
+    }
 
-    // async function handleAddResource({ resourceId, amount, location, timeFrom, timeTo, subevent }) {
-    //   setApiError("");
-    //   try {
-    //     await api.post("/resource/reserve", {
-    //       resourceId,
-    //       amount,
-    //       eventId,
-    //       location,
-    //       timeFrom,
-    //       timeTo,
-    //       subevent
-    //     });
-    //     setShowModal(false);
-    //     const res = await api.get(`/resource/by-event/${eventId}`);
-    //     setResources(res.data);
-    //   } catch (err) {
-    //     setApiError(err.response?.data?.title || "Failed to reserve resource.");
-    //   }
-    // }
-
-    // const handleDeleteReservation = async (reservation) => {
-    //   try {
-    //     await api.delete(`/resource/reservation/${reservation.resourceId}/${reservation.subevent}/${reservation.timeFrom}/${reservation.timeTo}`);
-    //     const res = await api.get(`/resource/by-event/${eventId}`);
-    //     setResources(res.data);
-    //   } catch (err) {
-    //     alert("Failed to delete reservation");
-    //   }
-    // };
+    const handleDeleteReservation = async (reservation) => {
+      try {
+        const params = {
+          ResourceId: reservation.resourceId,
+          EventId: eventId,
+          Subevent: reservation.subevent,
+          TimeFrom: reservation.timeFrom,
+          TimeTo: reservation.timeTo,
+          Location: reservation.location
+        };
+        await api.delete(`/resource/reservation/`, { data: params });
+        const res = await api.get(`/resource/by-event/${eventId}`);
+        setResources(res.data);
+      } catch (err) {
+        alert("Failed to delete reservation");
+      }
+    };
 
     // const handleEditReservation = (reservation) => {
     //   setEditReservation(reservation);
@@ -97,10 +107,8 @@ export default function ManageEventPage() {
     //   }
     // };
 
-    // Svi komentarisani delovi ce raditi kada se postavi backend
-
     const handleConfirm = () => {
-        navigate(`/organizer/${orgId}`);
+      navigate(`/organizer/${orgId}`);
     };
 
     if (!event) return <div>Loading...</div>;
@@ -176,7 +184,35 @@ export default function ManageEventPage() {
                 {resources.length === 0 && (
                   <div style={{color:"#888"}}>No resources for this event.</div>
                 )}
-                {/* ovde ce se ucitavati resursi kada se doda backend */}
+                {resources.map((r, i) => (
+                  <div
+                    key={r.resourceId + "-" + r.subevent + "-" + r.timeFrom + "-" + r.timeTo + "-" + i}
+                    className="resource-card"
+                  >
+
+                    <div className="resource-main">
+                      <span className="resource-name">{r.resourceType}</span>
+                      <span className="resource-type">{r.resourceDescription}</span>
+                    </div>
+                    
+                    <div className="resource-info">
+                      <span>
+                        Reserved: {r.amount}
+                      </span>
+                      <span>Supplier: {suppliers.find(s => (s.id || s._id) === (r.supplierId))?.name || "-"}</span>
+                      <span>Subevent: {r.subevent || "-"}</span>
+                      <span>Location: {r.location || "-"}</span>
+                      <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>
+                    </div>
+
+                    <div className="resource-actions">
+                      <button className="edit-btn"><FaEdit /></button>
+                      {/* kad se doda deo za edit onda ce se i dodati on click f-ja */}
+                      <button className="delete-btn" onClick={() => handleDeleteReservation(r)}><FaTrash /></button>
+                    </div>
+
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -184,7 +220,6 @@ export default function ManageEventPage() {
             <div style={{padding: 40, textAlign: "center", color: "#6b7280"}}>Coming soon...</div>
           )}
         </div>
-          
         {/* ovde ce biti dodati modali za dodavanje resursa i za edit resursa */}
       </div>
     </>
