@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import api from "../api";
 import logo from "../photos/logo.png";
+import AddResourceModal from "./AddResourceModal";
 import "./ManageEventPage.css";
 import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 
@@ -220,7 +221,15 @@ export default function ManageEventPage() {
             <div style={{padding: 40, textAlign: "center", color: "#6b7280"}}>Coming soon...</div>
           )}
         </div>
-        {/* ovde ce biti dodati modali za dodavanje resursa i za edit resursa */}
+        <AddResourceModal
+          open={showModal}
+          onClose={() => setShowModal(false)}
+          onAdd={handleAddResource}
+          resourceTypes={resourceTypes}
+          suppliers={suppliers}
+          eventId={eventId}
+        />
+        {/* ovde ce biti dodat modal za edit resursa */}
       </div>
     </>
   );
