@@ -6,73 +6,89 @@ import {
   TouchableOpacity,
   Image,
   StyleSheet,
-  Alert,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
+
+const PASSWORD_REGEX =
+  /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+=\[\]{};':"\\|,.<>/?]).{8,}$/;
 
 const RegisterScreen = ({ navigation }) => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [msgType, setMsgType] = useState("error");
 
   const handleSignUp = async () => {
-  if (!fullName || !email || !password || !confirmPassword) {
-    alert("Sva polja su obavezna.");
-    return;
-  }
+    setMessage("");
+    setMsgType("error");
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    alert("Unesite ispravan email.");
-    return;
-  }
-
-  if (password !== confirmPassword) {
-    alert("Šifre se ne poklapaju.");
-    return;
-  }
-
-  const ime = fullName.split(" ")[0];
-  const prezime = fullName.split(" ").slice(1).join(" ") || "-";
-
-  try {
-    const response = await fetch("https://localhost:7155/api/Auth/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        name: ime,
-        surname: prezime,
-        email: email,
-        password: password,
-        role: "user"
-      })
-    });
-
-    if (response.ok) {
-      alert("Registracija uspešna!");
-      navigation.navigate("Login");
-    } else {
-      const text = await response.text();
-      alert(text || "Neuspešna registracija.");
+    if (!fullName || !email || !password || !confirmPassword) {
+      setMessage("Sva polja su obavezna.");
+      return;
     }
-  } catch (error) {
-    alert("Greška pri povezivanju sa serverom.");
-    console.error(error);
-  }
-};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setMessage("Unesite ispravan email.");
+      return;
+    }
+    if (!PASSWORD_REGEX.test(password)) {
+      setMessage(
+        "Lozinka mora imati min. 8 karaktera, bar 1 veliko slovo, 1 broj i 1 specijalan karakter."
+      );
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessage("Šifre se ne poklapaju.");
+      return;
+    }
 
+    const ime = fullName.split(" ")[0];
+    const prezime = fullName.split(" ").slice(1).join(" ") || "-";
 
+    try {
+      const response = await fetch("http://192.168.1.133:7155/api/Auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: ime,
+          surname: prezime,
+          email: email,
+          password: password,
+          role: "user",
+        }),
+      });
 
+      if (response.ok) {
+        setMsgType("success");
+        setMessage("Registracija uspešna!");
+        setTimeout(() => {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Home" }],
+          });
+        }, 1200);
+      } else {
+        const text = await response.text();
+        setMsgType("error");
+        setMessage(text || "Neuspešna registracija.");
+      }
+    } catch (error) {
+      setMsgType("error");
+      setMessage("Greška pri povezivanju sa serverom.");
+      console.error(error);
+    }
+  };
 
   return (
     <View style={styles.container}>
       <Image source={require("../assets/logo.png")} style={styles.logo} />
-
       <Text style={styles.title}>Sign up</Text>
 
+      {/* Polja */}
       <View style={styles.inputWrapper}>
         <Icon name="user" size={20} color="#666" style={styles.icon} />
         <TextInput
@@ -121,6 +137,19 @@ const RegisterScreen = ({ navigation }) => {
         />
       </View>
 
+      {/* Poruka o grešci ili uspehu */}
+      {message ? (
+        <Text
+          style={[
+            styles.message,
+            msgType === "error" ? styles.errorText : styles.successText,
+          ]}
+        >
+          {message}
+        </Text>
+      ) : null}
+
+      {/* Dugme */}
       <TouchableOpacity style={styles.button} onPress={handleSignUp}>
         <Text style={styles.buttonText}>SIGN UP</Text>
         <View style={styles.circle}>
@@ -132,7 +161,7 @@ const RegisterScreen = ({ navigation }) => {
         Already have an account?{" "}
         <Text
           style={styles.signInLink}
-          onPress={() => navigation.navigate("Home")}
+          onPress={() => navigation.navigate("Login")}
         >
           Sign in
         </Text>
@@ -142,7 +171,6 @@ const RegisterScreen = ({ navigation }) => {
 };
 
 export default RegisterScreen;
-
 
 const styles = StyleSheet.create({
   container: {
@@ -220,5 +248,24 @@ const styles = StyleSheet.create({
   signInLink: {
     color: "#2563eb",
     fontWeight: "600",
+  },
+  message: {
+    alignSelf: "stretch",
+    textAlign: "center",
+    fontSize: 15,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    marginTop: -7,
+    marginBottom: 12,
+  },
+  errorText: {
+    color: "#C23929",
+    backgroundColor: "#ffebeb",
+    borderRadius: 6,
+  },
+  successText: {
+    color: "#18a352",
+    backgroundColor: "#d2ffe2",
+    borderRadius: 6,
   },
 });

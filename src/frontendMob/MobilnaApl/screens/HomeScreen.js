@@ -1,17 +1,45 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, ActivityIndicator } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  TextInput,
+  ActivityIndicator,
+  Animated,
+  Modal,
+  Pressable,
+  Dimensions,
+} from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
-import axios from "axios";
-import { useNavigation } from '@react-navigation/native'; 
+import DateTimePicker from "@react-native-community/datetimepicker";
+import DateTimePickerModal from "react-native-modal-datetime-picker";
 
-const API_URL = "http://192.168.1.133:7155/api/Events"; 
+import axios from "axios";
+import { useNavigation } from "@react-navigation/native";
+
+const API_URL = "http://192.168.1.133:7155/api/Events";
+const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {
-  const navigation = useNavigation(); 
+  const navigation = useNavigation();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState("All");
+  const [selectedCity, setSelectedCity] = useState("All");
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [search, setSearch] = useState("");
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [filterVisible, setFilterVisible] = useState(false);
+  const [showTypeList, setShowTypeList] = useState(false);
+  const [showCityList, setShowCityList] = useState(false);
+
+  // Drawer animacija
+  const [drawerAnim] = useState(new Animated.Value(-SCREEN_WIDTH * 0.62));
+  const userName = "Bogdan Jevtić";
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -27,15 +55,45 @@ const HomeScreen = () => {
     fetchEvents();
   }, []);
 
+  // Otvori/zatvori drawer
+  const openDrawer = () => {
+    setMenuVisible(true);
+    Animated.timing(drawerAnim, {
+      toValue: 0,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  };
+  const closeDrawer = () => {
+    Animated.timing(drawerAnim, {
+      toValue: -SCREEN_WIDTH * 0.62,
+      duration: 250,
+      useNativeDriver: false,
+    }).start(() => setMenuVisible(false));
+  };
+
+  // Tipovi i gradovi iz baze
   const types = useMemo(() => {
     const typeSet = new Set(events.map(e => e.type));
     return ["All", ...Array.from(typeSet)];
   }, [events]);
+  const cities = useMemo(() => {
+    const citySet = new Set(events.map(e => e.location));
+    return ["All", ...Array.from(citySet)];
+  }, [events]);
 
+  // FILTER LOGIKA
   const filteredEvents = useMemo(() => {
     let data = events;
     if (selectedType !== "All") {
       data = data.filter(e => e.type === selectedType);
+    }
+    if (selectedCity !== "All") {
+      data = data.filter(e => e.location === selectedCity);
+    }
+    if (selectedDate) {
+      const pickDate = selectedDate.toISOString().split("T")[0];
+      data = data.filter(e => e.startDate && e.startDate.startsWith(pickDate));
     }
     if (search.trim() !== "") {
       const s = search.trim().toLowerCase();
@@ -47,14 +105,220 @@ const HomeScreen = () => {
       );
     }
     return data;
-  }, [events, selectedType, search]);
+  }, [events, selectedType, selectedCity, selectedDate, search]);
+
+  // RESETUJ FILTERE
+  const handleReset = () => {
+    setSelectedType("All");
+    setSelectedCity("All");
+    setSelectedDate(null);
+    setShowTypeList(false);
+    setShowCityList(false);
+    setFilterVisible(false);
+  };
+
+  // PRIMENI FILTERE
+  const handleApply = () => {
+    setShowTypeList(false);
+    setShowCityList(false);
+    setFilterVisible(false);
+  };
+
+  // --- DRAWER LOGIKA ---
+const [pendingLogout, setPendingLogout] = useState(false);
+
+const handleSignOut = () => {
+  setMenuVisible(false);    // zatvori meni
+  setPendingLogout(true);   // spremi logout
+};
+
+useEffect(() => {
+  if (pendingLogout && !menuVisible) {
+    setPendingLogout(false);
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "Login" }],
+    });
+  }
+}, [pendingLogout, menuVisible]);
+
+const handleMyProfile =() =>{
+  navigation.navigate("ProfileScreen");
+};
 
   return (
     <View style={styles.container}>
+
+      {/* --- CUSTOM DRAWER --- */}
+      {menuVisible && (
+        <View style={styles.absoluteOverlay}>
+          <Pressable style={styles.modalOverlay} onPress={closeDrawer}>
+            <View />
+          </Pressable>
+          <Animated.View style={[styles.menuDrawer, { left: drawerAnim }]}>
+            <View style={{ alignItems: "center", marginBottom: 32, marginTop: 26 }}>
+              <Ionicons name="person-circle-outline" size={64} color="#564DFE" />
+              <Text style={{ fontWeight: "bold", fontSize: 17, marginTop: 4, color: "#222" }}>
+                {userName}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.menuItem} onPress={handleMyProfile}>
+              <Feather name="user" size={22} color="#444" style={styles.menuIcon} />
+              <Text style={styles.menuText}>My Profile</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem}>
+              <Feather name="calendar" size={22} color="#444" style={styles.menuIcon} />
+              <Text style={styles.menuText}>Calender</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={handleSignOut}>
+              <Feather name="log-out" size={22} color="#444" style={styles.menuIcon} />
+              <Text style={styles.menuText}>Sign Out</Text>
+            </TouchableOpacity>
+          </Animated.View>
+        </View>
+      )}
+
+      {/* --- FILTER MODAL --- */}
+      <Modal visible={filterVisible} transparent animationType="fade">
+        <View style={styles.filterOverlay}>
+          <View style={styles.filterModal}>
+            <View style={{ alignItems: "center", marginBottom: 12 }}>
+              <View style={{ width: 48, height: 5, borderRadius: 4, backgroundColor: "#E5E5E5", marginTop: 7 }} />
+              <Text style={{ fontWeight: "bold", fontSize: 21, marginTop: 8, color: "#1d1e20" }}>Filter</Text>
+            </View>
+
+            {/* --- TYPE --- */}
+            <Text style={styles.filterLabel}>Type</Text>
+            <TouchableOpacity
+              style={[styles.filterOption, { flexDirection: "row" }]}
+              onPress={() => {
+                setShowTypeList(!showTypeList);
+                setShowCityList(false);
+              }}
+            >
+              <Feather name="type" size={18} color="#564DFE" style={{ marginRight: 12 }} />
+              <Text style={{ color: selectedType !== "All" ? "#222" : "#888", fontSize: 15 }}>
+                {selectedType !== "All" ? selectedType : "Choose type"}
+              </Text>
+              <Feather name={showTypeList ? "chevron-up" : "chevron-down"} size={17} color="#888" style={{ marginLeft: "auto" }} />
+            </TouchableOpacity>
+            {showTypeList && (
+              <View style={styles.inlineList}>
+                {types.filter(t => t !== "All").map(type => (
+                  <TouchableOpacity
+                    key={type}
+                    onPress={() => {
+                      setSelectedType(type);
+                      setShowTypeList(false);
+                    }}
+                    style={[
+                      styles.inlineListItem,
+                      selectedType === type && { backgroundColor: "#eef1ff" }
+                    ]}
+                  >
+                    <Text style={{ color: "#222", fontSize: 15 }}>{type}</Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  onPress={() => {
+                    setSelectedType("All");
+                    setShowTypeList(false);
+                  }}
+                  style={styles.inlineListItem}
+                >
+                  <Text style={{ color: "#888", fontSize: 15 }}>Clear</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* --- CITY --- */}
+            <Text style={styles.filterLabel}>City</Text>
+            <TouchableOpacity
+              style={[styles.filterOption, { flexDirection: "row" }]}
+              onPress={() => {
+                setShowCityList(!showCityList);
+                setShowTypeList(false);
+              }}
+            >
+              <Feather name="map-pin" size={18} color="#564DFE" style={{ marginRight: 12 }} />
+              <Text style={{ color: selectedCity !== "All" ? "#222" : "#888", fontSize: 15 }}>
+                {selectedCity !== "All" ? selectedCity : "Choose city"}
+              </Text>
+              <Feather name={showCityList ? "chevron-up" : "chevron-down"} size={17} color="#888" style={{ marginLeft: "auto" }} />
+            </TouchableOpacity>
+            {showCityList && (
+              <View style={styles.inlineList}>
+                {cities.filter(c => c !== "All").map(city => (
+                  <TouchableOpacity
+                    key={city}
+                    onPress={() => {
+                      setSelectedCity(city);
+                      setShowCityList(false);
+                    }}
+                    style={[
+                      styles.inlineListItem,
+                      selectedCity === city && { backgroundColor: "#eef1ff" }
+                    ]}
+                  >
+                    <Text style={{ color: "#222", fontSize: 15 }}>{city}</Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  onPress={() => {
+                    setSelectedCity("All");
+                    setShowCityList(false);
+                  }}
+                  style={styles.inlineListItem}
+                >
+                  <Text style={{ color: "#888", fontSize: 15 }}>Clear</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* --- Date --- */}
+            <Text style={styles.filterLabel}>Date</Text>
+            <TouchableOpacity
+              style={[styles.filterOption, { flexDirection: "row" }]}
+              onPress={() => setShowDatePicker(true)}
+            >
+              <Feather name="calendar" size={18} color="#564DFE" style={{ marginRight: 12 }} />
+              <Text style={{ color: "#888", fontSize: 15 }}>
+                {selectedDate
+                  ? selectedDate.toLocaleDateString()
+                  : "Choose from calendar"}
+              </Text>
+              <Feather name="chevron-right" size={17} color="#888" style={{ marginLeft: "auto" }} />
+            </TouchableOpacity>
+            {showDatePicker && (
+              <DateTimePicker
+                value={selectedDate || new Date()}
+                mode="date"
+                display="default"
+                onChange={(event, date) => {
+                  setShowDatePicker(false);
+                  if (date) setSelectedDate(date);
+                }}
+              />
+            )}
+
+            {/* --- Dugmad --- */}
+            <View style={styles.filterButtonRow}>
+              <TouchableOpacity style={styles.resetBtn} onPress={handleReset}>
+                <Text style={{ color: "#564DFE", fontWeight: "bold" }}>RESET</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.applyBtn} onPress={handleApply}>
+                <Text style={{ color: "#fff", fontWeight: "bold" }}>APPLY</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Header */}
       <View style={styles.headerWrap}>
-        <Ionicons name="menu" size={28} color="#fff" style={{ marginLeft: 10 }} />
-
+        <TouchableOpacity onPress={openDrawer}>
+          <Ionicons name="menu" size={28} color="#fff" style={{ marginLeft: 10, marginTop:10 }} />
+        </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <View style={styles.searchBarRow}>
             <Feather name="search" size={20} color="#fff" />
@@ -65,7 +329,7 @@ const HomeScreen = () => {
               value={search}
               onChangeText={setSearch}
             />
-            <TouchableOpacity style={{ marginLeft: 12 }}>
+            <TouchableOpacity style={{ marginLeft: 12 }} onPress={() => setFilterVisible(true)}>
               <Feather name="filter" size={22} color="#fff" />
             </TouchableOpacity>
           </View>
@@ -80,10 +344,10 @@ const HomeScreen = () => {
                   idx === 0
                     ? { backgroundColor: "#F44E4E" }
                     : idx === 1
-                    ? { backgroundColor: "#F79034" }
-                    : idx === 2
-                    ? { backgroundColor: "#3DD598" }
-                    : { backgroundColor: "#45AAF2" }, 
+                      ? { backgroundColor: "#F79034" }
+                      : idx === 2
+                        ? { backgroundColor: "#3DD598" }
+                        : { backgroundColor: "#45AAF2" },
                 ]}
                 onPress={() => setSelectedType(type)}
               >
@@ -92,18 +356,9 @@ const HomeScreen = () => {
             ))}
           </ScrollView>
         </View>
-
-        <TouchableOpacity style={{ marginRight: 12 }}>
-          <Feather name="bell" size={26} color="#fff" />
+        <TouchableOpacity style={{ marginRight: 12, marginTop:15}}>
+          <Feather name="bell" size={24} color="#fff" />
         </TouchableOpacity>
-      </View>
-
-      {/* Badge overlays */}
-      <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}>
-        <View style={[styles.badge, { top: 12, right: 12 }]}><Text style={styles.badgeText}>44</Text></View>
-        <View style={[styles.badge, { top: 52, right: 90 }]}><Text style={styles.badgeText}>315</Text></View>
-        <View style={[styles.badge, { top: 78, right: 24 }]}><Text style={styles.badgeText}>24</Text></View>
-        <View style={[styles.badge, { top: 116, right: 24 }]}><Text style={styles.badgeText}>99</Text></View>
       </View>
 
       {/* Lista događaja */}
@@ -118,7 +373,7 @@ const HomeScreen = () => {
               <TouchableOpacity
                 key={event.id}
                 style={styles.eventCard}
-                onPress={() => navigation.navigate("EventDetails", {id: event.id })}
+                onPress={() => navigation.navigate("EventDetails", { id: event.id })}
                 activeOpacity={0.8}
               >
                 <Image
@@ -147,6 +402,111 @@ export default HomeScreen;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
+  absoluteOverlay: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    left: 0,
+    top: 0,
+    zIndex: 1000,
+  },
+  modalOverlay: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    zIndex: 100,
+    backgroundColor: "rgba(0,0,0,0.15)",
+    left: 0,
+    top: 0,
+  },
+  menuDrawer: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: SCREEN_WIDTH * 0.62, // oko 60% ekrana
+    backgroundColor: "#fff",
+    borderTopRightRadius: 26,
+    zIndex: 200,
+    paddingTop: 24,
+    paddingHorizontal: 16,
+    elevation: 13,
+    shadowColor: "#111",
+    shadowOpacity: 0.17,
+    shadowRadius: 12,
+    shadowOffset: { width: 6, height: 2 },
+  },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 30,
+    marginLeft: 3,
+  },
+  menuIcon: { marginRight: 15 },
+  menuText: { fontSize: 15, color: "#111" },
+  filterOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.08)",
+    justifyContent: "flex-start",
+    alignItems: "center",
+    paddingTop: 16,
+  },
+  filterModal: {
+    width: SCREEN_WIDTH - 30,
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 20,
+    marginTop: 99,
+    elevation: 7,
+    shadowColor: "#aaa",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+  },
+  filterLabel: { color: "#1d1e20", fontSize: 16, fontWeight: "bold", marginTop: 12, marginBottom: 3 },
+  filterOption: {
+    borderWidth: 1,
+    borderColor: "#eee",
+    borderRadius: 14,
+    backgroundColor: "#fafcff",
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    marginBottom: 5,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  filterButtonRow: {
+    flexDirection: "row",
+    marginTop: 20,
+    justifyContent: "space-between",
+  },
+  resetBtn: {
+    backgroundColor: "#F7F8FD",
+    borderRadius: 10,
+    paddingHorizontal: 27,
+    paddingVertical: 12,
+    marginRight: 12,
+  },
+  applyBtn: {
+    backgroundColor: "#4253F0",
+    borderRadius: 10,
+    paddingHorizontal: 40,
+    paddingVertical: 12,
+  },
+  inlineList: {
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    marginVertical: 2,
+    borderWidth: 1,
+    borderColor: "#eee",
+    overflow: "hidden"
+  },
+  inlineListItem: {
+    paddingVertical: 13,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f2f2f2"
+  },
   headerWrap: {
     backgroundColor: "#564DFE",
     borderBottomLeftRadius: 24,
@@ -169,7 +529,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginTop: 35,
     marginBottom: 10,
-    //marginHorizontal: 8,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
@@ -195,18 +554,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   tabText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
-  badge: {
-    position: "absolute",
-    backgroundColor: "#F44E4E",
-    minWidth: 26,
-    height: 22,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-    zIndex: 100,
-  },
-  badgeText: { color: "#fff", fontWeight: "bold", fontSize: 13 },
   scrollContainer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },
   eventCard: {
     backgroundColor: "#E8F0FE",

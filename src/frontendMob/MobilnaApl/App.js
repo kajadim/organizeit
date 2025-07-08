@@ -6,6 +6,7 @@ import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
 import HomeScreen from './screens/HomeScreen';
 import EventDetailsScreen from './screens/EventDetailsScreen';
+
 const Stack = createNativeStackNavigator();
 
 export default function App() {
