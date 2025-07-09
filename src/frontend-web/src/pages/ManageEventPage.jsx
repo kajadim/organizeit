@@ -5,6 +5,7 @@ import logo from "../photos/logo.png";
 import AddResourceModal from "./AddResourceModal";
 import "./ManageEventPage.css";
 import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
+import EditReservationModal from "./EditReservationModal";
 
 export default function ManageEventPage() {
 
@@ -91,22 +92,22 @@ export default function ManageEventPage() {
       }
     };
 
-    // const handleEditReservation = (reservation) => {
-    //   setEditReservation(reservation);
-    //   setEditModalOpen(true);
-    // };
+    const handleEditReservation = (reservation) => {
+      setEditReservation(reservation);
+      setEditModalOpen(true);
+    };
 
-    // const handleUpdateReservation = async (updatedReservation) => {
-    //   try {
-    //     await api.put(`/resource/reservation`, updatedReservation);
-    //     setEditModalOpen(false);
-    //     setEditReservation(null);
-    //     const res = await api.get(`/resource/by-event/${eventId}`);
-    //     setResources(res.data);
-    //   } catch {
-    //     alert("Failed to update reservation");
-    //   }
-    // };
+    const handleUpdateReservation = async (updatedReservation) => {
+      try {
+        await api.put(`/resource/reservation`, updatedReservation);
+        setEditModalOpen(false);
+        setEditReservation(null);
+        const res = await api.get(`/resource/by-event/${eventId}`);
+        setResources(res.data);
+      } catch {
+        alert("Failed to update reservation");
+      }
+    };
 
     const handleConfirm = () => {
       navigate(`/organizer/${orgId}`);
@@ -207,8 +208,7 @@ export default function ManageEventPage() {
                     </div>
 
                     <div className="resource-actions">
-                      <button className="edit-btn"><FaEdit /></button>
-                      {/* kad se doda deo za edit onda ce se i dodati on click f-ja */}
+                      <button className="edit-btn" onClick={() => handleEditReservation(r)}><FaEdit /></button>
                       <button className="delete-btn" onClick={() => handleDeleteReservation(r)}><FaTrash /></button>
                     </div>
 
@@ -229,7 +229,14 @@ export default function ManageEventPage() {
           suppliers={suppliers}
           eventId={eventId}
         />
-        {/* ovde ce biti dodat modal za edit resursa */}
+
+        <EditReservationModal
+          open={editModalOpen}
+          reservation={{ ...editReservation, eventId }}
+          onClose={() => setEditModalOpen(false)}
+          onUpdate={handleUpdateReservation}
+        />
+
       </div>
     </>
   );
