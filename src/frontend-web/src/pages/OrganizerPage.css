@@ -172,8 +172,7 @@ body, html {
 }
 
 .filters-row2 select, 
-.filters-row2 input[type="date"], 
-.filters-row2 .delete-filters-btn {
+.filters-row2 input[type="date"] {
   width: 100%;
   min-width: 0;
   padding: 10px 13px;
@@ -186,14 +185,25 @@ body, html {
   height: 42px;
 }
 
-.filters-row2 .delete-filters-btn {
-  color: #1741b1;
-  border: 1.3px solid #aaa;
-  font-weight: 600;
-  transition: background .14s;
+.filters-row3 {
+  width: 100%;
+  margin-top: 10px;
 }
 
-.filters-row2 .delete-filters-btn:hover {
+.filters-row3 .delete-filters-btn {
+  width: 100%;
+  font-size: 1rem;
+  padding: 12px 0;
+  border-radius: 7px;
+  border: 1.3px solid #aaa;
+  background: #fff;
+  color: #1741b1;
+  font-weight: 600;
+  transition: background .14s;
+  cursor: pointer;
+}
+
+.filters-row3 .delete-filters-btn:hover {
   background: #f0f3fa;
 }
 

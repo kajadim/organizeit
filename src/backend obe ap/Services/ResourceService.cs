@@ -1,4 +1,4 @@
-using backend_obe_ap.DTOs;
+﻿using backend_obe_ap.DTOs;
 using backend_obe_ap.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -175,12 +175,39 @@ namespace backend_obe_ap.Services
 
         public async Task<bool> EditReservationAsync(EditReservationDto dto)
         {
+            var filterFind = Builders<Resource>.Filter.And(
+                Builders<Resource>.Filter.Eq(r => r.Id, dto.ResourceId),
+                Builders<Resource>.Filter.ElemMatch(r => r.Reservations,
+                    x => x.Subevent == dto.OldSubevent &&
+                         x.TimeFrom == dto.OldTimeFrom &&
+                         x.TimeTo == dto.OldTimeTo &&
+                         x.Location == dto.OldLocation
+                )
+            );
+            var resource = await _resources.Find(filterFind).FirstOrDefaultAsync();
+            var reservation = resource?.Reservations.FirstOrDefault(x =>
+                x.Subevent == dto.OldSubevent &&
+                x.TimeFrom == dto.OldTimeFrom &&
+                x.TimeTo == dto.OldTimeTo &&
+                x.Location == dto.OldLocation
+            );
+
+            if (reservation != null &&
+                reservation.Location == dto.Location &&
+                reservation.TimeFrom == dto.TimeFrom &&
+                reservation.TimeTo == dto.TimeTo &&
+                reservation.Subevent == dto.Subevent)
+            {
+                return true;
+            }
+
             var filter = Builders<Resource>.Filter.And(
                 Builders<Resource>.Filter.Eq(r => r.Id, dto.ResourceId),
                 Builders<Resource>.Filter.ElemMatch(r => r.Reservations,
                     x => x.Subevent == dto.OldSubevent &&
                          x.TimeFrom == dto.OldTimeFrom &&
-                         x.TimeTo == dto.OldTimeTo
+                         x.TimeTo == dto.OldTimeTo &&
+                         x.Location == dto.OldLocation
                 )
             );
 
@@ -196,3 +223,5 @@ namespace backend_obe_ap.Services
     }
 
 }
+
+

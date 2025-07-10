@@ -18,9 +18,28 @@ export default function OrganizerPage() {
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const [sortOrder, setSortOrder] = useState("");
+
+  function formatEventDateTime(startDate, startTime, endDate, endTime) {
+    const formatDate = (date, time) => {
+      if (!date || !time) return "";
+      const [year, month, day] = date.split("-");
+      return `${day}.${month}.${year}. ${time}h`;
+    };
+    const start = formatDate(startDate, startTime);
+    const end = formatDate(endDate, endTime);
+    return `${start} - ${end}`;
+  }
+
+  function isDateOverlap(eventStart, eventEnd, filterStart, filterEnd) {
+    return (
+      (!filterStart || eventEnd >= filterStart) &&
+      (!filterEnd   || eventStart <= filterEnd)
+    );
+  }
 
   useEffect(() => {
     async function fetchOrganizer() {
@@ -71,8 +90,12 @@ export default function OrganizerPage() {
       result = result.filter(event => event.location === selectedLocation);
     }
 
-    if (selectedDate) {
-      result = result.filter(event => (event.startDate || "").slice(0, 10) === selectedDate);
+    if (dateFrom || dateTo) {
+      result = result.filter(event => {
+        const evStart = (event.startDate || "").slice(0, 10);
+        const evEnd = (event.endDate   || "").slice(0, 10);
+        return isDateOverlap(evStart, evEnd, dateFrom, dateTo);
+      });
     }
 
     if (sortOrder === "asc") {
@@ -84,13 +107,14 @@ export default function OrganizerPage() {
     }
 
     setFiltered(result);
-  }, [search, selectedType, selectedLocation, selectedDate, sortOrder, events]);
+  }, [search, selectedType, selectedLocation, dateFrom, dateTo, sortOrder, events]);
 
   function resetFilters() {
     setSearch("");
     setSelectedType("");
     setSelectedLocation("");
-    setSelectedDate("");
+    setDateFrom("");
+    setDateTo("");
     setSortOrder("");
   }
 
@@ -201,11 +225,21 @@ export default function OrganizerPage() {
               </select>
               <input
                 type="date"
-                value={selectedDate}
-                onChange={e => setSelectedDate(e.target.value)}
+                value={dateFrom}
+                onChange={e => setDateFrom(e.target.value)}
+                placeholder="Date from"
               />
-              <button className="delete-filters-btn" onClick={resetFilters}>🗑️ Delete filters and sort</button>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={e => setDateTo(e.target.value)}
+                placeholder="Date to"
+              />
 
+            </div>
+
+            <div className="filters-row3">
+              <button className="delete-filters-btn" onClick={resetFilters}>🗑️ Delete filters and sort</button>
             </div>
 
         </div>
@@ -219,7 +253,7 @@ export default function OrganizerPage() {
             </div>
 
             <div className="event-meta">
-              <span>📅 {event.startDate}</span>
+              <span>📅 {formatEventDateTime(event.startDate, event.startTime, event.endDate, event.endTime)}</span>
               <span>🏙️ {event.location}</span>
               <span>👤 sold/{event.ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
               <span>🅣 {event.type}</span>
