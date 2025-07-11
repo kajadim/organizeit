@@ -3,6 +3,25 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import "./CreateEvent.css"
 import logo from "../photos/logo.png"
+import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "/photos/marker-icon-2x.png",
+  iconUrl: "/photos/marker-icon.png",
+  shadowUrl: "/photos/marker-shadow.png",
+});
+
+function LocationSelector({ value, onChange }) {
+  useMapEvents({
+    click(e) {
+      onChange({ lat: e.latlng.lat, lng: e.latlng.lng });
+    }
+  });
+  return value ? <Marker position={[value.lat, value.lng]} /> : null;
+}
 
 export default function CreateEvent() {
 
@@ -26,7 +45,8 @@ export default function CreateEvent() {
 
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
-  const [success, setSuccess] = useState("");  
+  const [success, setSuccess] = useState("");
+  const [coords, setCoords] = useState(null);  
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -61,6 +81,7 @@ export default function CreateEvent() {
     if (!form.name.trim()) errors.name = "Event name is required.";
     if (!form.type.trim()) errors.type = "Event type is required.";
     if (!form.location.trim()) errors.location = "Location is required.";
+    if (!coords) errors.coords = "Click on the map to set the location!";
     if (!form.freeEvent && (!form.maxPeople || form.maxPeople <= 0)) errors.maxPeople = "Max people must be greater than zero.";
     if (!form.startDate) errors.startDate = "Start date is required.";
     if (!form.startTime) errors.startTime = "Start time is required.";
@@ -106,6 +127,8 @@ export default function CreateEvent() {
         type: form.type,
         description: form.description,
         location: form.location,
+        latitude: coords.lat,
+        longitude: coords.lng,
         maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
         startDate: form.startDate,
         startTime: form.startTime,
@@ -183,39 +206,89 @@ export default function CreateEvent() {
                 {fieldErrors.type && <div className="input-error">{fieldErrors.type}</div>}
 
               </div>
+            
+            </div>
 
-              <div className="input-group event-desc-area">
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1.1fr 1fr",
+                gap: "34px",
+                alignItems: "flex-start",
+                marginBottom: 24,
+                marginTop: 8
+              }}
+            >
 
-                <label className="input-label">Event description</label>
-                <textarea
-                  name="description"
-                  className="input"
-                  value={form.description}
-                  onChange={handleChange}
-                  maxLength={250}
-                  autoComplete="off"
-                />
+              <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+
+                <div className="input-group event-desc-area" style={{ gridColumn: "auto", marginBottom: 4 }}>
+
+                  <label className="input-label">Event description</label>
+                  <textarea
+                    name="description"
+                    className="input"
+                    value={form.description}
+                    onChange={handleChange}
+                    maxLength={250}
+                    autoComplete="off"
+                    placeholder="Write event description..."
+                  />
+
+                </div>
+
+                <div className="input-group" style={{ marginBottom: 0 }}>
+
+                  <label className="input-label">Location</label>
+                  <input
+                    name="location"
+                    className="input"
+                    value={form.location}
+                    onChange={handleChange}
+                    autoComplete="off"
+                  />
+
+                  {fieldErrors.location && <div className="input-error">{fieldErrors.location}</div>}
+
+                </div>
 
               </div>
 
+              <div className="input-group" style={{ minWidth: 340, flex: 1, marginBottom: 0 }}>
+
+                <label className="input-label">
+                  Select on map <span style={{ color: "#dc2b0e" }}>*</span>
+                </label>
+
+                <MapContainer
+                  center={coords ? [coords.lat, coords.lng] : [44.01, 20.91]}
+                  zoom={8}
+                  style={{
+                    height: 196,
+                    width: "100%",
+                    borderRadius: 10,
+                    border: "1.5px solid #cfd8dc"
+                  }}
+                >
+                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  <LocationSelector value={coords} onChange={setCoords} />
+                </MapContainer>
+
+                {coords && (
+                  <div style={{ color: "#2340d3", fontWeight: 500, marginTop: 6 }}>
+                    Selected: {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                  </div>
+                )}
+
+                {fieldErrors.coords && <div className="input-error">{fieldErrors.coords}</div>}
+                
+                <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>Click on the map to pin event location.</div>
+
+              </div>
+              
             </div>
 
             <div className="row-inline">
-
-              <div className="input-group">
-
-                <label className="input-label">Location</label>
-                <input
-                  name="location"
-                  className="input"
-                  value={form.location}
-                  onChange={handleChange}
-                  autoComplete="off"
-                />
-                {fieldErrors.location && <div className="input-error">{fieldErrors.location}</div>}
-
-              </div>
-
               {!form.freeEvent && (
                 <div className="input-group">
 
