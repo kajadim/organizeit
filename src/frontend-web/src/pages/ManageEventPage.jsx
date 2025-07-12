@@ -21,24 +21,27 @@ export default function ManageEventPage() {
     const [editReservation, setEditReservation] = useState(null);
     const [tab, setTab] = useState("resources");
     const [apiError, setApiError] = useState("");
+    const [ticketTypes, setTicketTypes] = useState([]);
 
     useEffect(() => {
-      async function fetchAll() {
-        try {
-          const [eventRes, reservationsRes, supplierRes] = await Promise.all([
-            api.get(`/events/${eventId}`),
-            api.get(`/resource/by-event/${eventId}`),
-            api.get(`/suppliers/with-resources`)
-          ]);
-          setEvent(eventRes.data);
-          setResources(reservationsRes.data);
-          setSuppliers(supplierRes.data);
-        } catch (err) {
-          setApiError("Failed to load data.");
-        }
-      }
-      fetchAll();
-    }, [eventId]);
+  async function fetchAll() {
+    try {
+      const [eventRes, reservationsRes, supplierRes, ticketRes] = await Promise.all([
+        api.get(`/events/${eventId}`),
+        api.get(`/resource/by-event/${eventId}`),
+        api.get(`/suppliers/with-resources`),
+        api.get(`/ticket-types/event/${eventId}`)
+      ]);
+      setEvent(eventRes.data);
+      setResources(reservationsRes.data);
+      setSuppliers(supplierRes.data);
+      setTicketTypes(ticketRes.data);
+    } catch (err) {
+      setApiError("Failed to load data.");
+    }
+  }
+  fetchAll();
+}, [eventId]);
 
     const fetchSuppliers = async () => {
       const supplierRes = await api.get(`/suppliers/with-resources`);
@@ -148,7 +151,7 @@ export default function ManageEventPage() {
             <div className="event-meta-row">
               <span className="icon blue">📅</span> <span>{event?.startDate}</span>
               <span className="icon blue">🏙️</span> <span>{event?.location}</span>
-              <span className="icon blue">👤</span> <span>sold tickets/{event.ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
+              <span className="icon blue">👤</span> <span>sold tickets/{ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
               <span className="icon blue">🅣</span> <span>{event?.type}</span>
             </div>
 

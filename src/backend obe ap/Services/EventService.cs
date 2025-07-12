@@ -48,12 +48,6 @@ namespace backend_obe_ap.Services
                 EndDate = dto.EndDate,
                 EndTime = dto.EndTime,
                 IsFree = dto.IsFree,
-                TicketTypes = dto.IsFree ? new List<TicketType>() : dto.TicketTypes.Select(t => new TicketType
-                {
-                    Type = t.Type,
-                    Price = t.Price,
-                    Quantity = t.Quantity
-                }).ToList(),
                 MaxPeople = dto.IsFree ? 0 : dto.MaxPeople
             };
             await _events.InsertOneAsync(newEvent);

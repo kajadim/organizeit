@@ -23,6 +23,8 @@ export default function OrganizerPage() {
 
   const [sortOrder, setSortOrder] = useState("");
 
+  const [ticketMap, setTicketMap] = useState({});
+
   function formatEventDateTime(startDate, startTime, endDate, endTime) {
     const formatDate = (date, time) => {
       if (!date || !time) return "";
@@ -64,6 +66,27 @@ export default function OrganizerPage() {
     }
     fetchEvents();
   }, [id]);
+
+  useEffect(() => {
+  async function fetchTickets() {
+    try {
+      const allTickets = await Promise.all(
+        events.map(event =>
+          api.get(`/ticket-types/event/${event.id}`).then(res => [event.id, res.data])
+        )
+      );
+
+      const ticketMapObject = Object.fromEntries(allTickets);
+      setTicketMap(ticketMapObject);
+    } catch (err) {
+      console.error("Failed to load ticket types", err);
+    }
+  }
+
+  if (events.length > 0) {
+    fetchTickets();
+  }
+}, [events]);
 
   const types = useMemo(
     () => ["All types", ...Array.from(new Set(events.map(e => e.type)))],
@@ -255,7 +278,7 @@ export default function OrganizerPage() {
             <div className="event-meta">
               <span>📅 {formatEventDateTime(event.startDate, event.startTime, event.endDate, event.endTime)}</span>
               <span>🏙️ {event.location}</span>
-              <span>👤 sold/{event.ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
+              <span>👤 sold/{ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}</span>
               <span>🅣 {event.type}</span>
               <button className="manage-btn" onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}>
                 Manage event
