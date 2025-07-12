@@ -20,7 +20,7 @@ import DateTimePickerModal from "react-native-modal-datetime-picker";
 import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 
-const API_URL = "http://192.168.1.133:7155/api/Events";
+const API_URL = "http://192.168.1.24:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {

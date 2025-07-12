@@ -75,6 +75,7 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<OrganizerService>();
 builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<ResourceService>();
+builder.Services.AddScoped<TicketTypeService>();
 
 var app = builder.Build();
 

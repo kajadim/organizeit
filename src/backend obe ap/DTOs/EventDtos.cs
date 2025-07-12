@@ -35,17 +35,7 @@ namespace backend_obe_ap.DTOs
 
         public bool IsFree { get; set; }
 
-        
-        public List<TicketTypeDto> TicketTypes { get; set; }
     }
 
-    public class TicketTypeDto
-    {
-       
-        public string? Type { get; set; }
-        
-        public decimal Price { get; set; }
-        
-        public int Quantity { get; set; }
-    }
+
 }

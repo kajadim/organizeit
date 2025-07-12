@@ -9,6 +9,6 @@
         public string UsersCollectionName { get; set; }
         public string EventsCollectionName { get; set; }
         public string ResourcesCollectionName { get; set; }
-
+        public string TicketTypesCollectionName { get; set; }
     }
 }

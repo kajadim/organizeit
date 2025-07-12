@@ -86,48 +86,55 @@ export default function CreateEvent() {
   };
 
   const handleSubmit = async e => {
-    e.preventDefault();
- 
-    const errors = validateFields();
+  e.preventDefault();
 
-    setFieldErrors(errors);
+  const errors = validateFields();
+  setFieldErrors(errors);
 
-    if (Object.keys(errors).length > 0) {
-      setError("Fill all required fields correctly.");
-      return;
+  if (Object.keys(errors).length > 0) {
+    setError("Fill all required fields correctly.");
+    return;
+  }
+
+  setError("");
+
+  try {
+    const eventPayload = {
+      organizerId: id,
+      name: form.name,
+      type: form.type,
+      description: form.description,
+      location: form.location,
+      maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
+      startDate: form.startDate,
+      startTime: form.startTime,
+      endDate: form.endDate,
+      endTime: form.endTime,
+      isFree: form.freeEvent
+    };
+
+    const eventRes = await api.post("/events", eventPayload);
+    const newEventId = eventRes.data.eventId;
+
+    if (!form.freeEvent) {
+      const ticketPayloads = form.ticketTypes.map((t) => ({
+        eventId: newEventId,
+        type: t.type,
+        price: parseFloat(t.price),
+        quantity: parseInt(t.quantity),
+        sold: 0
+      }));
+
+      await api.post("/ticket-types", ticketPayloads);
     }
 
-    setError("");
+    setSuccess("Event created!");
+    setTimeout(() => navigate(`/organizer/${id}`), 1200);
 
-    try {
-      const payload = {
-        organizerId: id,
-        name: form.name,
-        type: form.type,
-        description: form.description,
-        location: form.location,
-        maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
-        startDate: form.startDate,
-        startTime: form.startTime,
-        endDate: form.endDate,
-        endTime: form.endTime,
-        ticketTypes: form.freeEvent
-          ? []
-          : form.ticketTypes.map((t) => ({
-              type: t.type,
-              price: parseFloat(t.price),
-              quantity: parseInt(t.quantity)
-            })),
-        isFree: form.freeEvent
-      };
-      
-      await api.post("/events", payload);
-      setSuccess("Event created!");
-      setTimeout(() => navigate(`/organizer/${id}`), 1200);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to create event.");
-    }
-  };
+  } catch (err) {
+    setError(err.response?.data?.message || "Failed to create event.");
+  }
+};
 
   return (
     <>

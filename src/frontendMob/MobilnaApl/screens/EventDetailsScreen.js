@@ -14,7 +14,7 @@ import {
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 
-const API_URL = "http://192.168.1.133:7155/api/Events";
+const API_URL = "http://192.168.1.24:7155/api/Events";
 const MAP_HEIGHT = 250; 
 
 async function getLatLng(location) {

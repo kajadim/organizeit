@@ -43,20 +43,5 @@ namespace backend_obe_ap.Models
         [BsonElement("IsFree")]
         public bool IsFree { get; set; }
 
-        [BsonElement("TicketTypes")]
-        public List<TicketType> TicketTypes { get; set; }
-
-    }
-
-    public class TicketType
-    {
-        [BsonElement("Type")]
-        public string Type { get; set; }
-
-        [BsonElement("Price")]
-        public decimal Price { get; set; }
-
-        [BsonElement("Quantity")]
-        public int Quantity { get; set; }
     }
 }
