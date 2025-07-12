@@ -41,6 +41,8 @@ namespace backend_obe_ap.Services
                 Type = dto.Type,
                 Description = dto.Description,
                 Location = dto.Location,
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude,
                 StartDate = dto.StartDate,
                 StartTime = dto.StartTime,
                 EndDate = dto.EndDate,

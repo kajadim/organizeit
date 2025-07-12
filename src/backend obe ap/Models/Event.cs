@@ -25,6 +25,12 @@ namespace backend_obe_ap.Models
         [BsonElement("Location")]
         public string Location { get; set; }
 
+        [BsonElement("Latitude")]
+        public double? Latitude { get; set; }
+
+        [BsonElement("Longitude")]
+        public double? Longitude { get; set; }
+
         [BsonElement("MaxPeople")]
         public int MaxPeople { get; set; }
 

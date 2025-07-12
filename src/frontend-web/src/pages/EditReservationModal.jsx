@@ -8,6 +8,7 @@ export default function EditReservationModal({ open, reservation, onClose, onUpd
   const [timeTo, setTimeTo] = useState("");
   const [subevent, setSubevent] = useState("");
   const [error, setError] = useState("");
+  const [notChanged, setNotChanged] = useState(false);
 
   useEffect(() => {
 
@@ -16,6 +17,8 @@ export default function EditReservationModal({ open, reservation, onClose, onUpd
       setTimeFrom(reservation.timeFrom || "");
       setTimeTo(reservation.timeTo || "");
       setSubevent(reservation.subevent || "");
+      setError("");
+      setNotChanged(false);
     }
     
   }, [reservation]);
@@ -28,6 +31,17 @@ export default function EditReservationModal({ open, reservation, onClose, onUpd
 
     if (!location || !timeFrom || !timeTo || !subevent)
         return setError("Fill all fields.");
+
+    if (
+      location === reservation.location &&
+      timeFrom === reservation.timeFrom &&
+      timeTo === reservation.timeTo &&
+      subevent === reservation.subevent
+    ) {
+      setNotChanged(true);
+      setTimeout(() => setNotChanged(false), 2000);
+      return;
+    }
 
     onUpdate({
         ...reservation,
@@ -77,6 +91,11 @@ export default function EditReservationModal({ open, reservation, onClose, onUpd
           </div>
 
           {error && <div className="input-error">{error}</div>}
+          {notChanged && (
+            <div className="input-info" style={{ color: "#444", margin: "12px 0", fontWeight: 500 }}>
+              No changes detected. Nothing to update.
+            </div>
+          )}
 
           <div className="modal-actions">
 
