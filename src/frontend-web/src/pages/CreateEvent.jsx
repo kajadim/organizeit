@@ -195,6 +195,7 @@ export default function CreateEvent() {
                   value={form.name}
                   onChange={handleChange}
                   autoComplete="off"
+                  placeholder="Event name..."
                 />
                 {fieldErrors.name && <div className="input-error">{fieldErrors.name}</div>}
 
@@ -209,6 +210,7 @@ export default function CreateEvent() {
                   value={form.type}
                   onChange={handleChange}
                   autoComplete="off"
+                  placeholder="Type..."
                 />
                 {fieldErrors.type && <div className="input-error">{fieldErrors.type}</div>}
 
@@ -216,18 +218,9 @@ export default function CreateEvent() {
             
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1.1fr 1fr",
-                gap: "34px",
-                alignItems: "flex-start",
-                marginBottom: 24,
-                marginTop: 8
-              }}
-            >
+            <div className="basic-grid2">
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div className="desc-loc">
 
                 <div className="input-group event-desc-area" style={{ gridColumn: "auto", marginBottom: 4 }}>
 
@@ -253,6 +246,7 @@ export default function CreateEvent() {
                     value={form.location}
                     onChange={handleChange}
                     autoComplete="off"
+                    placeholder="Location..."
                   />
 
                   {fieldErrors.location && <div className="input-error">{fieldErrors.location}</div>}
@@ -261,7 +255,7 @@ export default function CreateEvent() {
 
               </div>
 
-              <div className="input-group" style={{ minWidth: 340, flex: 1, marginBottom: 0 }}>
+              <div className="input-group">
 
                 <label className="input-label">
                   Select on map <span style={{ color: "#dc2b0e" }}>*</span>
@@ -282,14 +276,14 @@ export default function CreateEvent() {
                 </MapContainer>
 
                 {coords && (
-                  <div style={{ color: "#2340d3", fontWeight: 500, marginTop: 6 }}>
+                  <div className="selected">
                     Selected: {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
                   </div>
                 )}
 
                 {fieldErrors.coords && <div className="input-error">{fieldErrors.coords}</div>}
                 
-                <div style={{ fontSize: 13, color: "#666", marginTop: 4 }}>Click on the map to pin event location.</div>
+                <div className="click">Click on the map to pin event location.</div>
 
               </div>
               
@@ -307,6 +301,7 @@ export default function CreateEvent() {
                     min="1"
                     value={form.maxPeople}
                     onChange={handleChange}
+                    placeholder="Max number of people..."
                   />
                   {fieldErrors.maxPeople && <div className="input-error">{fieldErrors.maxPeople}</div>}
 
@@ -340,7 +335,7 @@ export default function CreateEvent() {
                       />
                     </svg>
                   </span>
-                  <span style={{ fontWeight: 500, fontSize: 16, color: "#262878" }}>Free event</span>
+                  <span className="free-event">Free event</span>
 
                 </label>
 
@@ -485,7 +480,7 @@ export default function CreateEvent() {
                         {form.ticketTypes.length > 1 && (
                           <button
                             type="button"
-                            className="icon-btn"
+                            className="icon-btn red"
                             style={{ color: "red", fontSize: "22px", fontWeight: 900 }}
                             onClick={() => removeTicketType(index)}
                             title="Remove"
