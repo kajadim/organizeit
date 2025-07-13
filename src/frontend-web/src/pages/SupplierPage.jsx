@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import "./SupplierPage.css"
 import api from "../api";
 import logo from "../photos/logo.png";
 import { Info } from "lucide-react";
