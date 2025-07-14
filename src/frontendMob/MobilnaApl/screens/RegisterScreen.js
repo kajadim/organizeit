@@ -48,7 +48,7 @@ const RegisterScreen = ({ navigation }) => {
     const prezime = fullName.split(" ").slice(1).join(" ") || "-";
 
     try {
-      const response = await fetch("http://192.168.1.24:7155/api/Auth/register", {
+      const response = await fetch("http://192.168.1.133:7155/api/Auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

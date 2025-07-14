@@ -1,69 +1,30 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Image,
-  ActivityIndicator,
+  Dimensions,
   Platform,
   Linking,
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
 
-const MAP_HEIGHT = 250;
+const MAP_HEIGHT = 256;
+const MAP_WIDTH = Dimensions.get("window").width;
 
 export default function BuyTicketScreen() {
   const navigation = useNavigation();
   const route = useRoute();
 
-  const {
-    eventId,
-    eventName,
-    eventDate,
-    eventLocation,
-    eventPrice,
-    selectedCard,
-    selectedResources = [],
-  } = route.params;
+  // Ovde vadimo ceo event objekat!
+  const { event, selectedCard, selectedResources = [] } = route.params;
 
   const [card, setCard] = useState(selectedCard || null);
   const [resources, setResources] = useState(selectedResources);
-  const [coords, setCoords] = useState(null);
-  const [loadingMap, setLoadingMap] = useState(true);
-
-  useEffect(() => {
-    const fetchCoords = async () => {
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-            eventLocation
-          )}`,
-          {
-            headers: {
-              "User-Agent": "MyReactNativeApp/1.0 (your@email.com)",
-            },
-          }
-        );
-
-        const data = await res.json();
-        if (data && data.length > 0) {
-          setCoords({
-            latitude: parseFloat(data[0].lat),
-            longitude: parseFloat(data[0].lon),
-          });
-        }
-      } catch (err) {
-        console.log("Geocoding failed:", err);
-      } finally {
-        setLoadingMap(false);
-      }
-    };
-
-    fetchCoords();
-  }, [eventLocation]);
 
   const cardPrice = card?.price || 0;
   const resourcesTotal = resources.reduce(
@@ -73,69 +34,85 @@ export default function BuyTicketScreen() {
   const totalPrice = cardPrice + resourcesTotal;
 
   const openInMaps = () => {
-    if (!coords) return;
-    const { latitude, longitude } = coords;
-    const label = encodeURIComponent(eventLocation || "Event Location");
+    if (!event?.latitude || !event?.longitude) return;
+    const label = encodeURIComponent(event.location || "Event Location");
     const url =
       Platform.OS === "ios"
-        ? `http://maps.apple.com/?ll=${latitude},${longitude}&q=${label}`
-        : `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}(${label})`;
-
+        ? `http://maps.apple.com/?ll=${event.latitude},${event.longitude}&q=${label}`
+        : `https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}(${label})`;
     Linking.openURL(url);
   };
 
   const handleBuy = () => {
     navigation.navigate("TicketSuccess", {
-      eventName,
+      eventName: event.name,
       totalPrice,
     });
   };
 
   return (
     <ScrollView style={styles.container}>
-      {/* MAPA SA OVERLAY BACK & TITLE */}
+      {/* MAPA SA MARKEROM */}
       <View style={{ position: "relative" }}>
         <TouchableOpacity
           style={styles.mapContainer}
           onPress={openInMaps}
           activeOpacity={0.88}
         >
-          {loadingMap ? (
-            <ActivityIndicator
-              color="#564DFE"
-              style={{ marginTop: MAP_HEIGHT / 2 - 10 }}
-            />
-          ) : coords ? (
-            <Image
-              source={{
-                uri: `https://static-maps.yandex.ru/1.x/?lang=en-US&ll=${coords.longitude},${coords.latitude}&z=14&l=map&size=500,320&pt=${coords.longitude},${coords.latitude},pm2rdm`,
-              }}
+          {(event.latitude && event.longitude) ? (
+            <MapView
               style={styles.map}
-              resizeMode="cover"
-            />
+              provider={PROVIDER_DEFAULT}
+              initialRegion={{
+                latitude: event.latitude,
+                longitude: event.longitude,
+                latitudeDelta: 0.01,
+                longitudeDelta: 0.01,
+              }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              pitchEnabled={false}
+              rotateEnabled={false}
+              pointerEvents="none"
+            >
+              <UrlTile
+                urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                maximumZ={19}
+                flipY={false}
+              />
+              <Marker
+                coordinate={{ latitude: event.latitude, longitude: event.longitude }}
+                title={event.name}
+                description={event.location}
+              >
+                <Text style={{ fontSize: 32, bottom: 8 }}>📍</Text>
+              </Marker>
+            </MapView>
           ) : (
             <View
               style={[
                 styles.map,
-                { justifyContent: "center", alignItems: "center" },
+                {
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: "#ececec",
+                },
               ]}
             >
               <Text>Map unavailable</Text>
             </View>
           )}
 
-          {coords && (
-            <View style={styles.mapOverlayText}>
-              <Feather name="map-pin" size={20} color="#fff" />
-              <Text
-                style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}
-              >
-                Open in Maps
-              </Text>
-            </View>
-          )}
+          {/* Overlay na mapi */}
+          <View style={styles.mapOverlayText}>
+            <Feather name="map-pin" size={20} color="#fff" />
+            <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>
+              Open in Maps
+            </Text>
+          </View>
         </TouchableOpacity>
 
+        {/* HEADER OVERLAY */}
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
@@ -149,25 +126,14 @@ export default function BuyTicketScreen() {
 
       {/* NASLOV */}
       <Text style={styles.title}>
-        Event {eventDate}
-        {"\n"}
-        {eventLocation}
+        {event.name}
+        
+         / {event.location}
       </Text>
 
       {/* CARD TYPE */}
       <Text style={styles.sectionLabel}>Type</Text>
-      <TouchableOpacity
-        style={styles.optionCard}
-        /*onPress={() =>
-          navigation.replace("ChooseCardType", {
-            eventId,
-            eventName,
-            eventDate,
-            eventLocation,
-            selectedCard: card,
-          })
-        }*/
-      >
+      <TouchableOpacity style={styles.optionCard}>
         <Ionicons
           name="card-outline"
           size={24}
@@ -186,7 +152,7 @@ export default function BuyTicketScreen() {
         style={styles.optionCard}
         onPress={() =>
           navigation.navigate("ChooseResources", {
-            eventId,
+            eventId: event.id,
             selectedResources: resources,
           })
         }
@@ -232,8 +198,14 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 28,
     backgroundColor: "#e7e8ec",
     justifyContent: "flex-end",
+    marginBottom: 5,
   },
-  map: { width: "100%", height: MAP_HEIGHT },
+  map: {
+    width: "100%",
+    height: MAP_HEIGHT,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
   mapOverlayText: {
     position: "absolute",
     bottom: 12,
@@ -252,7 +224,7 @@ const styles = StyleSheet.create({
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 50,
+    paddingTop: 45,
     paddingHorizontal: 16,
     zIndex: 100,
   },
@@ -285,7 +257,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: "#666",
-    marginTop: 20,
+    marginTop: 5,
     paddingHorizontal: 20,
   },
   optionCard: {

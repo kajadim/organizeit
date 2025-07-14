@@ -15,22 +15,25 @@ import {
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import DateTimePickerModal from "react-native-modal-datetime-picker";
-
 import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 
-const API_URL = "http://192.168.1.24:7155/api/Events";
+const API_URL = "http://192.168.1.133:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {
   const navigation = useNavigation();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedType, setSelectedType] = useState("All");
+
+  // FILTER STATE
+  const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedCity, setSelectedCity] = useState("All");
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [dateFrom, setDateFrom] = useState(null);
+  const [dateTo, setDateTo] = useState(null);
+
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [datePickerType, setDatePickerType] = useState("from"); // ili "to"
   const [search, setSearch] = useState("");
   const [menuVisible, setMenuVisible] = useState(false);
   const [filterVisible, setFilterVisible] = useState(false);
@@ -85,16 +88,25 @@ const HomeScreen = () => {
   // FILTER LOGIKA
   const filteredEvents = useMemo(() => {
     let data = events;
-    if (selectedType !== "All") {
-      data = data.filter(e => e.type === selectedType);
+    // Filter tipovi (multi-select)
+    if (selectedTypes.length > 0) {
+      data = data.filter(e => selectedTypes.includes(e.type));
     }
+    // Filter grad
     if (selectedCity !== "All") {
       data = data.filter(e => e.location === selectedCity);
     }
-    if (selectedDate) {
-      const pickDate = selectedDate.toISOString().split("T")[0];
-      data = data.filter(e => e.startDate && e.startDate.startsWith(pickDate));
+    // Filter opseg datuma (startDate u [dateFrom, dateTo])
+    if (dateFrom || dateTo) {
+      data = data.filter(e => {
+        if (!e.startDate) return false;
+        const eventDate = new Date(e.startDate);
+        if (dateFrom && eventDate < dateFrom) return false;
+        if (dateTo && eventDate > dateTo) return false;
+        return true;
+      });
     }
+    // Search
     if (search.trim() !== "") {
       const s = search.trim().toLowerCase();
       data = data.filter(
@@ -105,13 +117,14 @@ const HomeScreen = () => {
       );
     }
     return data;
-  }, [events, selectedType, selectedCity, selectedDate, search]);
+  }, [events, selectedTypes, selectedCity, dateFrom, dateTo, search]);
 
   // RESETUJ FILTERE
   const handleReset = () => {
-    setSelectedType("All");
+    setSelectedTypes([]);
     setSelectedCity("All");
-    setSelectedDate(null);
+    setDateFrom(null);
+    setDateTo(null);
     setShowTypeList(false);
     setShowCityList(false);
     setFilterVisible(false);
@@ -125,30 +138,43 @@ const HomeScreen = () => {
   };
 
   // --- DRAWER LOGIKA ---
-const [pendingLogout, setPendingLogout] = useState(false);
+  const [pendingLogout, setPendingLogout] = useState(false);
 
-const handleSignOut = () => {
-  setMenuVisible(false);    // zatvori meni
-  setPendingLogout(true);   // spremi logout
-};
+  const handleSignOut = () => {
+    setMenuVisible(false);    // zatvori meni
+    setPendingLogout(true);   // spremi logout
+  };
 
-useEffect(() => {
-  if (pendingLogout && !menuVisible) {
-    setPendingLogout(false);
-    navigation.reset({
-      index: 0,
-      routes: [{ name: "Login" }],
-    });
+  useEffect(() => {
+    if (pendingLogout && !menuVisible) {
+      setPendingLogout(false);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Login" }],
+      });
+    }
+  }, [pendingLogout, menuVisible]);
+
+  const handleMyProfile = () => {
+    navigation.navigate("ProfileScreen");
+  };
+
+  // --- Multi select helper za prikaz ---
+  function formatSelectedTypes() {
+    if (selectedTypes.length === 0) return "Choose type";
+    return selectedTypes.join(", ");
   }
-}, [pendingLogout, menuVisible]);
 
-const handleMyProfile =() =>{
-  navigation.navigate("ProfileScreen");
-};
+  // Vizuelni indikator da li je filter aktivan
+  const isAnyFilterActive =
+    selectedTypes.length > 0 ||
+    (selectedCity !== "All") ||
+    dateFrom !== null ||
+    dateTo !== null ||
+    search.trim() !== "";
 
   return (
     <View style={styles.container}>
-
       {/* --- CUSTOM DRAWER --- */}
       {menuVisible && (
         <View style={styles.absoluteOverlay}>
@@ -187,7 +213,7 @@ const handleMyProfile =() =>{
               <Text style={{ fontWeight: "bold", fontSize: 21, marginTop: 8, color: "#1d1e20" }}>Filter</Text>
             </View>
 
-            {/* --- TYPE --- */}
+            {/* --- TYPE (MULTI SELECT) --- */}
             <Text style={styles.filterLabel}>Type</Text>
             <TouchableOpacity
               style={[styles.filterOption, { flexDirection: "row" }]}
@@ -197,8 +223,8 @@ const handleMyProfile =() =>{
               }}
             >
               <Feather name="type" size={18} color="#564DFE" style={{ marginRight: 12 }} />
-              <Text style={{ color: selectedType !== "All" ? "#222" : "#888", fontSize: 15 }}>
-                {selectedType !== "All" ? selectedType : "Choose type"}
+              <Text style={{ color: selectedTypes.length > 0 ? "#222" : "#888", fontSize: 15 }}>
+                {formatSelectedTypes()}
               </Text>
               <Feather name={showTypeList ? "chevron-up" : "chevron-down"} size={17} color="#888" style={{ marginLeft: "auto" }} />
             </TouchableOpacity>
@@ -208,22 +234,39 @@ const handleMyProfile =() =>{
                   <TouchableOpacity
                     key={type}
                     onPress={() => {
-                      setSelectedType(type);
-                      setShowTypeList(false);
+                      setSelectedTypes(selectedTypes =>
+                        selectedTypes.includes(type)
+                          ? selectedTypes.filter(t => t !== type)
+                          : [...selectedTypes, type]
+                      );
                     }}
                     style={[
                       styles.inlineListItem,
-                      selectedType === type && { backgroundColor: "#eef1ff" }
+                      selectedTypes.includes(type) && { backgroundColor: "#eef1ff" }
                     ]}
                   >
+                    <View
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderWidth: 1,
+                        borderColor: "#564DFE",
+                        borderRadius: 6,
+                        backgroundColor: selectedTypes.includes(type) ? "#564DFE" : "#fff",
+                        marginRight: 10,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      {selectedTypes.includes(type) && (
+                        <Feather name="check" size={13} color="#fff" />
+                      )}
+                    </View>
                     <Text style={{ color: "#222", fontSize: 15 }}>{type}</Text>
                   </TouchableOpacity>
                 ))}
                 <TouchableOpacity
-                  onPress={() => {
-                    setSelectedType("All");
-                    setShowTypeList(false);
-                  }}
+                  onPress={() => setSelectedTypes([])}
                   style={styles.inlineListItem}
                 >
                   <Text style={{ color: "#888", fontSize: 15 }}>Clear</Text>
@@ -275,28 +318,49 @@ const handleMyProfile =() =>{
               </View>
             )}
 
-            {/* --- Date --- */}
-            <Text style={styles.filterLabel}>Date</Text>
+            {/* --- DATE RANGE --- */}
+            <Text style={styles.filterLabel}>Date from</Text>
             <TouchableOpacity
               style={[styles.filterOption, { flexDirection: "row" }]}
-              onPress={() => setShowDatePicker(true)}
+              onPress={() => {
+                setDatePickerType("from");
+                setShowDatePicker(true);
+              }}
             >
               <Feather name="calendar" size={18} color="#564DFE" style={{ marginRight: 12 }} />
-              <Text style={{ color: "#888", fontSize: 15 }}>
-                {selectedDate
-                  ? selectedDate.toLocaleDateString()
-                  : "Choose from calendar"}
+              <Text style={{ color: dateFrom ? "#222" : "#888", fontSize: 15 }}>
+                {dateFrom ? dateFrom.toLocaleDateString() : "Choose start date"}
               </Text>
-              <Feather name="chevron-right" size={17} color="#888" style={{ marginLeft: "auto" }} />
             </TouchableOpacity>
+
+            <Text style={styles.filterLabel}>Date to</Text>
+            <TouchableOpacity
+              style={[styles.filterOption, { flexDirection: "row" }]}
+              onPress={() => {
+                setDatePickerType("to");
+                setShowDatePicker(true);
+              }}
+            >
+              <Feather name="calendar" size={18} color="#564DFE" style={{ marginRight: 12 }} />
+              <Text style={{ color: dateTo ? "#222" : "#888", fontSize: 15 }}>
+                {dateTo ? dateTo.toLocaleDateString() : "Choose end date"}
+              </Text>
+            </TouchableOpacity>
+
             {showDatePicker && (
               <DateTimePicker
-                value={selectedDate || new Date()}
+                value={
+                  datePickerType === "from"
+                    ? dateFrom || new Date()
+                    : dateTo || new Date()
+                }
                 mode="date"
                 display="default"
                 onChange={(event, date) => {
                   setShowDatePicker(false);
-                  if (date) setSelectedDate(date);
+                  if (!date) return;
+                  if (datePickerType === "from") setDateFrom(date);
+                  else setDateTo(date);
                 }}
               />
             )}
@@ -317,7 +381,7 @@ const handleMyProfile =() =>{
       {/* Header */}
       <View style={styles.headerWrap}>
         <TouchableOpacity onPress={openDrawer}>
-          <Ionicons name="menu" size={28} color="#fff" style={{ marginLeft: 10, marginTop:10 }} />
+          <Ionicons name="menu" size={28} color="#fff" style={{ marginLeft: 10, marginTop: 10 }} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <View style={styles.searchBarRow}>
@@ -329,8 +393,18 @@ const handleMyProfile =() =>{
               value={search}
               onChangeText={setSearch}
             />
-            <TouchableOpacity style={{ marginLeft: 12 }} onPress={() => setFilterVisible(true)}>
-              <Feather name="filter" size={22} color="#fff" />
+            <TouchableOpacity
+              style={[
+                styles.filterBtn,
+                isAnyFilterActive && { backgroundColor: "#fff", borderColor: "#564DFE" }
+              ]}
+              onPress={() => setFilterVisible(true)}
+            >
+              <Feather
+                name="filter"
+                size={22}
+                color={isAnyFilterActive ? "#564DFE" : "#fff"}
+              />
             </TouchableOpacity>
           </View>
           {/* Dynamic Tabs */}
@@ -340,7 +414,7 @@ const handleMyProfile =() =>{
                 key={type}
                 style={[
                   styles.tab,
-                  selectedType === type && { borderWidth: 2, borderColor: "#fff", opacity: 1 },
+                  selectedTypes.includes(type) && { borderWidth: 2, borderColor: "#fff", opacity: 1 },
                   idx === 0
                     ? { backgroundColor: "#F44E4E" }
                     : idx === 1
@@ -349,14 +423,24 @@ const handleMyProfile =() =>{
                         ? { backgroundColor: "#3DD598" }
                         : { backgroundColor: "#45AAF2" },
                 ]}
-                onPress={() => setSelectedType(type)}
+                onPress={() => {
+                  // Na tab klik multi-select!
+                  if (type === "All") setSelectedTypes([]);
+                  else {
+                    setSelectedTypes(selectedTypes =>
+                      selectedTypes.includes(type)
+                        ? selectedTypes.filter(t => t !== type)
+                        : [...selectedTypes, type]
+                    );
+                  }
+                }}
               >
                 <Text style={styles.tabText}>{type}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
         </View>
-        <TouchableOpacity style={{ marginRight: 12, marginTop:15}}>
+        <TouchableOpacity style={{ marginRight: 12, marginTop: 15 }}>
           <Feather name="bell" size={24} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -424,7 +508,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    width: SCREEN_WIDTH * 0.62, // oko 60% ekrana
+    width: SCREEN_WIDTH * 0.62,
     backgroundColor: "#fff",
     borderTopRightRadius: 26,
     zIndex: 200,
@@ -502,6 +586,8 @@ const styles = StyleSheet.create({
     overflow: "hidden"
   },
   inlineListItem: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 13,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
@@ -533,6 +619,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 4,
+  },
+  filterBtn: {
+    marginLeft: 12,
+    borderRadius: 100,
+    borderWidth: 2,
+    borderColor: "transparent",
+    padding: 3,
+    backgroundColor: "rgba(76, 61, 254, 0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 35,
+    height: 35,
   },
   searchInput: { flex: 1, color: "#fff", fontSize: 16, marginLeft: 10, padding: 0 },
   tabs: {
