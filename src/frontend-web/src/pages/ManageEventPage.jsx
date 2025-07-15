@@ -28,13 +28,14 @@ export default function ManageEventPage() {
     try {
       const [eventRes, reservationsRes, supplierRes, ticketRes] = await Promise.all([
         api.get(`/events/${eventId}`),
-        api.get(`/resource/by-event/${eventId}`),
-        api.get(`/suppliers/with-resources`),
+        api.get(`/resourcereservation/event/${eventId}`),
+        api.get(`/resourcereservation/suppliers-with-available-resources`),
         api.get(`/ticket-types/event/${eventId}`)
       ]);
       setEvent(eventRes.data);
       setResources(reservationsRes.data);
       setSuppliers(supplierRes.data);
+      console.log(supplierRes.data);
       setTicketTypes(ticketRes.data);
     } catch (err) {
       setApiError("Failed to load data.");
@@ -44,7 +45,7 @@ export default function ManageEventPage() {
 }, [eventId]);
 
     const fetchSuppliers = async () => {
-      const supplierRes = await api.get(`/suppliers/with-resources`);
+      const supplierRes = await api.get(`/resourcereservation/suppliers-with-available-resources`);
       setSuppliers(supplierRes.data);
     };
 
@@ -59,10 +60,10 @@ export default function ManageEventPage() {
     async function handleAddResource({ resourceId, amount, location, timeFrom, timeTo, subevent }) {
       setApiError("");
       try {
-        await api.post("/resource/reserve", {
-          resourceId,
-          amount,
+        await api.post("/resourcereservation/reserve", {
           eventId,
+          resourceId,
+          amount, 
           location,
           timeFrom,
           timeTo,
@@ -70,7 +71,7 @@ export default function ManageEventPage() {
         });
         setShowModal(false);
         await fetchSuppliers();
-        const res = await api.get(`/resource/by-event/${eventId}`);
+        const res = await api.get(`/resourcereservation/event/${eventId}`);
         setResources(res.data);
       } catch (err) {
         setApiError(err.response?.data?.title || "Failed to reserve resource.");
@@ -79,16 +80,9 @@ export default function ManageEventPage() {
 
     const handleDeleteReservation = async (reservation) => {
       try {
-        const params = {
-          ResourceId: reservation.resourceId,
-          EventId: eventId,
-          Subevent: reservation.subevent,
-          TimeFrom: reservation.timeFrom,
-          TimeTo: reservation.timeTo,
-          Location: reservation.location
-        };
-        await api.delete(`/resource/reservation/`, { data: params });
-        const res = await api.get(`/resource/by-event/${eventId}`);
+        console.log(reservation);
+        await api.delete(`/resourcereservation/${reservation.reservationId}`); //
+        const res = await api.get(`/resourcereservation/event/${eventId}`);
         setResources(res.data);
       } catch (err) {
         alert("Failed to delete reservation");
@@ -102,10 +96,10 @@ export default function ManageEventPage() {
 
     const handleUpdateReservation = async (updatedReservation) => {
       try {
-        await api.put(`/resource/reservation`, updatedReservation);
+        await api.put(`/resourcereservation/reservation`, updatedReservation);
         setEditModalOpen(false);
         setEditReservation(null);
-        const res = await api.get(`/resource/by-event/${eventId}`);
+        const res = await api.get(`/resourcereservation/event/${eventId}`);
         setResources(res.data);
       } catch {
         alert("Failed to update reservation");
@@ -204,7 +198,7 @@ export default function ManageEventPage() {
                       <span>
                         Reserved: {r.amount}
                       </span>
-                      <span>Supplier: {suppliers.find(s => (s.id || s._id) === (r.supplierId))?.name || "-"}</span>
+                      <span>Supplier: {suppliers.find(s => s.supplierId === r.supplierId)?.name || "-"}</span>
                       <span>Subevent: {r.subevent || "-"}</span>
                       <span>Location: {r.location || "-"}</span>
                       <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>

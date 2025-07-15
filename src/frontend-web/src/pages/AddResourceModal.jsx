@@ -13,23 +13,23 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
   const [subevent, setSubevent] = useState("");
   const [error, setError] = useState("");
 
+
   const filteredSuppliers = useMemo(() => {
 
     if (!type) return [];
 
-    return suppliers.filter(s =>
+   return suppliers.filter(s =>
       (s.resources || []).some(r =>
-        r.type === type &&
-        ((r.totalAmount ?? 0) - (r.reservations?.reduce((sum, rv) => sum + (rv.amount ?? 0), 0) ?? 0)) > 0
-      )
-    );
-  }, [type, suppliers]);
+      r.type === type && r.availableAmount > 0
+    )
+  );
+}, [type, suppliers]);
 
   const descriptions = useMemo(() => {
 
     if (!type || !supplierId) return [];
 
-    const sup = suppliers.find(s => (s.id || s._id) === supplierId);
+    const sup = suppliers.find(s => s.supplierId === supplierId);
 
     if (!sup) return [];
 
@@ -46,24 +46,25 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
 
     if (!type || !supplierId || !description) return 1;
 
-    const sup = filteredSuppliers.find(s => (s.id || s._id) === supplierId);
+    const sup = filteredSuppliers.find(s => s.supplierId === supplierId);
 
     if (!sup) return 1;
 
     const res = (sup.resources || []).find(r => r.type === type && r.description === description);
     
-    return res ? (res.totalAmount - (res.reservations?.reduce((sum, rv) => sum + (rv.amount ?? 0), 0) ?? 0)) : 1;
+    return res?.availableAmount ?? 1;
+
   }, [supplierId, type, description, filteredSuppliers]);
 
   const getResourceId = (type, supplierId, description) => {
 
-    const supplier = suppliers.find(s => (s.id || s._id) === supplierId);
+    const supplier = suppliers.find(s => s.supplierId === supplierId);
 
     if (!supplier) return null;
 
     const resource = (supplier.resources || []).find(r => r.type === type && r.description === description);
 
-    return resource && (resource.id || resource._id);
+    return resource?.resourceId || null;
   };
 
   if (!open) return null;
@@ -86,13 +87,12 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
 
     onAdd({
       resourceId,
-      description,
+      // description,
       amount: Number(amount),
-      eventId,
       location,
       timeFrom,
       timeTo,
-      subevent,
+      subevent
     });
 
     setType("");
@@ -118,7 +118,13 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
         <form onSubmit={handleSubmit}>
 
           <label>Resource type</label>
-          <select value={type} onChange={e => { setType(e.target.value); setSupplierId(""); setDescription(""); setAmount(""); }}>
+          <select value={type} onChange={e => { 
+            setType(e.target.value);
+            setSupplierId(""); 
+            setDescription(""); 
+            setAmount("");
+            }}
+            >
             <option value="">Resource type</option>
             {resourceTypes.map(rt => <option key={rt} value={rt}>{rt}</option>)}
           </select>
@@ -126,17 +132,19 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
           <label>Supplier (with total available shown)</label>
           <select
             value={supplierId}
-            onChange={e => { setSupplierId(e.target.value); setDescription(""); setAmount(""); }}
+            onChange={e => { 
+              setSupplierId(e.target.value);
+              setDescription("");
+              setAmount(""); }}
             disabled={!type}
           >
             <option value="">Select supplier</option>
             {filteredSuppliers.map(s => {
-
             const resources = (s.resources || []).filter(r => r.type === type);
-            const available = resources.reduce((sum, r) => sum + ((r.totalAmount ?? 0) - (r.reservations?.reduce((s, rv) => s + (rv.amount ?? 0), 0) ?? 0)), 0);
+            const available = resources.reduce((sum, r) => sum + (r.availableAmount ?? 0), 0);
             
             return (
-                <option key={s.id || s._id} value={s.id || s._id}>
+                <option key={s.supplierId} value={s.supplierId}>
                 {s.name} ({available} available)
                 </option>
             );
@@ -152,12 +160,12 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
             <option value="">Select description</option>
             {descriptions.map(desc => {
 
-                const sup = suppliers.find(s => (s.id || s._id) === supplierId);
+                const sup = suppliers.find(s => s.supplierId === supplierId);
                 const res = (sup.resources || []).find(r => r.type === type && r.description === desc);
-                const available = res ? (res.totalAmount - (res.reservations?.reduce((sum, rv) => sum + (rv.amount ?? 0), 0) ?? 0)) : 0;
+                const available = res?.availableAmount ?? 0;
                 
                 return (
-                <option key={desc} value={desc}>
+                <option key={`${type}-${supplierId}-${desc}`} value={desc}>
                     {desc} ({available} available)
                 </option>
                 );

@@ -1,0 +1,87 @@
+﻿using backend_obe_ap.DTOs;
+using backend_obe_ap.Models;
+using backend_obe_ap.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.Design;
+using System.Security.Claims;
+
+namespace backend_obe_ap.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ResourceReservationController : ControllerBase
+    {
+        private readonly ResourceReservationService _reservationService;
+
+        public ResourceReservationController(ResourceReservationService reservationService)
+        {
+            _reservationService = reservationService;
+        }
+
+        [HttpGet("event/{eventId}")]
+        public async Task<ActionResult<List<ResourceReservation>>> GetByEvent(string eventId)
+        {
+            var reservations = await _reservationService.GetReservationsByEventId(eventId);
+            if (reservations == null) return NotFound();
+            return Ok(reservations);
+        }
+
+
+        [Authorize(Roles = "organizer")]
+        [HttpPost("reserve")]
+        public async Task<ActionResult> ReserveResource([FromBody] AddResourceReservationDto dto)
+        {
+            var result = await _reservationService.ReserveResource(dto);
+            if (!result) return BadRequest("Cannot reserve this resource!");
+            return Ok("Reserved successfully.");
+        }
+
+        [Authorize(Roles = "organizer")]
+        [HttpPut("reservation")]
+        public async Task<ActionResult> EditReservation([FromBody] EditReservationDto dto)
+        {
+            var ok = await _reservationService.EditReservation(dto);
+            if (!ok) return NotFound();
+            return Ok();
+        }
+
+        [Authorize(Roles = "organizer")]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteReservation(string id)
+        {
+            var success = await _reservationService.DeleteReservation(id);
+            if (!success)
+                return NotFound();
+
+            return NoContent(); // 204
+        }
+
+
+        [Authorize]
+        [HttpGet("reserved/{supplierId}")]
+        public async Task<ActionResult> GetReserved(string supplierId)
+        {
+            //var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var resources = await _reservationService.GetReservedBySupplier(supplierId);
+            return Ok(resources);
+        }
+
+        [Authorize]
+        [HttpGet("unreserved/{supplierId}")]
+        public async Task<ActionResult> GetUnreserved(string supplierId)
+        {
+            //var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var resources = await _reservationService.GetUnreservedBySupplier(supplierId);
+            return Ok(resources);
+        }
+
+        [HttpGet("suppliers-with-available-resources")]
+        public async Task<ActionResult> GetSuppliersWithAvailableResources()
+        {
+            var result = await _reservationService.GetAllSuppliersWithAvailableResources();
+            return Ok(result);
+        }
+    }
+
+}

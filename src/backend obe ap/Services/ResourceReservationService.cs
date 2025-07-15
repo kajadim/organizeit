@@ -1,0 +1,279 @@
+﻿using backend_obe_ap.DTOs;
+using backend_obe_ap.Models;
+using Microsoft.Extensions.Options;
+using MongoDB.Bson;
+using MongoDB.Driver;
+
+namespace backend_obe_ap.Services
+{
+    public class ResourceReservationService
+    {
+        private readonly IMongoCollection<ResourceReservation> _reservations;
+        private readonly IMongoCollection<Resource> _resources;
+        private readonly SupplierService _supplierService;
+
+        public ResourceReservationService(IOptions<MongoDbSettings> settings, SupplierService supplierService)
+        {
+            var client = new MongoClient(settings.Value.ConnectionString);
+            var database = client.GetDatabase(settings.Value.DatabaseName);
+            _reservations = database.GetCollection<ResourceReservation>("ResourceReservations");
+            _resources = database.GetCollection<Resource>("Resources");
+            _supplierService = supplierService;
+        }
+
+
+        public async Task<List<ResourceReservationView>> GetReservationsByEventId(string eventId)
+        {
+            if (!ObjectId.TryParse(eventId, out _))
+                return null;
+
+            // idem po svim rezervacijama i skupljam one koje su za ovaj event
+            var reservations = await _reservations.Find(r => r.EventId == eventId).ToListAsync();
+
+            // skupljam ID od resursa koji se koriste u rezervacijama (distinct) 
+            var resourceIds = reservations.Select(r => r.ResourceId).Distinct().ToList();
+
+            // skupljam info o tim resursima 
+            var resources = await _resources.Find(r => resourceIds.Contains(r.Id)).ToListAsync();
+
+            var result = new List<ResourceReservationView>();
+
+            foreach (var res in reservations)
+            {
+                var resource = resources.FirstOrDefault(r => r.Id == res.ResourceId);
+                if (resource == null) continue;
+
+                int totalReserved = reservations
+                .Where(r => r.ResourceId == res.ResourceId)
+                .Sum(r => r.Amount);
+
+                result.Add(new ResourceReservationView
+                {
+                    ReservationId = res.Id,
+                    ResourceId = res.ResourceId,
+                    ResourceType = resource.Type,
+                    ResourceDescription = resource.Description,
+                    SupplierId = resource.SupplierId,
+                    Amount = res.Amount,
+                    Location = res.Location,
+                    TimeFrom = res.TimeFrom,
+                    TimeTo = res.TimeTo,
+                    Subevent = res.Subevent,
+                    TotalAmount = resource.TotalAmount,
+                    TotalReserved = totalReserved
+                });
+            }
+
+            return result;
+        }
+
+        public async Task<bool> ReserveResource(AddResourceReservationDto dto)
+        {
+            var resource = await _resources.Find(r => r.Id == dto.ResourceId).FirstOrDefaultAsync();
+            if (resource == null)
+                return false;
+
+            
+            var existingReservations = await _reservations
+                .Find(r => r.ResourceId == dto.ResourceId)
+                .ToListAsync();
+
+            int totalReserved = existingReservations.Sum(r => r.Amount);
+            if (resource.TotalAmount - totalReserved < dto.Amount)
+                return false;
+
+            
+            var existing = existingReservations.FirstOrDefault(r =>
+                r.EventId == dto.EventId &&
+                r.Subevent == dto.Subevent &&
+                r.TimeFrom == dto.TimeFrom &&
+                r.TimeTo == dto.TimeTo &&
+                r.Location == dto.Location
+            );
+
+            if (existing != null)
+            {
+                
+                var filter = Builders<ResourceReservation>.Filter.Eq(r => r.Id, existing.Id);
+                var update = Builders<ResourceReservation>.Update.Inc(r => r.Amount, dto.Amount);
+                var result = await _reservations.UpdateOneAsync(filter, update);
+                return result.ModifiedCount > 0;
+            }
+            else
+            {
+                
+                var newReservation = new ResourceReservation
+                {
+                    EventId = dto.EventId,
+                    ResourceId = dto.ResourceId,
+                    Amount = dto.Amount,
+                    Location = dto.Location,
+                    TimeFrom = dto.TimeFrom,
+                    TimeTo = dto.TimeTo,
+                    Subevent = dto.Subevent,
+                };
+
+                await _reservations.InsertOneAsync(newReservation);
+                return true;
+            }
+        }
+        
+
+        public async Task<bool> EditReservation(EditReservationDto dto)
+        {
+            var filter = Builders<ResourceReservation>.Filter.Eq(r => r.Id, dto.ReservationId);
+
+            var update = Builders<ResourceReservation>.Update
+                .Set(r => r.Location, dto.Location)
+                .Set(r => r.TimeFrom, dto.TimeFrom)
+                .Set(r => r.TimeTo, dto.TimeTo)
+                .Set(r => r.Subevent, dto.Subevent);
+
+            var result = await _reservations.UpdateOneAsync(filter, update);
+            return result.ModifiedCount > 0;
+        }
+
+        public async Task<bool> DeleteReservation(string reservationId)
+        {
+            if (!ObjectId.TryParse(reservationId, out _))
+                return false;
+
+            var result = await _reservations.DeleteOneAsync(r => r.Id == reservationId);
+            return result.DeletedCount > 0;
+        }
+
+
+        //za dobavljaca
+        public async Task<List<SupplierResourceView>> GetReservedBySupplier(string supplierId)
+        {
+            if (!ObjectId.TryParse(supplierId, out _))
+                return null;
+
+            var resources = await _resources.Find(r => r.SupplierId == supplierId).ToListAsync();
+            var resourceIds = resources.Select(r => r.Id).ToList();
+
+            
+            var reservations = await _reservations
+                .Find(r => resourceIds.Contains(r.ResourceId))
+                .ToListAsync();
+
+
+            var result = new List<SupplierResourceView>();
+
+            foreach (var res in resources)
+            {
+                int reserved = reservations
+                    .Where(rz => rz.ResourceId == res.Id)
+                    .Sum(rz => rz.Amount);
+
+                if (reserved > 0)
+                {
+                    result.Add(new SupplierResourceView
+                    {
+                        Id = res.Id,
+                        SupplierId = res.SupplierId,
+                        Type = res.Type,
+                        Description = res.Description,
+                        TotalAmount = res.TotalAmount,
+                        ReservedAmount = reserved,
+                        AvailableAmount = res.TotalAmount - reserved
+                    });
+                }
+            }
+
+            return result;
+        }
+        public async Task<List<SupplierResourceView>> GetUnreservedBySupplier(string supplierId)
+        {
+            if (!ObjectId.TryParse(supplierId, out _))
+                return null;
+
+            var resources = await _resources.Find(r => r.SupplierId == supplierId).ToListAsync();
+            var resourceIds = resources.Select(r => r.Id).ToList();
+
+            var reservations = await _reservations
+                .Find(r => resourceIds.Contains(r.ResourceId))
+                .ToListAsync();
+
+            var result = new List<SupplierResourceView>();
+
+            foreach (var res in resources)
+            {
+                int reserved = reservations
+                    .Where(rz => rz.ResourceId == res.Id)
+                    .Sum(rz => rz.Amount);
+
+                int available = res.TotalAmount - reserved;
+
+                if (available > 0)
+                {
+                    result.Add(new SupplierResourceView
+                    {
+                        Id = res.Id,
+                        SupplierId = res.SupplierId,
+                        Type = res.Type,
+                        Description = res.Description,
+                        TotalAmount = res.TotalAmount,
+                        ReservedAmount = reserved,
+                        AvailableAmount = available
+                    });
+                }
+            }
+
+            return result;
+        }
+        public async Task<List<SupplierWithResourcesView>> GetAllSuppliersWithAvailableResources()
+        {
+            var suppliers = await _supplierService.GetAllSuppliers();
+
+            var allResources = await _resources.Find(_ => true).ToListAsync();
+            var allReservations = await _reservations.Find(_ => true).ToListAsync();
+
+            var result = new List<SupplierWithResourcesView>();
+
+            foreach (var supplier in suppliers)
+            {
+                var supplierResources = allResources.Where(r => r.SupplierId == supplier.Id).ToList();
+
+                var availableResources = new List<AvailableResources>();
+
+                foreach (var res in supplierResources)
+                {
+                    int reserved = allReservations
+                        .Where(rz => rz.ResourceId == res.Id)
+                        .Sum(rz => rz.Amount);
+
+                    int available = res.TotalAmount - reserved;
+
+                    if (available > 0)
+                    {
+                        availableResources.Add(new AvailableResources
+                        {
+                            ResourceId = res.Id,
+                            Type = res.Type,
+                            TotalAmount = res.TotalAmount,
+                            AvailableAmount = available,
+                            Description = res.Description
+                        });
+                    }
+                }
+
+                if (availableResources.Any())
+                {
+                    result.Add(new SupplierWithResourcesView
+                    {
+                        SupplierId = supplier.Id,
+                        Name = supplier.Name,
+                        Surname = supplier.Surname,
+                        Resources = availableResources
+                    });
+                }
+            }
+
+            return result;
+        }
+
+
+    }
+
+}
