@@ -35,14 +35,15 @@ export default function SupplierPage() {
   }, [supplierId]);
 
   const fetchResources = async () => {
-
-    setLoading(true);
-    let url = "/resource/unreserved";
-    if (tab === "reserved") url = "/resource/reserved";
+  setLoading(true);
+  try {
+    const url = `/resourcereservation/${tab}/${supplierId}`;
     const res = await api.get(url);
     setResources(res.data);
-    setLoading(false);
-
+  } catch (err) {
+    console.error("Failed to fetch resources", err);
+  }
+  setLoading(false);
   };
 
   useEffect(() => { fetchResources(); }, [tab, modalOpen]);
@@ -192,8 +193,7 @@ export default function SupplierPage() {
           <div className="sd-empty">No resources.</div>
         ) : (
           filtered.map(r => {
-            const reserved = r.reservations ? r.reservations.reduce((sum, x) => sum + (x.amount ?? 0), 0) : 0;
-            const available = r.totalAmount - reserved;
+           
             return (
               <div key={r.id} className="event-list-card">
 
@@ -210,8 +210,8 @@ export default function SupplierPage() {
                     {r.description}
                   </span>
                   <span>Total: {r.totalAmount}</span>
-                  <span>Reserved: {reserved}</span>
-                  <span>Available: {available}</span>
+                  <span>Reserved: {r.reservedAmount}</span>
+                  <span>Available:  {r.availableAmount}</span>
 
                 </div>
               </div>

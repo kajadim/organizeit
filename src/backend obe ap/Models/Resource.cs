@@ -20,8 +20,6 @@ namespace backend_obe_ap.Models
 
         [BsonElement("Description")]
         public string Description { get; set; }
-
-        [BsonElement("Reservations")]
-        public List<ResourceReservation> Reservations { get; set; } = new();
+       
     }
 }

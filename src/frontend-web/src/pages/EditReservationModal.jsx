@@ -44,16 +44,11 @@ export default function EditReservationModal({ open, reservation, onClose, onUpd
     }
 
     onUpdate({
-        ...reservation,
-        eventId: reservation.eventId, 
-        oldSubevent: reservation.subevent,
-        oldTimeFrom: reservation.timeFrom,
-        oldTimeTo: reservation.timeTo,
-        oldLocation: reservation.location, 
-        subevent,
+        reservationId: reservation.reservationId,
         location,
         timeFrom,
         timeTo,
+        subevent
     });
   };
 
