@@ -35,7 +35,6 @@ export default function ManageEventPage() {
       setEvent(eventRes.data);
       setResources(reservationsRes.data);
       setSuppliers(supplierRes.data);
-      console.log(supplierRes.data);
       setTicketTypes(ticketRes.data);
     } catch (err) {
       setApiError("Failed to load data.");
@@ -80,8 +79,8 @@ export default function ManageEventPage() {
 
     const handleDeleteReservation = async (reservation) => {
       try {
-        console.log(reservation);
         await api.delete(`/resourcereservation/${reservation.reservationId}`); //
+        await fetchSuppliers();
         const res = await api.get(`/resourcereservation/event/${eventId}`);
         setResources(res.data);
       } catch (err) {
