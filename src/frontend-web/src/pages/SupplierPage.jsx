@@ -3,6 +3,7 @@ import "./SupplierPage.css"
 import api from "../api";
 import logo from "../photos/logo.png";
 import { Info } from "lucide-react";
+import SupplierAddResourceModal from "./SupplierAddResourceModal";
 
 export default function SupplierPage() {
 
@@ -219,6 +220,7 @@ export default function SupplierPage() {
           })
         )}
       </div>
+      <SupplierAddResourceModal open={modalOpen} onClose={() => setModalOpen(false)} onAdd={fetchResources} />
     </div>
   );
 }

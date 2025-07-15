@@ -8,108 +8,159 @@ import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import EditReservationModal from "./EditReservationModal";
 
 export default function ManageEventPage() {
+  
+  const { orgId, eventId } = useParams();
+  const navigate = useNavigate();
 
-    const { orgId, eventId } = useParams();
+  const [event, setEvent] = useState(null);
+  const [resources, setResources] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [subevents, setSubevents] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editReservation, setEditReservation] = useState(null);
+  const [tab, setTab] = useState("resources");
+  const [apiError, setApiError] = useState("");
+  const [ticketTypes, setTicketTypes] = useState([]);
 
-    const navigate = useNavigate();
+  function formatDate(dateStr) {
+    if (!dateStr) return "-";
+    let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
+    if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
+    return dateStr;
+  }
 
-    const [event, setEvent] = useState(null);
-    const [resources, setResources] = useState([]);
-    const [suppliers, setSuppliers] = useState([]);
-    const [showModal, setShowModal] = useState(false);
-    const [editModalOpen, setEditModalOpen] = useState(false);
-    const [editReservation, setEditReservation] = useState(null);
-    const [tab, setTab] = useState("resources");
-    const [apiError, setApiError] = useState("");
-    const [ticketTypes, setTicketTypes] = useState([]);
+  const getSubeventName = (subeventId) => {
+    if (!subeventId) return "Main event";
+    const s = subevents.find(sub => (sub.id === subeventId || sub._id === subeventId));
+    return s ? s.name : "-";
+  };
 
-    useEffect(() => {
-  async function fetchAll() {
+  const getSubeventLocation = (subeventId) => {
+    if (!subeventId) return "";
+    const s = subevents.find(sub => (sub.id === subeventId || sub._id === subeventId));
+    return s ? s.location : "";
+  };
+
+  useEffect(() => {
+    async function fetchAll() {
+      try {
+        const [eventRes, reservationsRes, supplierRes, ticketRes] = await Promise.all([
+          api.get(`/events/${eventId}`),
+          api.get(`/resourcereservation/event/${eventId}`),
+          api.get(`/resourcereservation/suppliers-with-available-resources`),
+          // api.get(`/subevent/by-event/${eventId}`),
+          // kad bude odradjen deo za subevents onda ce se ovako pozivati
+          api.get(`/ticket-types/event/${eventId}`)
+        ]);
+        setEvent(eventRes.data);
+        setResources(reservationsRes.data);
+        setSuppliers(supplierRes.data);
+        setSubevents([]); // za sad ovako
+        setTicketTypes(ticketRes.data);
+      } catch (err) {
+        console.error("API ERROR: ", err?.response?.config?.url, err?.response?.status, err?.response?.data);
+        setApiError("Failed to load data.");
+      }
+    }
+    fetchAll();
+  }, [eventId]);
+
+  const fetchSuppliers = async () => {
+    const supplierRes = await api.get(`/resourcereservation/suppliers-with-available-resources`);
+    setSuppliers(supplierRes.data);
+  };
+
+  const resourceTypes = useMemo(() => {
+    const set = new Set();
+    suppliers.forEach(s =>
+      (s.resources || []).forEach(r => set.add(r.type))
+    );
+    return Array.from(set);
+  }, [suppliers]);
+
+  async function handleAddResource({ resourceId, amount, location, timeFrom, timeTo, subeventId, dateFrom, dateTo }) {
+    setApiError("");
     try {
-      const [eventRes, reservationsRes, supplierRes, ticketRes] = await Promise.all([
-        api.get(`/events/${eventId}`),
-        api.get(`/resourcereservation/event/${eventId}`),
-        api.get(`/resourcereservation/suppliers-with-available-resources`),
-        api.get(`/ticket-types/event/${eventId}`)
-      ]);
-      setEvent(eventRes.data);
-      setResources(reservationsRes.data);
-      setSuppliers(supplierRes.data);
-      setTicketTypes(ticketRes.data);
+      await api.post("/resourcereservation/reserve", {
+        eventId,
+        resourceId,
+        amount,
+        location: subeventId ? undefined : location,
+        timeFrom,
+        timeTo,
+        subeventId: subeventId || null,
+        dateFrom,
+        dateTo
+      });
+      setShowModal(false);
+      await fetchSuppliers();
+      const res = await api.get(`/resourcereservation/event/${eventId}`);
+      setResources(res.data);
     } catch (err) {
-      setApiError("Failed to load data.");
+      setApiError(err.response?.data?.title || "Failed to reserve resource.");
     }
   }
-  fetchAll();
-}, [eventId]);
 
-    const fetchSuppliers = async () => {
-      const supplierRes = await api.get(`/resourcereservation/suppliers-with-available-resources`);
-      setSuppliers(supplierRes.data);
-    };
-
-    const resourceTypes = useMemo(() => {
-      const set = new Set();
-      suppliers.forEach(s =>
-        (s.resources || []).forEach(r => set.add(r.type))
-      );
-      return Array.from(set);
-    }, [suppliers]);
-
-    async function handleAddResource({ resourceId, amount, location, timeFrom, timeTo, subevent }) {
-      setApiError("");
-      try {
-        await api.post("/resourcereservation/reserve", {
-          eventId,
-          resourceId,
-          amount, 
-          location,
-          timeFrom,
-          timeTo,
-          subevent
-        });
-        setShowModal(false);
-        await fetchSuppliers();
-        const res = await api.get(`/resourcereservation/event/${eventId}`);
-        setResources(res.data);
-      } catch (err) {
-        setApiError(err.response?.data?.title || "Failed to reserve resource.");
-      }
+  const handleDeleteReservation = async (reservation) => {
+    try {
+      await api.delete(`/resourcereservation/${reservation.reservationId}`);
+      await fetchSuppliers();
+      const res = await api.get(`/resourcereservation/event/${eventId}`);
+      setResources(res.data);
+    } catch (err) {
+      alert("Failed to delete reservation");
     }
+  };
 
-    const handleDeleteReservation = async (reservation) => {
-      try {
-        await api.delete(`/resourcereservation/${reservation.reservationId}`); //
-        await fetchSuppliers();
-        const res = await api.get(`/resourcereservation/event/${eventId}`);
-        setResources(res.data);
-      } catch (err) {
-        alert("Failed to delete reservation");
+  const handleEditReservation = (reservation) => {
+    setEditReservation(reservation);
+    setEditModalOpen(true);
+  };
+
+  const handleUpdateReservation = async (updatedReservation) => {
+    try {
+      if (
+        updatedReservation.location === editReservation.location &&
+        updatedReservation.timeFrom === editReservation.timeFrom &&
+        updatedReservation.timeTo === editReservation.timeTo &&
+        updatedReservation.subeventId === editReservation.subeventId &&
+        updatedReservation.dateFrom === editReservation.dateFrom &&
+        updatedReservation.dateTo === editReservation.dateTo
+      ) {
+
+      return;
       }
-    };
+      await api.put(`/resourcereservation/reservation`, updatedReservation);
+      setEditModalOpen(false);
+      setEditReservation(null);
+      const res = await api.get(`/resourcereservation/event/${eventId}`);
+      setResources(res.data);
+    } catch {
+      alert("Failed to update reservation");
+    }
+  };
 
-    const handleEditReservation = (reservation) => {
-      setEditReservation(reservation);
-      setEditModalOpen(true);
-    };
+  const fetchSubevents = async () => {
+  const res = await api.get(`/subevent/by-event/${eventId}`);
+  setSubevents(res.data || []);
+};
 
-    const handleUpdateReservation = async (updatedReservation) => {
-      try {
-        await api.put(`/resourcereservation/reservation`, updatedReservation);
-        setEditModalOpen(false);
-        setEditReservation(null);
-        const res = await api.get(`/resourcereservation/event/${eventId}`);
-        setResources(res.data);
-      } catch {
-        alert("Failed to update reservation");
-      }
-    };
+const handleAddSubevent = async (subeventData) => {
+  try {
+    await api.post("/subevent", subeventData);
+    await fetchSubevents();
+    setShowAddSubeventModal(false);
+  } catch {
+    alert("Failed to add subevent");
+  }
+};
 
-    const handleConfirm = () => {
-      navigate(`/organizer/${orgId}`);
-    };
+  const handleConfirm = () => {
+    navigate(`/organizer/${orgId}`);
+  };
 
-    if (!event) return <div>Loading...</div>;
+  if (!event) return <div>Loading...</div>;
 
   return (
     <>
@@ -122,7 +173,7 @@ export default function ManageEventPage() {
         <img src={logo} className="main-logo2" alt="logo" />
         <div className="manageevent-title">Manage event</div>
         <button className="confirm-btn" onClick={handleConfirm}>Confirm</button>
-
+      
       </div>
 
       <div className="manageevent-container">
@@ -162,7 +213,7 @@ export default function ManageEventPage() {
         {apiError && <div style={{color: "red", margin: 10}}>{apiError}</div>}
 
         <div className="tab-content">
-
+       
           {tab === "resources" && (
             <div>
 
@@ -174,32 +225,43 @@ export default function ManageEventPage() {
                   <div className="event-resources-sub">Manage the resources needed for your event</div>
                 
                 </div>
+
                 <button className="add-resource-btn" onClick={() => setShowModal(true)}>Add resources</button>
               
               </div>
-              
+
               <div>
                 {resources.length === 0 && (
                   <div style={{color:"#888"}}>No resources for this event.</div>
                 )}
                 {resources.map((r, i) => (
-                  <div
-                    key={r.resourceId + "-" + r.subevent + "-" + r.timeFrom + "-" + r.timeTo + "-" + i}
-                    className="resource-card"
-                  >
-
+                  <div key={r.resourceId + "-" + (r.subeventId || "main") + "-" + r.timeFrom + "-" + r.timeTo + "-" + i} className="resource-card">
+                    
                     <div className="resource-main">
                       <span className="resource-name">{r.resourceType}</span>
                       <span className="resource-type">{r.resourceDescription}</span>
                     </div>
-                    
+
                     <div className="resource-info">
-                      <span>
-                        Reserved: {r.amount}
-                      </span>
+                      <span>Reserved: {r.amount}</span>
                       <span>Supplier: {suppliers.find(s => s.supplierId === r.supplierId)?.name || "-"}</span>
-                      <span>Subevent: {r.subevent || "-"}</span>
-                      <span>Location: {r.location || "-"}</span>
+                      <span>
+                        Subevent: {
+                          r.subeventId
+                            ? (getSubeventName(r.subeventId) || "-")
+                            : <span style={{ color: "#2a33b8", fontWeight: 500 }}>Main event</span>
+                        }
+                      </span>
+                      <span>
+                        Location: {
+                          r.subeventId
+                            ? (getSubeventLocation(r.subeventId) || "-")
+                            : (r.location || "-")
+                        }
+                      </span>
+                      <span>
+                        Date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.dateTo ? formatDate(r.dateTo) : "-"}
+                      </span>
                       <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>
                     </div>
 
@@ -224,6 +286,10 @@ export default function ManageEventPage() {
           resourceTypes={resourceTypes}
           suppliers={suppliers}
           eventId={eventId}
+          subevents={subevents}
+          eventName={event?.name || "This event"}
+          eventStartDate={event?.startDate}
+          eventEndDate={event?.endDate} 
         />
 
         <EditReservationModal
@@ -231,6 +297,9 @@ export default function ManageEventPage() {
           reservation={{ ...editReservation, eventId }}
           onClose={() => setEditModalOpen(false)}
           onUpdate={handleUpdateReservation}
+          subevents={subevents}
+          eventStartDate={event?.startDate}
+          eventEndDate={event?.endDate}
         />
 
       </div>

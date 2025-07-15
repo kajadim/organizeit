@@ -3,6 +3,7 @@ using backend_obe_ap.Models;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace backend_obe_ap.Services
 {
@@ -58,7 +59,9 @@ namespace backend_obe_ap.Services
                     Location = res.Location,
                     TimeFrom = res.TimeFrom,
                     TimeTo = res.TimeTo,
-                    Subevent = res.Subevent,
+                    DateFrom = res.DateFrom,
+                    DateTo = res.DateTo,
+                    SubeventId = res.SubeventId,
                     TotalAmount = resource.TotalAmount,
                     TotalReserved = totalReserved
                 });
@@ -85,9 +88,11 @@ namespace backend_obe_ap.Services
             
             var existing = existingReservations.FirstOrDefault(r =>
                 r.EventId == dto.EventId &&
-                r.Subevent == dto.Subevent &&
+                r.SubeventId == dto.SubeventId &&
                 r.TimeFrom == dto.TimeFrom &&
                 r.TimeTo == dto.TimeTo &&
+                r.DateFrom == dto.DateFrom &&
+                r.DateTo == dto.DateTo &&
                 r.Location == dto.Location
             );
 
@@ -110,7 +115,9 @@ namespace backend_obe_ap.Services
                     Location = dto.Location,
                     TimeFrom = dto.TimeFrom,
                     TimeTo = dto.TimeTo,
-                    Subevent = dto.Subevent,
+                    DateFrom = dto.DateFrom,
+                    DateTo = dto.DateTo,
+                    SubeventId = dto.SubeventId,
                 };
 
                 await _reservations.InsertOneAsync(newReservation);
@@ -127,7 +134,9 @@ namespace backend_obe_ap.Services
                 .Set(r => r.Location, dto.Location)
                 .Set(r => r.TimeFrom, dto.TimeFrom)
                 .Set(r => r.TimeTo, dto.TimeTo)
-                .Set(r => r.Subevent, dto.Subevent);
+                .Set(r => r.SubeventId, dto.SubeventId)
+                .Set(r => r.DateFrom, dto.DateFrom) 
+                .Set(r => r.DateTo, dto.DateTo);
 
             var result = await _reservations.UpdateOneAsync(filter, update);
             return result.ModifiedCount > 0;
