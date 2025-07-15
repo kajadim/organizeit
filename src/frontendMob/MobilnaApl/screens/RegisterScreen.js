@@ -8,6 +8,7 @@ import {
   StyleSheet,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
+import { useLoader } from "../contexts/LoaderContext";
 
 const PASSWORD_REGEX =
   /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+=\[\]{};':"\\|,.<>/?]).{8,}$/;
@@ -19,28 +20,29 @@ const RegisterScreen = ({ navigation }) => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [msgType, setMsgType] = useState("error");
+  const { setLoading } = useLoader();
 
   const handleSignUp = async () => {
     setMessage("");
     setMsgType("error");
 
     if (!fullName || !email || !password || !confirmPassword) {
-      setMessage("Sva polja su obavezna.");
+      setMessage("All fields are required.");
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      setMessage("Unesite ispravan email.");
+      setMessage("Please enter a valid email.");
       return;
     }
     if (!PASSWORD_REGEX.test(password)) {
       setMessage(
-        "Lozinka mora imati min. 8 karaktera, bar 1 veliko slovo, 1 broj i 1 specijalan karakter."
+        "The password must contain minimum 8 characters, at least 1 capital letter, 1 number and 1 special character."
       );
       return;
     }
     if (password !== confirmPassword) {
-      setMessage("Šifre se ne poklapaju.");
+      setMessage("Passwords do not match..");
       return;
     }
 
@@ -48,23 +50,27 @@ const RegisterScreen = ({ navigation }) => {
     const prezime = fullName.split(" ").slice(1).join(" ") || "-";
 
     try {
-      const response = await fetch("http://192.168.1.133:7155/api/Auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: ime,
-          surname: prezime,
-          email: email,
-          password: password,
-          role: "user",
-        }),
-      });
+      setLoading(true);
+      const response = await fetch(
+        "http://91.187.152.31:7155/api/Auth/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: ime,
+            surname: prezime,
+            email: email,
+            password: password,
+            role: "user",
+          }),
+        }
+      );
 
       if (response.ok) {
         setMsgType("success");
-        setMessage("Registracija uspešna!");
+        setMessage("Registration successful!");
         setTimeout(() => {
           navigation.reset({
             index: 0,
@@ -74,12 +80,14 @@ const RegisterScreen = ({ navigation }) => {
       } else {
         const text = await response.text();
         setMsgType("error");
-        setMessage(text || "Neuspešna registracija.");
+        setMessage(text || "Registration failed.");
       }
     } catch (error) {
       setMsgType("error");
-      setMessage("Greška pri povezivanju sa serverom.");
+      setMessage("Server connection error.");
       console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -104,7 +112,7 @@ const RegisterScreen = ({ navigation }) => {
         <Icon name="envelope" size={20} color="#666" style={styles.icon} />
         <TextInput
           style={styles.input}
-          placeholder="abc@email.com"
+          placeholder="example@email.com"
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"

@@ -13,22 +13,25 @@ import {
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
+import { useLoader } from "../contexts/LoaderContext";
 
-const API_URL = "http://192.168.1.133:7155/api/Events";
+const API_URL = "http://91.187.152.31:7155/api/Events";
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
 
 export default function EventDetailsScreen() {
   const route = useRoute();
   const navigation = useNavigation();
+  const { setLoading } = useLoader();
   const { id } = route.params;
 
   const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchEvent = async () => {
       try {
+        setLoading(true);
         const res = await fetch(`${API_URL}/${id}`);
         if (!res.ok) throw new Error("Ne postoji event");
         const data = await res.json();
@@ -65,12 +68,6 @@ export default function EventDetailsScreen() {
     return str.length > 5 ? str.slice(0, 5) : str;
   }
 
-  if (loading)
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#564DFE" />
-      </View>
-    );
   if (!event)
     return (
       <View style={styles.center}>
@@ -81,68 +78,67 @@ export default function EventDetailsScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
       {/* MAPA */}
-          <View style={styles.mapBox}>
-      <TouchableOpacity
-        activeOpacity={0.96}
-        onPress={openInMaps}
-        style={styles.mapTouchable}
-      >
-        <MapView
-          style={styles.map}
-          provider={PROVIDER_DEFAULT}
-          initialRegion={{
-            latitude: event.latitude,
-            longitude: event.longitude,
-            latitudeDelta: 0.01,
-            longitudeDelta: 0.01,
-          }}
-          scrollEnabled={false}
-          zoomEnabled={false}
-          pitchEnabled={false}
-          rotateEnabled={false}
-          pointerEvents="none"
+      <View style={styles.mapBox}>
+        <TouchableOpacity
+          activeOpacity={0.96}
+          onPress={openInMaps}
+          style={styles.mapTouchable}
         >
-          <UrlTile
-            urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maximumZ={19}
-            flipY={false}
-          />
-          <Marker
-            coordinate={{
+          <MapView
+            style={styles.map}
+            provider={PROVIDER_DEFAULT}
+            initialRegion={{
               latitude: event.latitude,
               longitude: event.longitude,
+              latitudeDelta: 0.01,
+              longitudeDelta: 0.01,
             }}
-            title={event.name}
-            description={event.location}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            pitchEnabled={false}
+            rotateEnabled={false}
+            pointerEvents="none"
           >
-            <Text style={{ fontSize: 36, bottom: 10 }}>📍</Text>
-          </Marker>
-        </MapView>
-        <View style={styles.mapOverlayText}>
-          <Feather name="map-pin" size={20} color="#fff" />
-          <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>
-            Open in Maps
-          </Text>
-        </View>
-      </TouchableOpacity>
-      
-      {/* Ovo dodaj za back dugme */}
-      <View style={styles.headerOverlay}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+            <UrlTile
+              urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maximumZ={19}
+              flipY={false}
+            />
+            <Marker
+              coordinate={{
+                latitude: event.latitude,
+                longitude: event.longitude,
+              }}
+              title={event.name}
+              description={event.location}
+            >
+              <Text style={{ fontSize: 36, bottom: 10 }}>📍</Text>
+            </Marker>
+          </MapView>
+          <View style={styles.mapOverlayText}>
+            <Feather name="map-pin" size={20} color="#fff" />
+            <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>
+              Open in Maps
+            </Text>
+          </View>
         </TouchableOpacity>
-        <Text style={styles.overlayTitle}>Event Details</Text>
+
+        {/* Ovo dodaj za back dugme */}
+        <View style={styles.headerOverlay}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.overlayTitle}>Event Details</Text>
+        </View>
       </View>
-    </View>
 
       <View style={{ paddingHorizontal: 24, paddingTop: 18 }}>
         <Text style={styles.bigTitle}>
           {event.name}{" "}
-          {event.startDate ? `${formatDate(event.startDate)} ` : ""}
-          .{"\n"}
+          {event.startDate ? `${formatDate(event.startDate)} ` : ""}.{"\n"}
           {event.location || "City"}
         </Text>
       </View>
@@ -219,7 +215,12 @@ function InfoCard({ icon, label, subtitle }) {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fff" },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#fff",
+  },
   mapBox: {
     width: "100%",
     alignItems: "center",
@@ -331,5 +332,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  attendTxt: { color: "#fff", fontWeight: "bold", fontSize: 16, letterSpacing: 1.2 },
+  attendTxt: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
+    letterSpacing: 1.2,
+  },
 });

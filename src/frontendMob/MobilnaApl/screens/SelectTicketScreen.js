@@ -12,6 +12,7 @@ import {
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
+import { useLoader } from "../contexts/LoaderContext";
 
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
@@ -19,6 +20,7 @@ const MAP_WIDTH = Dimensions.get("window").width;
 export default function BuyTicketScreen() {
   const navigation = useNavigation();
   const route = useRoute();
+  const { setLoading } = useLoader();
 
   // Ovde vadimo ceo event objekat!
   const { event, selectedCard, selectedResources = [] } = route.params;
@@ -59,7 +61,7 @@ export default function BuyTicketScreen() {
           onPress={openInMaps}
           activeOpacity={0.88}
         >
-          {(event.latitude && event.longitude) ? (
+          {event.latitude && event.longitude ? (
             <MapView
               style={styles.map}
               provider={PROVIDER_DEFAULT}
@@ -81,7 +83,10 @@ export default function BuyTicketScreen() {
                 flipY={false}
               />
               <Marker
-                coordinate={{ latitude: event.latitude, longitude: event.longitude }}
+                coordinate={{
+                  latitude: event.latitude,
+                  longitude: event.longitude,
+                }}
                 title={event.name}
                 description={event.location}
               >
@@ -126,9 +131,7 @@ export default function BuyTicketScreen() {
 
       {/* NASLOV */}
       <Text style={styles.title}>
-        {event.name}
-        
-         / {event.location}
+        {event.name}/ {event.location}
       </Text>
 
       {/* CARD TYPE */}
