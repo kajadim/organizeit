@@ -5,54 +5,37 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Image,
   TouchableOpacity,
-  Dimensions,
   Linking,
   Platform,
+  Dimensions,
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
+import { useLoader } from "../contexts/LoaderContext";
 
-const API_URL = "http://192.168.1.24:7155/api/Events";
-const MAP_HEIGHT = 250; 
-
-async function getLatLng(location) {
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(location)}`
-    );
-    const data = await res.json();
-    if (data && data.length > 0) {
-      return {
-        latitude: parseFloat(data[0].lat),
-        longitude: parseFloat(data[0].lon),
-      };
-    }
-  } catch (e) {}
-  // fallback na Beograd
-  return { latitude: 44.7866, longitude: 20.4489 };
-}
+const API_URL = "http://91.187.152.31:7155/api/Events";
+const MAP_HEIGHT = 256;
+const MAP_WIDTH = Dimensions.get("window").width;
 
 export default function EventDetailsScreen() {
   const route = useRoute();
   const navigation = useNavigation();
+  const { setLoading } = useLoader();
   const { id } = route.params;
 
   const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [coords, setCoords] = useState(null);
+  // const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchEvent = async () => {
       try {
+        setLoading(true);
         const res = await fetch(`${API_URL}/${id}`);
         if (!res.ok) throw new Error("Ne postoji event");
         const data = await res.json();
         setEvent(data);
-        // geocoding
-        const coord = await getLatLng(data.location);
-        setCoords(coord);
       } catch (e) {
         setEvent(null);
       } finally {
@@ -62,29 +45,29 @@ export default function EventDetailsScreen() {
     if (id) fetchEvent();
   }, [id]);
 
-  // FUNKCIJA ZA OTVARANJE GOOGLE MAPS/A
   const openInMaps = () => {
-    if (!coords) return;
-    const { latitude, longitude } = coords;
-    const label = encodeURIComponent(event?.location || "Event Location");
+    if (!event?.latitude || !event?.longitude) return;
+    const { latitude, longitude, location } = event;
+    const label = encodeURIComponent(location || "Event Location");
     let url = "";
-
     if (Platform.OS === "ios") {
-      // Apple Maps sa markerom i labelom
       url = `http://maps.apple.com/?ll=${latitude},${longitude}&q=${label}`;
     } else {
-      // Google Maps za Android i fallback za sve ostalo
       url = `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}(${label})`;
     }
     Linking.openURL(url);
   };
 
-  if (loading)
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#564DFE" />
-      </View>
-    );
+  function formatDate(str) {
+    if (!str) return "";
+    const [y, m, d] = str.split("-");
+    return `${d}.${m}.${y}`;
+  }
+  function formatTime(str) {
+    if (!str) return "";
+    return str.length > 5 ? str.slice(0, 5) : str;
+  }
+
   if (!event)
     return (
       <View style={styles.center}>
@@ -94,52 +77,90 @@ export default function EventDetailsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
-      {/* HEADER overlay na mapi */}
-      <View style={{ position: "relative" }}>
+      {/* MAPA */}
+      <View style={styles.mapBox}>
         <TouchableOpacity
-          style={styles.mapContainer}
-          activeOpacity={0.88}
+          activeOpacity={0.96}
           onPress={openInMaps}
+          style={styles.mapTouchable}
         >
-          {coords ? (
-            <Image
-              source={{
-                uri: `https://static-maps.yandex.ru/1.x/?lang=en-US&ll=${coords.longitude},${coords.latitude}&z=14&l=map&size=500,320&pt=${coords.longitude},${coords.latitude},pm2rdm`
-              }}
-              style={styles.map}
-              resizeMode="cover"
+          <MapView
+            style={styles.map}
+            provider={PROVIDER_DEFAULT}
+            initialRegion={{
+              latitude: event.latitude,
+              longitude: event.longitude,
+              latitudeDelta: 0.01,
+              longitudeDelta: 0.01,
+            }}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            pitchEnabled={false}
+            rotateEnabled={false}
+            pointerEvents="none"
+          >
+            <UrlTile
+              urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maximumZ={19}
+              flipY={false}
             />
-          ) : (
-            <ActivityIndicator color="#564DFE" style={{ marginTop: MAP_HEIGHT / 2 - 10 }} />
-          )}
-          {/* Dugme na mapi */}
+            <Marker
+              coordinate={{
+                latitude: event.latitude,
+                longitude: event.longitude,
+              }}
+              title={event.name}
+              description={event.location}
+            >
+              <Text style={{ fontSize: 36, bottom: 10 }}>📍</Text>
+            </Marker>
+          </MapView>
           <View style={styles.mapOverlayText}>
             <Feather name="map-pin" size={20} color="#fff" />
-            <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>Open in Maps</Text>
+            <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>
+              Open in Maps
+            </Text>
           </View>
         </TouchableOpacity>
+
+        {/* Ovo dodaj za back dugme */}
         <View style={styles.headerOverlay}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+          >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <Text style={styles.overlayTitle}>Event Details</Text>
         </View>
       </View>
 
-      {/* Naslov */}
       <View style={{ paddingHorizontal: 24, paddingTop: 18 }}>
         <Text style={styles.bigTitle}>
-          Event {event.startDate && formatDate(event.startDate)}.{"\n"}
+          {event.name}{" "}
+          {event.startDate ? `${formatDate(event.startDate)} ` : ""}.{"\n"}
           {event.location || "City"}
         </Text>
       </View>
-
-      {/* Info kartice */}
       <View style={styles.cardWrap}>
         <InfoCard
           icon={<Feather name="calendar" size={28} color="#564DFE" />}
-          label={event.startDate ? formatDate(event.startDate) : "Date"}
-          subtitle="All day"
+          label={
+            event.startDate && event.endDate
+              ? `${formatDate(event.startDate)} - ${formatDate(event.endDate)}`
+              : event.startDate
+              ? formatDate(event.startDate)
+              : ""
+          }
+          subtitle={
+            event.startTime && event.endTime
+              ? `${formatTime(event.startTime)} - ${formatTime(event.endTime)}h`
+              : event.startTime
+              ? `from ${formatTime(event.startTime)}h`
+              : event.endTime
+              ? `until ${formatTime(event.endTime)}h`
+              : ""
+          }
         />
         <InfoCard
           icon={<Feather name="map-pin" size={28} color="#564DFE" />}
@@ -157,8 +178,6 @@ export default function EventDetailsScreen() {
           subtitle="Click to see details"
         />
       </View>
-
-      {/* About Event */}
       <View style={{ paddingHorizontal: 24 }}>
         <Text style={styles.sectionTitle}>About Event</Text>
         <Text style={styles.descText}>
@@ -166,53 +185,62 @@ export default function EventDetailsScreen() {
             "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."}
         </Text>
       </View>
-
-      {/* Attend Dugme */}
       <TouchableOpacity
         style={styles.attendBtn}
         onPress={() => navigation.navigate("SelectTicket", { event })}
         activeOpacity={0.88}
       >
         <Text style={styles.attendTxt}>ATTEND</Text>
-        <Ionicons name="arrow-forward" size={22} color="#fff" style={{ marginLeft: 10 }} />
+        <Ionicons
+          name="arrow-forward"
+          size={22}
+          color="#fff"
+          style={{ marginLeft: 10 }}
+        />
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
-/* Info kartica */
 function InfoCard({ icon, label, subtitle }) {
   return (
     <View style={styles.infoCard}>
       <View style={styles.infoIcon}>{icon}</View>
       <View>
         <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={styles.infoSubtitle}>{subtitle}</Text>
+        {subtitle ? <Text style={styles.infoSubtitle}>{subtitle}</Text> : null}
       </View>
     </View>
   );
 }
 
-/* Pomoćna za formatiranje datuma YYYY-MM-DD -> DD.MM.YYYY */
-function formatDate(str) {
-  if (!str) return "";
-  const [y, m, d] = str.split("-");
-  return `${d}.${m}.${y}`;
-}
-
-/* ----------- STILOVI ----------- */
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fff" },
-  mapContainer: {
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#fff",
+  },
+  mapBox: {
+    width: "100%",
+    alignItems: "center",
+    backgroundColor: "#f9f9f9",
+    marginBottom: 12,
+  },
+  mapTouchable: {
     width: "100%",
     height: MAP_HEIGHT,
-    overflow: "hidden",
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
+    overflow: "hidden",
     backgroundColor: "#e7e8ec",
-    justifyContent: "flex-end"
   },
-  map: { width: "100%", height: MAP_HEIGHT },
+  map: {
+    width: "100%",
+    height: MAP_HEIGHT,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
   mapOverlayText: {
     position: "absolute",
     bottom: 12,
@@ -224,7 +252,6 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 17,
   },
-  //  OVERLAY NA MAPI
   headerOverlay: {
     position: "absolute",
     top: 0,
@@ -232,7 +259,7 @@ const styles = StyleSheet.create({
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 50, // zbog status bara na fonu
+    paddingTop: 50,
     paddingHorizontal: 16,
     zIndex: 100,
   },
@@ -305,5 +332,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  attendTxt: { color: "#fff", fontWeight: "bold", fontSize: 16, letterSpacing: 1.2 },
+  attendTxt: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
+    letterSpacing: 1.2,
+  },
 });

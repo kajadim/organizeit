@@ -9,6 +9,7 @@ import {
   Switch,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
+import { useLoader } from "../contexts/LoaderContext";
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
@@ -16,6 +17,7 @@ export default function LoginScreen({ navigation }) {
   const [remember, setRemember] = useState(false);
   const [message, setMessage] = useState("");
   const [msgColor, setMsgColor] = useState("#34c759");
+  const { setLoading } = useLoader();
 
   const handleLogin = async () => {
     setMessage(""); // očisti staru poruku
@@ -26,7 +28,8 @@ export default function LoginScreen({ navigation }) {
     }
 
     try {
-      const response = await fetch("http://192.168.1.24:7155/api/Auth/login", {
+      setLoading(true);
+      const response = await fetch("http://91.187.152.31:7155/api/Auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -38,7 +41,7 @@ export default function LoginScreen({ navigation }) {
       });
 
       if (response.ok) {
-        setMessage("Uspešno ste se prijavili!");
+        setMessage("Registration successful!");
         setMsgColor("#34c759");
         setTimeout(() => {
           setMessage("");
@@ -49,12 +52,14 @@ export default function LoginScreen({ navigation }) {
         }, 1100); // Sačekaj malo da korisnik vidi poruku
       } else {
         const text = await response.text();
-        setMessage(text || "Pogrešan email ili lozinka.");
+        setMessage(text || "Incorrect email or password.");
         setMsgColor("#ff3333");
       }
     } catch (error) {
-      setMessage("Greška pri povezivanju sa serverom.");
+      setMessage("Server connection error.");
       setMsgColor("#ff3333");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -72,7 +77,7 @@ export default function LoginScreen({ navigation }) {
           placeholder="example@mail.com"
           keyboardType="email-address"
           value={email}
-          onChangeText={text => {
+          onChangeText={(text) => {
             setEmail(text);
             setMessage(""); // očisti poruku na promenu
           }}
@@ -89,7 +94,7 @@ export default function LoginScreen({ navigation }) {
           placeholder="Your password"
           secureTextEntry
           value={pwd}
-          onChangeText={text => {
+          onChangeText={(text) => {
             setPwd(text);
             setMessage(""); // očisti poruku na promenu
           }}
@@ -117,7 +122,14 @@ export default function LoginScreen({ navigation }) {
 
       {/* Poruka za korisnika */}
       {message !== "" && (
-        <Text style={{ color: msgColor, fontWeight: "600", marginTop: 14, fontSize: 15 }}>
+        <Text
+          style={{
+            color: msgColor,
+            fontWeight: "600",
+            marginTop: 14,
+            fontSize: 15,
+          }}
+        >
           {message}
         </Text>
       )}
