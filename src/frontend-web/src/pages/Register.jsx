@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Register.css';
 import api from '../api'; 
+import Loader from './Loader.jsx'
 
 export default function Register() {
 
   const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -63,6 +66,8 @@ export default function Register() {
       return;
     }
 
+    setLoading(true);
+
     try {
       const payload = {
         name: form.name,
@@ -87,6 +92,10 @@ export default function Register() {
     catch (err) {
       setApiError(err.response?.data || "Registration error");
     }
+    finally
+    {
+      setLoading(false);
+    }
   };
 
   const roles = [
@@ -106,99 +115,105 @@ export default function Register() {
         <h2>Register</h2>
         <p className="subtitle">Create an account to start organizing events</p>
 
-        <form onSubmit={handleSubmit} noValidate>
+        {loading ? (
+          <Loader text="Registering..." />
+        ) : (
 
-          <div className="input-row">
+          <form onSubmit={handleSubmit} noValidate>
+
+            <div className="input-row">
+              <div className="input-group">
+                <label>Name</label>
+                <input
+                  name="name"
+                  placeholder="Input name"
+                  value={form.name}
+                  onChange={handleChange}
+                  className={errors.name ? 'error' : ''}
+                  required
+                />
+                {errors.name && <span className="error-message">{errors.name}</span>}
+              </div>
+              <div className="input-group">
+                <label>Surname</label>
+                <input
+                  name="surname"
+                  placeholder="Input surname"
+                  value={form.surname}
+                  onChange={handleChange}
+                  className={errors.surname ? 'error' : ''}
+                  required
+                />
+                {errors.surname && <span className="error-message">{errors.surname}</span>}
+              </div>
+            </div>
+
             <div className="input-group">
-              <label>Name</label>
+              <label>E-mail</label>
               <input
-                name="name"
-                placeholder="Input name"
-                value={form.name}
+                type="email"
+                name="email"
+                placeholder="example@email.com"
+                value={form.email}
                 onChange={handleChange}
-                className={errors.name ? 'error' : ''}
+                className={errors.email ? 'error' : ''}
                 required
               />
-              {errors.name && <span className="error-message">{errors.name}</span>}
+              {errors.email && <span className="error-message">{errors.email}</span>}
             </div>
+
             <div className="input-group">
-              <label>Surname</label>
+              <label>Password</label>
               <input
-                name="surname"
-                placeholder="Input surname"
-                value={form.surname}
+                type="password"
+                name="password"
+                placeholder="Input password"
+                value={form.password}
                 onChange={handleChange}
-                className={errors.surname ? 'error' : ''}
+                className={errors.password ? 'error' : ''}
                 required
+                autoComplete="new-password"
               />
-              {errors.surname && <span className="error-message">{errors.surname}</span>}
+              {errors.password && <span className="error-message">{errors.password}</span>}
             </div>
-          </div>
 
-          <div className="input-group">
-            <label>E-mail</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="example@email.com"
-              value={form.email}
-              onChange={handleChange}
-              className={errors.email ? 'error' : ''}
-              required
-            />
-            {errors.email && <span className="error-message">{errors.email}</span>}
-          </div>
-
-          <div className="input-group">
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="Input password"
-              value={form.password}
-              onChange={handleChange}
-              className={errors.password ? 'error' : ''}
-              required
-              autoComplete="new-password"
-            />
-            {errors.password && <span className="error-message">{errors.password}</span>}
-          </div>
-
-          <div className="input-group">
-            <label>Confirm password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm password"
-              value={form.confirmPassword}
-              onChange={handleChange}
-              className={errors.confirmPassword ? 'error' : ''}
-              required
-              autoComplete="new-password"
-            />
-            {errors.confirmPassword && <span className="error-message">{errors.confirmPassword}</span>}
-          </div>
-
-          <div className="input-group">
-            <label>Role</label>
-            <div className="role-radio-group">
-              {roles.map(r => (
-                <label key={r.value} className={form.role === r.value ? 'selected' : ''}>
-                  <input
-                    type="radio"
-                    name="role"
-                    value={r.value}
-                    checked={form.role === r.value}
-                    onChange={handleChange}
-                  />
-                  {r.label}
-                </label>
-              ))}
+            <div className="input-group">
+              <label>Confirm password</label>
+              <input
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirm password"
+                value={form.confirmPassword}
+                onChange={handleChange}
+                className={errors.confirmPassword ? 'error' : ''}
+                required
+                autoComplete="new-password"
+              />
+              {errors.confirmPassword && <span className="error-message">{errors.confirmPassword}</span>}
             </div>
-          </div>
 
-          <button type="submit" className="register-button">Register</button>
-        </form>
+            <div className="input-group">
+              <label>Role</label>
+              <div className="role-radio-group">
+                {roles.map(r => (
+                  <label key={r.value} className={form.role === r.value ? 'selected' : ''}>
+                    <input
+                      type="radio"
+                      name="role"
+                      value={r.value}
+                      checked={form.role === r.value}
+                      onChange={handleChange}
+                    />
+                    {r.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <button type="submit" className="register-button">Register</button>
+          </form>
+
+        )}
 
         {apiError && <div className="api-error">{apiError}</div>}
         {successMsg && <div className="success-msg">{successMsg}</div>}

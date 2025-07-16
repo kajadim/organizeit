@@ -88,6 +88,7 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
     if (!description) return setError("Select description.");
     if (!supplierId) return setError("Select supplier.");
     if (!amount || isNaN(amount) || Number(amount) < 1 || Number(amount) > maxAmount) return setError("Enter valid amount.");
+    if (Number(amount) > maxAmount) return setError(`Amount cannot exceed ${maxAmount}.`); 
     if (!dateFrom || !dateTo) return setError("Select date interval.");
     if (dateFrom > dateTo) return setError("Start date cannot be after end date.");
     if (dateFrom < dateMin || dateTo > dateMax) return setError(`Date range must be within ${formatDate(dateMin)} - ${formatDate(dateMax)}.`);
@@ -132,7 +133,7 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
 
         <h3>Add new resource</h3>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
 
           <label>Resource type</label>
           <select
@@ -202,8 +203,6 @@ export default function AddResourceModal({ open, onClose, onAdd, resourceTypes, 
           <input
             type="number"
             min="1"
-            max={maxAmount}
-            value={amount}
             disabled={!description}
             onChange={e => setAmount(e.target.value)}
             placeholder={`Amount (max ${maxAmount})`}

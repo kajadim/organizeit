@@ -216,9 +216,10 @@ textarea {
 .row-inline {
   display: flex;
   gap: 24px;
-  align-items: flex-end;
+  align-items: center;
   margin-bottom: 16px;
 }
+
 .row-inline .input-group {
   flex: 1 1 0px;
   min-width: 180px;
