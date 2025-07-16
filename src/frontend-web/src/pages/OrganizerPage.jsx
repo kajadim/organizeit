@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import "./OrganizerPage.css";
 import logo from "../photos/logo.png"
+import Loader from "./Loader";
 
 export default function OrganizerPage() {
 
@@ -22,6 +23,8 @@ export default function OrganizerPage() {
   const [dateTo, setDateTo] = useState("");
 
   const [sortOrder, setSortOrder] = useState("");
+
+  const [loading, setLoading] = useState(false);
 
   const [ticketMap, setTicketMap] = useState({});
 
@@ -45,11 +48,15 @@ export default function OrganizerPage() {
 
   useEffect(() => {
     async function fetchOrganizer() {
+      setLoading(true);
       try {
         const res = await api.get(`/organizers/${id}`);
         setOrganizer(res.data);
       } catch (err) {
         setOrganizer({ name: "Unknown" });
+      }
+      finally {
+        setLoading(false);
       }
     }
     fetchOrganizer();
@@ -57,11 +64,15 @@ export default function OrganizerPage() {
 
   useEffect(() => {
     async function fetchEvents() {
+      setLoading(true);
       try {
         const res = await api.get(`/events/organizer/${id}`);
         setEvents(res.data);
       } catch (err) {
         alert("Failed to load events.");
+      }
+      finally {
+        setLoading(false);
       }
     }
     fetchEvents();
@@ -147,6 +158,8 @@ export default function OrganizerPage() {
     localStorage.removeItem('userId');
     window.location.href = '/login';
   };
+
+  if (loading) return <Loader />;
 
   return (
     <div>

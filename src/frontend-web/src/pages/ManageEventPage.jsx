@@ -6,6 +6,7 @@ import AddResourceModal from "./AddResourceModal";
 import "./ManageEventPage.css";
 import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import EditReservationModal from "./EditReservationModal";
+import Loader from "./Loader";
 
 export default function ManageEventPage() {
   
@@ -22,6 +23,7 @@ export default function ManageEventPage() {
   const [tab, setTab] = useState("resources");
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   function formatDate(dateStr) {
     if (!dateStr) return "-";
@@ -44,6 +46,7 @@ export default function ManageEventPage() {
 
   useEffect(() => {
     async function fetchAll() {
+      setLoading(true);
       try {
         const [eventRes, reservationsRes, supplierRes, ticketRes] = await Promise.all([
           api.get(`/events/${eventId}`),
@@ -61,6 +64,10 @@ export default function ManageEventPage() {
       } catch (err) {
         console.error("API ERROR: ", err?.response?.config?.url, err?.response?.status, err?.response?.data);
         setApiError("Failed to load data.");
+      }
+      finally 
+      {
+        setLoading(false);
       }
     }
     fetchAll();
@@ -146,21 +153,21 @@ export default function ManageEventPage() {
   setSubevents(res.data || []);
 };
 
-const handleAddSubevent = async (subeventData) => {
-  try {
-    await api.post("/subevent", subeventData);
-    await fetchSubevents();
-    setShowAddSubeventModal(false);
-  } catch {
-    alert("Failed to add subevent");
-  }
-};
+  const handleAddSubevent = async (subeventData) => {
+    try {
+      await api.post("/subevent", subeventData);
+      await fetchSubevents();
+      setShowAddSubeventModal(false);
+    } catch {
+      alert("Failed to add subevent");
+    }
+  };
 
   const handleConfirm = () => {
     navigate(`/organizer/${orgId}`);
   };
 
-  if (!event) return <div>Loading...</div>;
+  if (loading) return <Loader />;
 
   return (
     <>
@@ -193,7 +200,7 @@ const handleAddSubevent = async (subeventData) => {
             </div>
 
             <div className="event-meta-row">
-              <span className="icon blue">📅</span> <span>{event?.startDate}</span>
+              <span className="icon blue">📅</span> <span>{event?.startDate === event?.endDate ? formatDate(event?.startDate) : `${formatDate(event?.startDate)} - ${formatDate(event?.endDate)}`}</span>
               <span className="icon blue">🏙️</span> <span>{event?.location}</span>
               <span className="icon blue">👤</span> <span>sold tickets/{ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
               <span className="icon blue">🅣</span> <span>{event?.type}</span>
@@ -260,9 +267,11 @@ const handleAddSubevent = async (subeventData) => {
                         }
                       </span>
                       <span>
-                        Date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.dateTo ? formatDate(r.dateTo) : "-"}
+                        Start: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.timeFrom ? (r.timeFrom) + "h" : "-"}
                       </span>
-                      <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>
+                      <span>
+                        End: {r.dateTo ? formatDate(r.dateTo) : "-"} - {r.timeTo ? (r.timeTo) + "h" : "-"}
+                      </span>
                     </div>
 
                     <div className="resource-actions">

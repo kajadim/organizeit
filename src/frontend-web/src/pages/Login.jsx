@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Register.css'; // koristimo isti CSS kao za register
 import api from '../api'; 
+import Loader from './Loader';
 
 export default function Login() {
 
   const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -48,31 +51,37 @@ export default function Login() {
       return;
     }
 
+    setLoading(true);
+
     try {
-      const payload = {
-        Email: form.email,
-        Password: form.password,
-      };
+        const payload = {
+          Email: form.email,
+          Password: form.password,
+        };
 
-    const response = await api.post('/auth/login', payload);
+      const response = await api.post('/auth/login', payload);
 
-    const role = response.data.role;
-    const userId = response.data.userId;
+      const role = response.data.role;
+      const userId = response.data.userId;
 
-    localStorage.setItem('token', response.data.token);
-    localStorage.setItem('role', response.data.role);
-    localStorage.setItem('userId', response.data.userId);
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('role', response.data.role);
+      localStorage.setItem('userId', response.data.userId);
 
-    setSuccessMsg("Logged in successfully! Redirecting...");
-    setTimeout(() => {
-      if (response.data.role === 'organizer') navigate(`/organizer/${response.data.userId}`);
-      else if (response.data.role === 'supplier') navigate(`/supplier/${response.data.userId}`);
-    }, 1000);
+      setSuccessMsg("Logged in successfully! Redirecting...");
+      setTimeout(() => {
+        if (response.data.role === 'organizer') navigate(`/organizer/${response.data.userId}`);
+        else if (response.data.role === 'supplier') navigate(`/supplier/${response.data.userId}`);
+      }, 1000);
 
     }
     catch (err) {
-    console.error("Registration error details:", err);
-    setApiError(err.response?.data || "Login error");
+      console.error("Registration error details:", err);
+      setApiError(err.response?.data || "Login error");
+    }
+    finally
+    {
+      setLoading(false);
     }
   };
 
@@ -95,40 +104,46 @@ export default function Login() {
 
         <p className="subtitle">Sign in to your account</p>
 
-        <form onSubmit={handleSubmit} noValidate>
+        {loading ? (
+          <Loader text="Logging in..." />
+        ) : (
 
-          <div className="input-group">
-            <label>E-mail</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="example@email.com"
-              value={form.email}
-              onChange={handleChange}
-              className={errors.email ? 'error' : ''}
-              required
-            />
-            {errors.email && <span className="error-message">{errors.email}</span>}
-          </div>
+          <form onSubmit={handleSubmit} noValidate>
 
-          <div className="input-group">
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="Input password"
-              value={form.password}
-              onChange={handleChange}
-              className={errors.password ? 'error' : ''}
-              required
-              autoComplete="current-password"
-            />
-            {errors.password && <span className="error-message">{errors.password}</span>}
-          </div>
+            <div className="input-group">
+              <label>E-mail</label>
+              <input
+                type="email"
+                name="email"
+                placeholder="example@email.com"
+                value={form.email}
+                onChange={handleChange}
+                className={errors.email ? 'error' : ''}
+                required
+              />
+              {errors.email && <span className="error-message">{errors.email}</span>}
+            </div>
 
-          <button type="submit" className="register-button">Login</button>
+            <div className="input-group">
+              <label>Password</label>
+              <input
+                type="password"
+                name="password"
+                placeholder="Input password"
+                value={form.password}
+                onChange={handleChange}
+                className={errors.password ? 'error' : ''}
+                required
+                autoComplete="current-password"
+              />
+              {errors.password && <span className="error-message">{errors.password}</span>}
+            </div>
 
-        </form>
+            <button type="submit" className="register-button">Login</button>
+
+          </form>
+
+        )}
 
         {apiError && <div className="api-error">{apiError}</div>}
         {successMsg && <div className="success-msg">{successMsg}</div>}

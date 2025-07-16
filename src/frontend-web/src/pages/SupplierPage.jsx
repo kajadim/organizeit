@@ -3,6 +3,7 @@ import "./SupplierPage.css"
 import api from "../api";
 import logo from "../photos/logo.png";
 import { Info } from "lucide-react";
+import Loader from "./Loader";
 import SupplierAddResourceModal from "./SupplierAddResourceModal";
 
 export default function SupplierPage() {
@@ -36,15 +37,20 @@ export default function SupplierPage() {
   }, [supplierId]);
 
   const fetchResources = async () => {
-  setLoading(true);
-  try {
-    const url = `/resourcereservation/${tab}/${supplierId}`;
-    const res = await api.get(url);
-    setResources(res.data);
-  } catch (err) {
-    console.error("Failed to fetch resources", err);
-  }
-  setLoading(false);
+
+    setLoading(true);
+    try {
+      const url = `/resourcereservation/${tab}/${supplierId}`;
+      const res = await api.get(url);
+      setResources(res.data);
+    } catch (err) {
+      console.error("Failed to fetch resources", err);
+    }
+    finally
+    {
+      setLoading(false);
+    }
+    
   };
 
   useEffect(() => { fetchResources(); }, [tab, modalOpen]);
@@ -97,6 +103,8 @@ export default function SupplierPage() {
     localStorage.clear();
     window.location.href = "/login";
   }
+
+  if (loading) return <Loader />;
 
   return (
     <div>
