@@ -18,8 +18,8 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
-
-const API_URL = "http://91.187.152.31:7155/api/Events";
+import { useNotification } from "../contexts/NotificationContext";
+const API_URL = "http://192.168.1.133:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {
@@ -27,7 +27,7 @@ const HomeScreen = () => {
   const { setLoading } = useLoader();
   const [events, setEvents] = useState([]);
   //const [loading, setLoading] = useState(true);
-
+  const { unreadCount } = useNotification();
   // FILTER STATE
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedCity, setSelectedCity] = useState("All");
@@ -517,50 +517,59 @@ const HomeScreen = () => {
           </View>
 
           {/* Bell */}
-          <TouchableOpacity style={styles.bellWrap}>
-            <Feather name="bell" size={24} color="#fff" />
+          <TouchableOpacity
+            style={styles.bellWrap}
+            onPress={() => navigation.navigate("Notification")}
+          >
+            <Feather name="bell" size={24} color={unreadCount > 0 ? "#F44E4E" : "#fff"} style={unreadCount > 0 && { fontWeight: "bold" }} />
+            {unreadCount > 0 && (
+              <View style={styles.bellDot} />
+            )}
           </TouchableOpacity>
         </View>
 
         {/* Dynamic Tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabs}
-        >
-          {types.map((type, idx) => (
-            <TouchableOpacity
-              key={type}
-              style={[
-                styles.tab,
-                selectedTypes.includes(type) && {
-                  borderWidth: 2,
-                  borderColor: "#fff",
-                  opacity: 1,
-                },
-                idx === 0
-                  ? { backgroundColor: "#F44E4E" }
-                  : idx === 1
-                  ? { backgroundColor: "#F79034" }
-                  : idx === 2
-                  ? { backgroundColor: "#3DD598" }
-                  : { backgroundColor: "#45AAF2" },
-              ]}
-              onPress={() => {
-                if (type === "All") setSelectedTypes([]);
-                else {
-                  setSelectedTypes((selectedTypes) =>
-                    selectedTypes.includes(type)
-                      ? selectedTypes.filter((t) => t !== type)
-                      : [...selectedTypes, type]
-                  );
-                }
-              }}
-            >
-              <Text style={styles.tabText}>{type}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+                <View style={{ width: "100%", alignItems: "center", marginTop: 8, marginBottom: 0 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabs}
+          >
+            {types.map((type, idx) => (
+              <TouchableOpacity
+                key={type}
+                style={[
+                  styles.tab,
+                  selectedTypes.includes(type) && {
+                    borderWidth: 2,
+                    borderColor: "#fff",
+                    opacity: 1,
+                  },
+                  idx === 0
+                    ? { backgroundColor: "#F44E4E" }
+                    : idx === 1
+                    ? { backgroundColor: "#F79034" }
+                    : idx === 2
+                    ? { backgroundColor: "#3DD598" }
+                    : { backgroundColor: "#45AAF2" },
+                ]}
+                onPress={() => {
+                  if (type === "All") setSelectedTypes([]);
+                  else {
+                    setSelectedTypes((selectedTypes) =>
+                      selectedTypes.includes(type)
+                        ? selectedTypes.filter((t) => t !== type)
+                        : [...selectedTypes, type]
+                    );
+                  }
+                }}
+              >
+                <Text style={styles.tabText}>{type}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
       </View>
 
       {/* Lista događaja */}
@@ -670,6 +679,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     shadowRadius: 10,
   },
+  bellDot: {
+  position: "absolute",
+  right: 5,
+  top: 5,
+  width: 11,
+  height: 11,
+  borderRadius: 6,
+  backgroundColor: "#F44E4E",
+  borderWidth: 1.5,
+  borderColor: "#fff",
+  zIndex: 10,
+},
   filterLabel: {
     color: "#1d1e20",
     fontSize: 16,
@@ -770,19 +791,16 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
+    marginTop: 5,
     marginBottom: 6,
     gap: 12,
     marginHorizontal: 8,
   },
   tab: {
     paddingVertical: 7,
-    paddingHorizontal: 22,
     borderRadius: 20,
     minWidth: 80,
     alignItems: "center",
-    justifyContent: "center",
     opacity: 0.7,
     marginRight: 8,
   },

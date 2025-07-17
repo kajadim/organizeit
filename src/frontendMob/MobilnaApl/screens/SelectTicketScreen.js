@@ -13,7 +13,7 @@ import { Ionicons, Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
-
+import { useNotification } from "../contexts/NotificationContext";
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
 
@@ -21,8 +21,7 @@ export default function BuyTicketScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const { setLoading } = useLoader();
-
-  // Ovde vadimo ceo event objekat!
+  const { addNotification } = useNotification();
   const { event, selectedCard, selectedResources = [] } = route.params;
 
   const [card, setCard] = useState(selectedCard || null);
@@ -46,8 +45,10 @@ export default function BuyTicketScreen() {
   };
 
   const handleBuy = () => {
+    addNotification(`You have registered for the event ${event.name}`); 
     navigation.navigate("TicketSuccess", {
       eventName: event.name,
+      eventDate: event.startDate,
       totalPrice,
     });
   };

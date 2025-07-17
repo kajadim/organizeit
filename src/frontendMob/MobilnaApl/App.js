@@ -8,13 +8,17 @@ import HomeScreen from "./screens/HomeScreen";
 import EventDetailsScreen from "./screens/EventDetailsScreen";
 import SelectTicketScreen from "./screens/SelectTicketScreen";
 import ProfileScreen from "./screens/ProfileScreen";
+import TicketSuccess from "./screens/TicketSuccess";
+import Notification from "./screens/NotificationScreen";
 import { LoaderProvider } from "./contexts/LoaderContext";
+import { NotificationProvider } from "./contexts/NotificationContext";
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
     <LoaderProvider>
+      <NotificationProvider>
       <NavigationContainer>
         <Stack.Navigator
           initialRouteName="Login"
@@ -26,8 +30,11 @@ export default function App() {
           <Stack.Screen name="EventDetails" component={EventDetailsScreen} />
           <Stack.Screen name="SelectTicket" component={SelectTicketScreen} />
           <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
+          <Stack.Screen name="TicketSuccess" component={TicketSuccess} /> 
+          <Stack.Screen name="Notification" component={Notification} />
         </Stack.Navigator>
       </NavigationContainer>
+      </NotificationProvider>
     </LoaderProvider>
   );
 }
