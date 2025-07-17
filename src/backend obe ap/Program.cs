@@ -77,6 +77,7 @@ builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<ResourceService>();
 builder.Services.AddScoped<TicketTypeService>();
 builder.Services.AddScoped<ResourceReservationService>();
+builder.Services.AddScoped<UserService>();
 
 var app = builder.Build();
 
