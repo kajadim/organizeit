@@ -33,6 +33,7 @@ export default function BuyTicketScreen() {
     0
   );
   const totalPrice = cardPrice + resourcesTotal;
+  const newBalance = 14235 - totalPrice; // staticno, dok se ne izmeni
 
   const openInMaps = () => {
     if (!event?.latitude || !event?.longitude) return;
@@ -187,7 +188,25 @@ export default function BuyTicketScreen() {
       </TouchableOpacity>
 
       {/* TOTAL PRICE */}
-      <Text style={styles.priceText}>Total price: ${totalPrice}</Text>
+      <View style={styles.summaryBox}>
+        <Text style={styles.summaryLabel}>Summary</Text>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>Total balance:</Text>
+          <Text style={styles.summaryText}>14,235$</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>Resources price:</Text>
+          <Text style={styles.summaryText}>{resourcesTotal}$</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>Ticket price:</Text>
+          <Text style={styles.summaryText}>{cardPrice}$</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>New balance:</Text>
+          <Text style={styles.summaryText}>{newBalance}$</Text>
+        </View>
+      </View>
 
       {/* BUY BUTTON */}
       <TouchableOpacity style={styles.buyButton} onPress={handleBuy}>
@@ -286,12 +305,30 @@ const styles = StyleSheet.create({
   },
   icon: { marginRight: 12 },
   optionText: { flex: 1, fontSize: 15, color: "#333" },
-  priceText: {
-    textAlign: "center",
-    fontSize: 18,
+  summaryBox: {
+    borderTopWidth: 1,
+    borderTopColor: "#ddd",
+    paddingTop: 16,
+    marginTop: 20,
+    paddingLeft: 20,
+    paddingRight: 20,
+  },
+  summaryLabel: {
+    fontSize: 16,
     fontWeight: "bold",
-    marginVertical: 30,
-    color: "#000",
+    marginBottom: 12,
+    color: "#333",
+  },
+  summaryText: {
+    fontWeight: "bold",
+    fontSize: 14,
+    marginBottom: 4,
+    color: "#333",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 4,
   },
   buyButton: {
     flexDirection: "row",
