@@ -52,7 +52,7 @@ const RegisterScreen = ({ navigation }) => {
     try {
       setLoading(true);
       const response = await fetch(
-        "http://91.187.152.31:7155/api/Auth/register",
+        "http://192.168.1.133:7155/api/Auth/register",
         {
           method: "POST",
           headers: {
