@@ -45,7 +45,7 @@ export default function BuyTicketScreen() {
   };
 
   const handleBuy = () => {
-    addNotification(`You have registered for the event ${event.name}`); 
+    addNotification(`You have registered for the event ${event.name}`);
     navigation.navigate("TicketSuccess", {
       eventName: event.name,
       eventDate: event.startDate,
@@ -137,7 +137,18 @@ export default function BuyTicketScreen() {
 
       {/* CARD TYPE */}
       <Text style={styles.sectionLabel}>Type</Text>
-      <TouchableOpacity style={styles.optionCard}>
+      <TouchableOpacity
+        style={styles.optionCard}
+        onPress={() =>
+          navigation.navigate("ChooseCardType", {
+            eventId: event.id,
+            selectedCard: card,
+            onSelect: (selected) => {
+              setCard(selected);
+            },
+          })
+        }
+      >
         <Ionicons
           name="card-outline"
           size={24}
