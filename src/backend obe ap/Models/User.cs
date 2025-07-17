@@ -34,7 +34,7 @@ namespace backend_obe_ap.Models
         public string UserId { get; set; }
         [BsonElement("EventId")]
         public string EventId { get; set; }
-        [BsonElement("TicketTypeId")]
+        [BsonElement("TicketTypeId")] // make it a list
         public string TicketTypeId { get; set; }
         public List<UserTicketResource>? ReservedItem { get; set; } = new();
     }
@@ -48,5 +48,6 @@ namespace backend_obe_ap.Models
 
         [BsonElement("AmountReserved")]
         public int AmountReserved { get; set; }
+        
     }
 }
