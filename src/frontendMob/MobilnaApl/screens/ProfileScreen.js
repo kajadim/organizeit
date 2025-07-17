@@ -13,7 +13,6 @@ export default function ProfileScreen() {
     balance: 14235.34
   };
 
-  // Dummy tickets (prazno)
   const tickets = []; //
 
   return (
