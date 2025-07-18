@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   summaryBox: {
     borderTopWidth: 1,
     borderTopColor: "#ddd",
-    paddingTop: 16,
+    paddingTop: 20,
     marginTop: 20,
     paddingLeft: 20,
     paddingRight: 20,
@@ -338,7 +338,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginHorizontal: 20,
-    marginBottom: 40,
+    marginBottom: 10,
+    marginTop: 20,
   },
   buyText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
 });
