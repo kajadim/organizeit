@@ -33,6 +33,7 @@ export default function BuyTicketScreen() {
     0
   );
   const totalPrice = cardPrice + resourcesTotal;
+  const newBalance = 14235 - totalPrice; // staticno, dok se ne izmeni
 
   const openInMaps = () => {
     if (!event?.latitude || !event?.longitude) return;
@@ -45,7 +46,7 @@ export default function BuyTicketScreen() {
   };
 
   const handleBuy = () => {
-    addNotification(`You have registered for the event ${event.name}`); 
+    addNotification(`You have registered for the event ${event.name}`);
     navigation.navigate("TicketSuccess", {
       eventName: event.name,
       eventDate: event.startDate,
@@ -137,7 +138,18 @@ export default function BuyTicketScreen() {
 
       {/* CARD TYPE */}
       <Text style={styles.sectionLabel}>Type</Text>
-      <TouchableOpacity style={styles.optionCard}>
+      <TouchableOpacity
+        style={styles.optionCard}
+        onPress={() =>
+          navigation.navigate("ChooseCardType", {
+            eventId: event.id,
+            selectedCard: card,
+            onSelect: (selected) => {
+              setCard(selected);
+            },
+          })
+        }
+      >
         <Ionicons
           name="card-outline"
           size={24}
@@ -176,7 +188,25 @@ export default function BuyTicketScreen() {
       </TouchableOpacity>
 
       {/* TOTAL PRICE */}
-      <Text style={styles.priceText}>Total price: ${totalPrice}</Text>
+      <View style={styles.summaryBox}>
+        <Text style={styles.summaryLabel}>Summary</Text>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>Total balance:</Text>
+          <Text style={styles.summaryText}>14,235$</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>Resources price:</Text>
+          <Text style={styles.summaryText}>{resourcesTotal}$</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>Ticket price:</Text>
+          <Text style={styles.summaryText}>{cardPrice}$</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>New balance:</Text>
+          <Text style={styles.summaryText}>{newBalance}$</Text>
+        </View>
+      </View>
 
       {/* BUY BUTTON */}
       <TouchableOpacity style={styles.buyButton} onPress={handleBuy}>
@@ -275,12 +305,30 @@ const styles = StyleSheet.create({
   },
   icon: { marginRight: 12 },
   optionText: { flex: 1, fontSize: 15, color: "#333" },
-  priceText: {
-    textAlign: "center",
-    fontSize: 18,
+  summaryBox: {
+    borderTopWidth: 1,
+    borderTopColor: "#ddd",
+    paddingTop: 20,
+    marginTop: 20,
+    paddingLeft: 20,
+    paddingRight: 20,
+  },
+  summaryLabel: {
+    fontSize: 16,
     fontWeight: "bold",
-    marginVertical: 30,
-    color: "#000",
+    marginBottom: 12,
+    color: "#333",
+  },
+  summaryText: {
+    fontWeight: "bold",
+    fontSize: 14,
+    marginBottom: 4,
+    color: "#333",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 4,
   },
   buyButton: {
     flexDirection: "row",
@@ -290,7 +338,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginHorizontal: 20,
-    marginBottom: 40,
+    marginBottom: 10,
+    marginTop: 20,
   },
   buyText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
 });
