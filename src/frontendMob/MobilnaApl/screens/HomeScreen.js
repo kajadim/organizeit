@@ -20,7 +20,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import { RefreshControl } from "react-native";
 const API_URL = "http://192.168.1.133:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
@@ -35,7 +35,7 @@ const HomeScreen = () => {
   const [selectedCity, setSelectedCity] = useState("All");
   const [dateFrom, setDateFrom] = useState(null);
   const [dateTo, setDateTo] = useState(null);
-
+  const [refreshing, setRefreshing] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [datePickerType, setDatePickerType] = useState("from"); // ili "to"
   const [search, setSearch] = useState("");
@@ -89,6 +89,26 @@ const HomeScreen = () => {
     const citySet = new Set(events.map((e) => e.location));
     return ["All", ...Array.from(citySet)];
   }, [events]);
+  const onRefresh = async () => {
+  setRefreshing(true);
+  const start = Date.now();
+
+  try {
+    const res = await axios.get(API_URL);
+
+    //refresh traje
+    const elapsed = Date.now() - start;
+    const delay = Math.max(500 - elapsed, 0);
+
+    setTimeout(() => {
+      setEvents(res.data);      // ažurira evente TEK POSLE pola sekunde!
+      setRefreshing(false);
+    }, delay);
+  } catch (err) {
+    setRefreshing(false);
+    // opcionalno: pokaži grešku
+  }
+};
 
   // FILTER LOGIKA
   const filteredEvents = useMemo(() => {
@@ -569,7 +589,17 @@ const HomeScreen = () => {
       </View>
 
       {/* Lista događaja */}
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={["#564DFE"]}
+              tintColor="#564DFE"
+            />
+          }
+        >
         {filteredEvents.length === 0 ? (
           <Text style={{ textAlign: "center", marginTop: 30, color: "#888" }}>
             Nema događaja za izabrani tip.
