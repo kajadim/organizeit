@@ -43,6 +43,7 @@ namespace backend_obe_ap.Services
                 Location = dto.Location,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
+                ZoneRadius = dto.ZoneRadius,
                 StartDate = dto.StartDate,
                 StartTime = dto.StartTime,
                 EndDate = dto.EndDate,

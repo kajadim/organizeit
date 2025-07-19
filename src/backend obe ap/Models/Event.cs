@@ -31,6 +31,9 @@ namespace backend_obe_ap.Models
         [BsonElement("Longitude")]
         public double? Longitude { get; set; }
 
+        [BsonElement("ZoneRadius")]
+        public int? ZoneRadius { get; set; }
+
         [BsonElement("MaxPeople")]
         public int MaxPeople { get; set; }
 
