@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const PASSWORD_REGEX =
   /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+=\[\]{};':"\\|,.<>/?]).{8,}$/;
@@ -59,25 +60,31 @@ const RegisterScreen = ({ navigation }) => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            name: ime,
-            surname: prezime,
-            email: email,
-            password: password,
-            role: "user",
-          }),
+          name: ime,
+          surname: prezime,
+          email: email,
+          password: password,
+          role: "user",
+          balance: 0,
+          userTicket: []    
+      }),
         }
       );
 
-      if (response.ok) {
+     if (response.ok) {
         setMsgType("success");
         setMessage("Registration successful!");
+        const user = await response.json();
+        await AsyncStorage.setItem("user", JSON.stringify(user));
+
         setTimeout(() => {
           navigation.reset({
             index: 0,
             routes: [{ name: "Home" }],
           });
         }, 1200);
-      } else {
+      }
+ else {
         const text = await response.text();
         setMsgType("error");
         setMessage(text || "Registration failed.");

@@ -19,6 +19,8 @@ import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 const API_URL = "http://192.168.1.133:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
@@ -143,20 +145,14 @@ const HomeScreen = () => {
   // --- DRAWER LOGIKA ---
   const [pendingLogout, setPendingLogout] = useState(false);
 
-  const handleSignOut = () => {
-    setMenuVisible(false); // zatvori meni
-    setPendingLogout(true); // spremi logout
-  };
-
-  useEffect(() => {
-    if (pendingLogout && !menuVisible) {
-      setPendingLogout(false);
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Login" }],
-      });
-    }
-  }, [pendingLogout, menuVisible]);
+  const handleSignOut = async () => {
+  setMenuVisible(false); // Zatvori meni
+  await AsyncStorage.removeItem('user'); // Obriši user podatke iz AsyncStorage
+  navigation.reset({
+    index: 0,
+    routes: [{ name: "Login" }],
+  });
+};
 
   const handleMyProfile = () => {
     navigation.navigate("ProfileScreen");

@@ -1,19 +1,54 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from "axios";
+
+const API_BASE = "http://192.168.1.133:7155/api/User";
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
 
-  // Dummy podaci
-  const user = {
-    name: "Name Surname",
-    email: "abc@gmail.com",
-    balance: 14235.34
-  };
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const tickets = []; //
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        // 1. Učitaj user podatke iz AsyncStorage
+        const userJson = await AsyncStorage.getItem('user');
+        if (!userJson) return setLoading(false); // nije prijavljen
+
+        const userObj = JSON.parse(userJson);
+        // 2. Povuci detalje iz backenda
+        const res = await axios.get(`${API_BASE}/${userObj.userId}`);
+        setUser(res.data);
+      } catch (err) {
+        console.log("Greška pri učitavanju korisnika:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUser();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color="#564DFE" />
+      </View>
+    );
+  }
+
+  // User fallback
+  if (!user) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <Text style={{ fontSize: 20, color: "#999" }}>Nema korisničkih podataka.</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -31,7 +66,7 @@ export default function ProfileScreen() {
         <View style={{ marginLeft: 12 }}>
           <Text style={styles.infoRow}>
             <Text style={styles.infoLabel}>Full name: </Text>
-            <Text style={styles.infoText}>{user.name}</Text>
+            <Text style={styles.infoText}>{user.name} {user.surname}</Text>
           </Text>
           <Text style={styles.infoRow}>
             <Text style={styles.infoLabel}>E-mail: </Text>
@@ -43,16 +78,18 @@ export default function ProfileScreen() {
       <Text style={styles.sectionTitle}>My balance</Text>
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>Main balance</Text>
-        <Text style={styles.balanceValue}>${user.balance.toLocaleString()}<Text style={styles.balanceCents}>.34</Text></Text>
+        <Text style={styles.balanceValue}>
+          ${Number(user.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </Text>
       </View>
 
       {/* ------- My Tickets ------- */}
       <Text style={styles.sectionTitle}>My tickets</Text>
       <View style={{ marginBottom: 10 }}>
-        {tickets.length === 0 ? (
+        {(!user.userTicket || user.userTicket.length === 0) ? (
           <Text style={styles.noTicketsText}>Nema trenutnih karata.</Text>
         ) : (
-          tickets.map(ticket => (
+          user.userTicket.map(ticket => (
             <View style={styles.ticketCard} key={ticket.id}>
               <Ionicons name="ticket-outline" size={40} color="#3742fa" style={styles.ticketIcon} />
               <View style={{ marginLeft: 12 }}>
@@ -66,7 +103,6 @@ export default function ProfileScreen() {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
