@@ -40,18 +40,43 @@ namespace backend_obe_ap.Services
             return await _ticketTypes.Find(t => t.Id == ticketTypeId).FirstOrDefaultAsync();
         }
 
-        public async Task<bool> TryIncrementSoldAsync(string ticketTypeId)
+        public async Task<bool> TryIncrementSold(IClientSessionHandle session, string id, int amount)
         {
+            var tt = await _ticketTypes.Find(session, x => x.Id == id).FirstOrDefaultAsync();
+            if (tt == null || tt.Sold + amount > tt.Quantity)
+                return false;   // nema dovoljno karata
+
+            var oldSold = tt.Sold;
+
+            //
             var filter = Builders<TicketType>.Filter.And(
-                Builders<TicketType>.Filter.Eq(t => t.Id, ticketTypeId),
-                Builders<TicketType>.Filter.Where(t => t.Sold < t.Quantity)
+                Builders<TicketType>.Filter.Eq(x => x.Id, id),
+                Builders<TicketType>.Filter.Eq(x => x.Sold, oldSold)
             );
+            var update = Builders<TicketType>.Update.Inc(x => x.Sold, amount);
 
-            var update = Builders<TicketType>.Update.Inc(t => t.Sold, 1);
-
-            var result = await _ticketTypes.FindOneAndUpdateAsync(filter, update);
-
-            return result != null; // null -> nije uspeo
+            var res = await _ticketTypes.UpdateOneAsync(session, filter, update);
+            return res.ModifiedCount > 0;
         }
+
+
+        public async Task<TicketType> GetByIdTrans(IClientSessionHandle session, string id)
+        {
+            return await _ticketTypes.Find(session, tt => tt.Id == id).FirstOrDefaultAsync();
+        }
+
+        //public async Task<bool> TryIncrementSoldAsync(string ticketTypeId)
+        //{
+        //    var filter = Builders<TicketType>.Filter.And(
+        //        Builders<TicketType>.Filter.Eq(t => t.Id, ticketTypeId),
+        //        Builders<TicketType>.Filter.Where(t => t.Sold < t.Quantity)
+        //    );
+
+        //    var update = Builders<TicketType>.Update.Inc(t => t.Sold, 1);
+
+        //    var result = await _ticketTypes.FindOneAndUpdateAsync(filter, update);
+
+        //    return result != null; // null -> nije uspeo
+        //}
     }
 }

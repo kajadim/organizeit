@@ -23,5 +23,26 @@ namespace backend_obe_ap.Controllers
 
             return Ok(user);
         }
+        [HttpGet]
+        public async Task<ActionResult<List<UserDto>>> GetAll()
+        {
+            var users = await _userService.GetAll();
+            if (users == null || users.Count == 0)
+                return NotFound("No users found.");
+            return Ok(users);
+        }
+
+        [HttpPost("buy")]
+        public async Task<IActionResult> Buy([FromBody] TicketPurchaseDto dto)
+        {
+            if (dto == null || string.IsNullOrEmpty(dto.UserId) || string.IsNullOrEmpty(dto.EventId))
+                return BadRequest("Invalid request data.");
+
+            var success = await _userService.BuyTicket(dto);
+            if (!success)
+                return BadRequest("Kupovina nije uspela. Proverite stanje karata, resursa ili balansa.");
+
+            return Ok(new { message = "Kupovina uspela." });
+        }
     }
 }

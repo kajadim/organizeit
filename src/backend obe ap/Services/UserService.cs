@@ -8,14 +8,18 @@ namespace backend_obe_ap.Services
 {
     public class UserService
     {
+        private readonly MongoClient _client;
+        private readonly IMongoDatabase _db;
         private readonly IMongoCollection<User> _users;
         private readonly TicketTypeService _ticketTypeService;
-        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService)
+        private readonly ResourceReservationService _resourceReservationService;
+        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService,ResourceReservationService resourceReservationService )
         {
-            var client = new MongoClient(settings.Value.ConnectionString);
-            var db = client.GetDatabase(settings.Value.DatabaseName);
-            _users = db.GetCollection<User>(settings.Value.UsersCollectionName);
+            _client = new MongoClient(settings.Value.ConnectionString);
+            _db = _client.GetDatabase(settings.Value.DatabaseName);
+            _users = _db.GetCollection<User>(settings.Value.UsersCollectionName);
             _ticketTypeService = ticketTypeService;
+            _resourceReservationService = resourceReservationService;
         }
 
         public async Task<UserDto> GetById(string id)
@@ -33,51 +37,184 @@ namespace backend_obe_ap.Services
             };
         }
 
-        public async Task<bool> BuyTicket(TicketPurchaseDto dto)
+        public async Task<List<UserDto>> GetAll()
         {
-            var user = await _users.Find(u => u.Id == dto.UserId).FirstOrDefaultAsync();
-            if (user == null) return false;
-
-            UserTicket newTicket = new UserTicket
-            {
-                Id = ObjectId.GenerateNewId().ToString(),
-                EventId = dto.EventId,
-                ReservedItem = dto.ReservedItem ?? new List<UserTicketResource>(),
-                TicketTypeId = null // default
-            };
-
-            // Ako je odabrao kartu
-            if (!string.IsNullOrEmpty(dto.TicketTypeId))
-            {
-                var ticketType = await _ticketTypeService.GetById(dto.TicketTypeId);
-                if (ticketType == null) return false;
-
-                if (user.Balance < ticketType.Price) return false;
-
-                bool success = await _ticketTypeService.TryIncrementSoldAsync(dto.TicketTypeId);
-                if (!success) return false;
-
-                user.Balance -= ticketType.Price;
-
-                newTicket.TicketTypeId = ticketType.Id;
-            }
-
-            newTicket.UserId = user.Id;
-
-          
-            user.UserTicket.Add(newTicket);
+            var allUsers = await _users.Find(_ => true).ToListAsync();
 
             
-            var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
-            var update = Builders<User>.Update
-                .Set(u => u.Balance, user.Balance)
-                .Set(u => u.UserTicket, user.UserTicket);
+            var dtos = allUsers
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    Surname = u.Surname,
+                    Email = u.Email,
+                    Balance = u.Balance,
+                    UserTicket = u.UserTicket
+                })
+                .ToList();
 
-            var result = await _users.UpdateOneAsync(filter, update);
-            return result.ModifiedCount > 0;
-
+            return dtos;
         }
-    }
 
-    
+        public async Task<bool> BuyTicket(TicketPurchaseDto dto)
+        {
+            using var session = await _client.StartSessionAsync();
+            session.StartTransaction();
+
+            try
+            {
+                // učitaj korisnika
+                var user = await _users.Find(session, u => u.Id == dto.UserId).FirstOrDefaultAsync();
+                if (user == null)
+                {
+                    await session.AbortTransactionAsync();
+                    return false;
+                }
+
+                // vidi postoji li već tiket za taj event
+                var tickets = user.UserTicket ?? new List<UserTicket>();
+                var existing = tickets.FirstOrDefault(t => t.EventId == dto.EventId);
+
+                bool ok;
+                if (existing == null)
+                {
+                    ok = await CreateTicketInternal(session, user, dto);
+                }
+                else
+                {
+                    ok = await TopUpTicketInternal(session, user, existing, dto);
+                }
+
+                if (!ok)
+                {
+                    await session.AbortTransactionAsync();
+                    return false;
+                }
+
+                await session.CommitTransactionAsync();
+                return true;
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine($"[BuyTicket] ERROR: {ex.GetType().Name}: {ex.Message}");
+                await session.AbortTransactionAsync();
+                return false;
+            }
+        }
+
+        // Prvi put: uvek kreira novi UserTicket, čak i ako su liste prazne
+        private async Task<bool> CreateTicketInternal(IClientSessionHandle session,User user,TicketPurchaseDto dto)
+        {
+            // priprema novog tiketa
+            var newTicket = new UserTicket
+            {
+                Id = ObjectId.GenerateNewId().ToString(),
+                UserId = user.Id,
+                EventId = dto.EventId,
+                UserTicketSelection = new List<UserTicketType>(),
+                UserResourceSelection = new List<UserResource>()
+            };
+
+            // validacija + rezervacije (karte i resursi) i obračun cene
+            var totalCost = await ValidateAndReserveAsync(session, dto, newTicket);
+
+            // oduzima balans
+            user.Balance -= totalCost;
+
+            // push novog tiketa i update balansa
+            var update = Builders<User>.Update.Set(u => u.Balance, user.Balance).Push(u => u.UserTicket, newTicket);
+
+            var res = await _users.UpdateOneAsync(session, u => u.Id == user.Id, update);
+
+            return res.ModifiedCount > 0;
+        }
+
+        // Sledeći put: merge-uje iz DTO u postojeći tiket
+        private async Task<bool> TopUpTicketInternal( IClientSessionHandle session,User user, UserTicket existing, TicketPurchaseDto dto)
+        {
+            // validacija + rezervacije (karte i resursi) i obračun cene
+            var totalCost = await ValidateAndReserveAsync(session, dto, existing);
+
+            // oduzima balans
+            user.Balance -= totalCost;
+
+            // zamenjujem celu listu UserTicket, gde je `existing` već izmenjen
+            var tickets = user.UserTicket;
+            var idx = tickets.FindIndex(t => t.EventId == dto.EventId);
+            tickets[idx] = existing;
+
+            var update = Builders<User>.Update.Set(u => u.Balance, user.Balance).Set(u => u.UserTicket, tickets);
+
+            var res = await _users.UpdateOneAsync(session,u => u.Id == user.Id,update);
+
+            return res.ModifiedCount > 0;
+        }
+
+        // Zajednička logika: validacija, increment karata i resursa, merge u tiket, vraća totalCost
+        private async Task<decimal> ValidateAndReserveAsync(IClientSessionHandle session,TicketPurchaseDto dto,UserTicket ticket)
+        {
+            decimal totalCost = 0m;
+
+            // karte
+            if (dto.UserTicketSelection != null)
+            {
+                foreach (var sel in dto.UserTicketSelection)
+                {
+                    var tt = await _ticketTypeService.GetByIdTrans(session, sel.TicketTypeId);
+                    if (tt == null || tt.Sold + sel.AmountReserved > tt.Quantity)
+                        throw new Exception("Sold out tickets.");
+
+                    // rezervisanje u bazi
+                    var ok = await _ticketTypeService.TryIncrementSold(session, sel.TicketTypeId, sel.AmountReserved);
+                    if (!ok) throw new Exception("Error increment Ticket Types.");
+
+                    totalCost += tt.Price * sel.AmountReserved;
+
+                    // merge u tiket
+                    var existType = ticket.UserTicketSelection.FirstOrDefault(x => x.TicketTypeId == sel.TicketTypeId);
+                    if (existType != null)
+                        existType.AmountReserved += sel.AmountReserved;
+                    else
+                        ticket.UserTicketSelection.Add(new UserTicketType
+                        {
+                            TicketTypeId = sel.TicketTypeId,
+                            AmountReserved = sel.AmountReserved
+                        });
+                }
+            }
+
+            // resursi
+            if (dto.UserResourceSelection != null)
+            {
+                foreach (var sel in dto.UserResourceSelection)
+                {
+                    var rr = await _resourceReservationService.GetByIdTrans(session, sel.ResourceReservationId);
+                    if (rr == null || rr.Amount < sel.AmountReserved)
+                        throw new Exception("Sold out resurs.");
+
+                    // rezervisanje u bazi
+                    var ok = await _resourceReservationService.TryIncrementReserved(session, sel.ResourceReservationId, sel.AmountReserved);
+                    if (!ok) throw new Exception("Error increment Resource");
+
+                    totalCost += rr.Price * sel.AmountReserved;
+
+                    // merge u tiket
+                    var existRes = ticket.UserResourceSelection
+                        .FirstOrDefault(x => x.ResourceReservationId == sel.ResourceReservationId);
+                    if (existRes != null)
+                        existRes.AmountReserved += sel.AmountReserved;
+                    else
+                        ticket.UserResourceSelection.Add(new UserResource
+                        {
+                            ResourceReservationId = sel.ResourceReservationId,
+                            AmountReserved = sel.AmountReserved
+                        });
+                }
+            }
+
+            return totalCost;
+        }
+
+    }
 }

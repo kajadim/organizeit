@@ -34,20 +34,30 @@ namespace backend_obe_ap.Models
         public string UserId { get; set; }
         [BsonElement("EventId")]
         public string EventId { get; set; }
-        [BsonElement("TicketTypeId")] // make it a list
-        public string TicketTypeId { get; set; }
-        public List<UserTicketResource>? ReservedItem { get; set; } = new();
+
+        [BsonElement("UserTicketSelection")]
+        public List<UserTicketType>? UserTicketSelection { get; set; } = new();
+
+        [BsonElement("UserResourceSelection")]
+        public List<UserResource>? UserResourceSelection { get; set; } = new();
     }
 
-    public class UserTicketResource
+    public class UserResource
     {
-        [BsonElement("UserTicketId")]
-        public string UserTicketId { get; set; }
         [BsonElement("ResourceReservationId")]
         public string ResourceReservationId { get; set; }
 
         [BsonElement("AmountReserved")]
         public int AmountReserved { get; set; }
-        
     }
+
+    public class UserTicketType
+    {
+        [BsonElement("TicketTypeId")]
+        public string TicketTypeId { get; set; }
+
+        [BsonElement("AmountReserved")]
+        public int AmountReserved { get; set; }
+    }
+
 }

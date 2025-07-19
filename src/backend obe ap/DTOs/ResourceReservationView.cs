@@ -18,5 +18,6 @@ namespace backend_obe_ap.DTOs
         public string TimeTo { get; set; }
         public int TotalAmount { get; set; }
         public int TotalReserved { get; set; }
+        public decimal Price { get; set; } = 50;
     }
 }

@@ -23,6 +23,33 @@ namespace backend_obe_ap.Services
         }
 
 
+        public async Task<ResourceReservation> GetById(string resourceReservationId)
+        {
+            return await _reservations.Find(u => u.Id == resourceReservationId).FirstOrDefaultAsync();
+        }
+
+        public async Task<ResourceReservation> GetByIdTrans(IClientSessionHandle session,string resourceReservationId)
+        {
+            return await _reservations.Find(session,u => u.Id == resourceReservationId).FirstOrDefaultAsync();
+        }
+
+        public async Task<bool> TryIncrementReserved(IClientSessionHandle session, string id, int amount)
+        {
+            var rr = await _reservations.Find(session, x => x.Id == id).FirstOrDefaultAsync();
+            if (rr == null || rr.Amount < amount)
+                return false;
+
+            var oldAmt = rr.Amount;
+            var filter = Builders<ResourceReservation>.Filter.And(
+                Builders<ResourceReservation>.Filter.Eq(x => x.Id, id),
+                Builders<ResourceReservation>.Filter.Eq(x => x.Amount, oldAmt)
+            );
+            var update = Builders<ResourceReservation>.Update.Inc(x => x.Amount, -amount);
+
+            var res = await _reservations.UpdateOneAsync(session, filter, update);
+            return res.ModifiedCount > 0;
+        }
+
         public async Task<List<ResourceReservationView>> GetReservationsByEventId(string eventId)
         {
             if (!ObjectId.TryParse(eventId, out _))
@@ -63,7 +90,8 @@ namespace backend_obe_ap.Services
                     DateTo = res.DateTo,
                     SubeventId = res.SubeventId,
                     TotalAmount = resource.TotalAmount,
-                    TotalReserved = totalReserved
+                    TotalReserved = totalReserved,
+                    Price = 40
                 });
             }
 
