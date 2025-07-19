@@ -7,6 +7,7 @@ import "./ManageEventPage.css";
 import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import EditReservationModal from "./EditReservationModal";
 import Loader from "./Loader";
+import { Calendar, MapPin } from "lucide-react";
 
 export default function ManageEventPage() {
   
@@ -20,6 +21,7 @@ export default function ManageEventPage() {
   const [showModal, setShowModal] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editReservation, setEditReservation] = useState(null);
+  const [showAddSubeventModal, setShowAddSubeventModal] = useState(false);
   const [tab, setTab] = useState("resources");
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
@@ -147,22 +149,7 @@ export default function ManageEventPage() {
       alert("Failed to update reservation");
     }
   };
-
-  const fetchSubevents = async () => {
-  const res = await api.get(`/subevent/by-event/${eventId}`);
-  setSubevents(res.data || []);
-};
-
-  const handleAddSubevent = async (subeventData) => {
-    try {
-      await api.post("/subevent", subeventData);
-      await fetchSubevents();
-      setShowAddSubeventModal(false);
-    } catch {
-      alert("Failed to add subevent");
-    }
-  };
-
+  
   const handleConfirm = () => {
     navigate(`/organizer/${orgId}`);
   };
@@ -284,7 +271,65 @@ export default function ManageEventPage() {
               </div>
             </div>
           )}
-          {tab !== "resources" && (
+          {tab === "schedule" && (
+            <div>
+
+              <div className="event-resources-title-row">
+
+                <div>
+
+                  <div className="event-resources-title">Subevents schedule</div>
+                  <div className="event-resources-sub">All subevents for this event</div>
+                
+                </div>
+
+                <button className="add-resource-btn" onClick={() => setShowAddSubeventModal(true)}>Add subevent</button>
+
+              </div>
+
+              <div>
+                {subevents.length === 0 ? (
+                  <div style={{ color: "#888" }}>No subevents for this event.</div>
+                ) : (
+                  subevents.map(s => (
+
+                    <div className="resource-card" key={s.id || s._id}>
+
+                      <div className="resource-main">
+
+                        <span className="resource-name">{s.name}</span>
+                        <span className="resource-type">
+                          <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
+                          {formatDate(s.dateFrom)} - {formatDate(s.dateTo)}
+                        </span>
+
+                      </div>
+
+                      <div className="resource-info">
+
+                        <span>
+                          <MapPin size={16} style={{ marginRight: 5, verticalAlign: "-2px" }}/>
+                          {s.location}
+                        </span>
+                        <span className="resource-type">
+                          <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
+                          {formatDate(s.dateFrom)} - {s.timeFrom}
+                        </span>
+                        <span className="resource-type">
+                          <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
+                          {formatDate(s.dateTo)} - {s.timeTo}
+                        </span>
+
+                      </div>
+                      
+                    </div>
+                  ))
+                )}
+              </div>
+              {/* pop up meni za dodavanje subeventova ce biti ovde */}
+            </div>
+          )}
+          {tab !== "resources" && tab !== "schedule" && (
             <div style={{padding: 40, textAlign: "center", color: "#6b7280"}}>Coming soon...</div>
           )}
         </div>

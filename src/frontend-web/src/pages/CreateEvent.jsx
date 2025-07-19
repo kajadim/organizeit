@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
-import "./CreateEvent.css"
-import logo from "../photos/logo.png"
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import "./CreateEvent.css";
+import logo from "../photos/logo.png";
+import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import LocationSearchBar from "./LocationSearchBar";
+import { MapAutoCenter } from "./MapAutoCenter";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -14,13 +16,32 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "/photos/marker-shadow.png",
 });
 
-function LocationSelector({ value, onChange }) {
+function getCityFromAddress(address) {
+  return (
+    address.city ||
+    address.town ||
+    address.village ||
+    address.hamlet ||
+    address.municipality ||
+    address.county ||
+    address.state ||
+    ""
+  );
+}
+
+function CircleSelector({ center, setCenter, radius, setRadius }) {
   useMapEvents({
     click(e) {
-      onChange({ lat: e.latlng.lat, lng: e.latlng.lng });
+      setCenter({ lat: e.latlng.lat, lng: e.latlng.lng });
     }
   });
-  return value ? <Marker position={[value.lat, value.lng]} /> : null;
+
+  return center ? (
+    <>
+      <Marker position={[center.lat, center.lng]} />
+      <Circle center={[center.lat, center.lng]} radius={radius} pathOptions={{ color: "#295bec" }} />
+    </>
+  ) : null;
 }
 
 export default function CreateEvent() {
@@ -43,22 +64,26 @@ export default function CreateEvent() {
     ticketTypes: [{ type: "", price: "", quantity: "" }],
   });
 
+  const [zoneCenter, setZoneCenter] = useState(null);
+  const [zoneRadius, setZoneRadius] = useState(300);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
-  const [coords, setCoords] = useState(null);  
+  const [coords, setCoords] = useState(null);
+
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value, checked } = e.target;
     setForm((prev) => {
       if (name === "freeEvent") {
         return {
           ...prev,
           freeEvent: checked,
-          maxPeople: checked ? "" : prev.maxPeople,
-          ticketTypes: checked ? [] : prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }]
+          ticketTypes: checked ? [] : prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }],
         };
       }
+      if (name === "maxPeople" && prev.freeEvent) return prev;
       return { ...prev, [name]: value };
     });
   };
@@ -70,18 +95,25 @@ export default function CreateEvent() {
     setForm({ ...form, ticketTypes: newTickets });
   };
 
+  const addTicketType = () =>
+    setForm({
+      ...form,
+      ticketTypes: [...form.ticketTypes, { type: "", price: "", quantity: "" }],
+    });
 
-  const addTicketType = () => setForm({ ...form, ticketTypes: [...form.ticketTypes, { type: "", price: "", quantity: "" }]});
-
-  const removeTicketType = index => setForm({ ...form, ticketTypes: form.ticketTypes.filter((_, i) => i !== index)});
+  const removeTicketType = (index) =>
+    setForm({
+      ...form,
+      ticketTypes: form.ticketTypes.filter((_, i) => i !== index),
+    });
 
   const validateFields = () => {
     let errors = {};
-
     if (!form.name.trim()) errors.name = "Event name is required.";
     if (!form.type.trim()) errors.type = "Event type is required.";
+    if (!form.description.trim()) errors.description = "Description is required.";
     if (!form.location.trim()) errors.location = "Location is required.";
-    if (!coords) errors.coords = "Click on the map to set the location!";
+    if (!zoneCenter) errors.zone = "You must select the event zone on the map!";
     if (!form.freeEvent && (!form.maxPeople || form.maxPeople <= 0)) errors.maxPeople = "Max people must be greater than zero.";
     if (!form.startDate) errors.startDate = "Start date is required.";
     if (!form.startTime) errors.startTime = "Start time is required.";
@@ -94,152 +126,115 @@ export default function CreateEvent() {
         if (!t.price || Number(t.price) <= 0) errors[`ticket-price-${index}`] = "Price must be > 0";
         if (!t.quantity || Number(t.quantity) <= 0) errors[`ticket-quantity-${index}`] = "Amount must be > 0";
       });
-
       const totalTickets = form.ticketTypes.reduce((sum, t) => sum + Number(t.quantity || 0), 0);
-
       if (form.maxPeople && totalTickets > Number(form.maxPeople)) {
         errors.ticketTotal = `Total number of tickets (${totalTickets}) exceeds max participants (${form.maxPeople}).`;
       }
-
     }
-
     return errors;
   };
 
-  const handleSubmit = async e => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
 
-  const errors = validateFields();
-  setFieldErrors(errors);
+    e.preventDefault();
 
-  if (Object.keys(errors).length > 0) {
-    setError("Fill all required fields correctly.");
-    return;
-  }
+    const errors = validateFields();
 
-  setError("");
+    setFieldErrors(errors);
 
-  try {
-    const eventPayload = {
-      organizerId: id,
-      name: form.name,
-      type: form.type,
-      description: form.description,
-      location: form.location,
-        latitude: coords.lat,
-        longitude: coords.lng,
-      maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
-      startDate: form.startDate,
-      startTime: form.startTime,
-      endDate: form.endDate,
-      endTime: form.endTime,
-      isFree: form.freeEvent
-    };
-
-    const eventRes = await api.post("/events", eventPayload);
-    const newEventId = eventRes.data.eventId;
-
-    if (!form.freeEvent) {
-      const ticketPayloads = form.ticketTypes.map((t) => ({
-        eventId: newEventId,
-        type: t.type,
-        price: parseFloat(t.price),
-        quantity: parseInt(t.quantity),
-        sold: 0
-      }));
-
-      await api.post("/ticket-types", ticketPayloads);
+    if (Object.keys(errors).length > 0) {
+      setError("Fill all required fields correctly.");
+      return;
     }
 
-    setSuccess("Event created!");
-    setTimeout(() => navigate(`/organizer/${id}`), 1200);
-
-  } catch (err) {
-    setError(err.response?.data?.message || "Failed to create event.");
-  }
-};
+    setError("");
+    
+    try {
+      const eventPayload = {
+        organizerId: id,
+        name: form.name,
+        type: form.type,
+        description: form.description,
+        location: form.location,
+        latitude: zoneCenter.lat,
+        longitude: zoneCenter.lng,
+        zoneRadius: zoneRadius,
+        maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
+        startDate: form.startDate,
+        startTime: form.startTime,
+        endDate: form.endDate,
+        endTime: form.endTime,
+        isFree: form.freeEvent,
+      };
+      const eventRes = await api.post("/events", eventPayload);
+      const newEventId = eventRes.data.eventId;
+      if (!form.freeEvent) {
+        const ticketPayloads = form.ticketTypes.map((t) => ({
+          eventId: newEventId,
+          type: t.type,
+          price: parseFloat(t.price),
+          quantity: parseInt(t.quantity),
+          sold: 0,
+        }));
+        await api.post("/ticket-types", ticketPayloads);
+      }
+      setSuccess("Event created!");
+      setTimeout(() => navigate(`/organizer/${id}`), 1200);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to create event.");
+    }
+  };
 
   return (
     <>
       <div className="event-header">
-
-          <button className="icon-btn" onClick={() => navigate(-1)} title="Back">
-              <svg width="32" height="25" fill="none"><path d="M22 16H10M10 16l6-6m-6 6 6 6" stroke="#262878" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </button>
-
-          <img src={logo} alt="logo" className="main-logo" />
-          <span style={{color: "#0623ed"}}>New event</span>
-      
+        <button className="icon-btn" onClick={() => navigate(-1)} title="Back">
+          <svg width="32" height="25" fill="none"><path d="M22 16H10M10 16l6-6m-6 6 6 6" stroke="#262878" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+        <img src={logo} alt="logo" className="main-logo" />
+        <span style={{ color: "#0623ed" }}>New event</span>
       </div>
 
       <div className="create-event-container">
-
         <form onSubmit={handleSubmit}>
-
           <div className="card">
-
             <div className="section-title">Basic information</div>
             <div className="section-desc">Enter basic information about the event</div>
-
             {error && <div className="error-message">{error}</div>}
             {success && <div className="success-msg">{success}</div>}
 
             <div className="basic-grid">
-
               <div className="input-group">
-
                 <label className="input-label">Event name</label>
-                <input
-                  name="name"
-                  className="input"
-                  value={form.name}
-                  onChange={handleChange}
-                  autoComplete="off"
-                  placeholder="Event name..."
-                />
+                <input name="name" className="input" value={form.name} onChange={handleChange} autoComplete="off" placeholder="Event name..." />
                 {fieldErrors.name && <div className="input-error">{fieldErrors.name}</div>}
-
               </div>
-
               <div className="input-group">
-
                 <label className="input-label">Event type</label>
-                <input
-                  name="type"
-                  className="input"
-                  value={form.type}
-                  onChange={handleChange}
-                  autoComplete="off"
-                  placeholder="Type..."
-                />
+                <input name="type" className="input" value={form.type} onChange={handleChange} autoComplete="off" placeholder="Type..." />
                 {fieldErrors.type && <div className="input-error">{fieldErrors.type}</div>}
-
               </div>
-            
             </div>
 
-            <div className="basic-grid2">
+            <div className="input-group event-desc-area" style={{ marginTop: 10 }}>
+              <label className="input-label">Event description</label>
+              <textarea name="description" className="input" value={form.description} onChange={handleChange} maxLength={250} autoComplete="off" placeholder="Write event description..." />
+              {fieldErrors.description && <div className="input-error">{fieldErrors.description}</div>}
+            </div>
 
-              <div className="desc-loc">
-
-                <div className="input-group event-desc-area" style={{ gridColumn: "auto", marginBottom: 4 }}>
-
-                  <label className="input-label">Event description</label>
-                  <textarea
-                    name="description"
-                    className="input"
-                    value={form.description}
-                    onChange={handleChange}
-                    maxLength={250}
-                    autoComplete="off"
-                    placeholder="Write event description..."
+            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 28, marginTop: 14, marginBottom: 14 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div className="input-group">
+                  <label className="input-label">Location (search or click on map)</label>
+                  <LocationSearchBar
+                    onSelect={loc => {
+                      const grad = getCityFromAddress(loc.address);
+                      setForm(f => ({ ...f, location: grad }));
+                      setZoneCenter({ lat: Number(loc.lat), lng: Number(loc.lon) });
+                    }}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
                   />
-
-                </div>
-
-                <div className="input-group" style={{ marginBottom: 0 }}>
-
-                  <label className="input-label">Location</label>
                   <input
                     name="location"
                     className="input"
@@ -247,189 +242,137 @@ export default function CreateEvent() {
                     onChange={handleChange}
                     autoComplete="off"
                     placeholder="Location..."
+                    style={{ marginTop: 7 }}
                   />
-
                   {fieldErrors.location && <div className="input-error">{fieldErrors.location}</div>}
-
                 </div>
-
+                <div className="date-row" style={{ marginTop: 10, marginBottom: 0 }}>
+                  <div className="date-time-col">
+                    <label className="input-label">Start date</label>
+                    <input name="startDate" className="date-input" type="date" value={form.startDate} onChange={handleChange} />
+                    {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
+                  </div>
+                  <div className="date-time-col">
+                    <label className="input-label">Start time</label>
+                    <input name="startTime" className="time-input" type="time" value={form.startTime} onChange={handleChange} />
+                    {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
+                  </div>
+                  <div className="date-time-col">
+                    <label className="input-label">End date</label>
+                    <input name="endDate" className="date-input" type="date" value={form.endDate} onChange={handleChange} />
+                    {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
+                  </div>
+                  <div className="date-time-col">
+                    <label className="input-label">End time</label>
+                    <input name="endTime" className="time-input" type="time" value={form.endTime} onChange={handleChange} />
+                    {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
+                  </div>
+                </div>
+                <div className="row-inline" style={{ marginTop: 0, alignItems: 'flex-start' }}>
+                  <div className="input-group no-gap" style={{ flex: 1, minWidth: 200, marginBottom: 0 }}>
+                    <label className="input-label">Maximum number of participants</label>
+                    <input
+                      name="maxPeople"
+                      className="input"
+                      type="number"
+                      min="1"
+                      value={form.maxPeople}
+                      onChange={handleChange}
+                      placeholder="Max number of people..."
+                      disabled={form.freeEvent}
+                      style={{
+                        background: form.freeEvent ? "#ececec" : undefined,
+                        color: form.freeEvent ? "#8b929d" : undefined
+                      }}
+                    />
+                    <div className="input-error-static">
+                      {fieldErrors.maxPeople && <span className="input-error">{fieldErrors.maxPeople}</span>}
+                    </div>
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0, marginLeft: 18 }}>
+                    <label className="custom-checkbox-wrapper" style={{ marginTop: 32 }}>
+                      <span className={"custom-checkbox" + (form.freeEvent ? " custom-checkbox-checked" : "")}>
+                        <input
+                          type="checkbox"
+                          name="freeEvent"
+                          checked={form.freeEvent}
+                          onChange={handleChange}
+                        />
+                        <svg viewBox="0 0 20 20">
+                          <polyline
+                            points="4 11 8 15 16 6"
+                            fill="none"
+                            stroke="white"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </span>
+                      <span className="free-event">Free event</span>
+                    </label>
+                  </div>
+                </div>
               </div>
-
-              <div className="input-group">
-
-                <label className="input-label">
-                  Select on map <span style={{ color: "#dc2b0e" }}>*</span>
+              <div style={{ minWidth: 290, minHeight: 240, background: "#fff", borderRadius: 10, boxShadow: "0 1px 5px #0001", padding: 0 }}>
+                <label className="input-label" style={{ margin: 8, display: "block" }}>
+                  Select event zone on map <span style={{ color: "#dc2b0e" }}>*</span>
                 </label>
-
                 <MapContainer
-                  center={coords ? [coords.lat, coords.lng] : [44.01, 20.91]}
-                  zoom={8}
+                  center={zoneCenter ? [zoneCenter.lat, zoneCenter.lng] : [44.01, 20.91]}
+                  zoom={13}
                   style={{
-                    height: 196,
-                    width: "100%",
-                    borderRadius: 10,
-                    border: "1.5px solid #cfd8dc"
-                  }}
+                  height: 240,
+                  width: "100%",
+                  maxWidth: 420,
+                  minWidth: 320,
+                  borderRadius: 10,
+                  border: "1.5px solid #cfd8dc",
+                  margin: "0 auto"
+                }}
                 >
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <LocationSelector value={coords} onChange={setCoords} />
+                  <CircleSelector center={zoneCenter} setCenter={setZoneCenter} radius={zoneRadius} setRadius={setZoneRadius} />
+                  <MapAutoCenter coords={zoneCenter} />
                 </MapContainer>
-
-                {coords && (
-                  <div className="selected">
-                    Selected: {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                {zoneCenter && (
+                  <div style={{ padding: "10px 0 0 12px", color: "#295bec", fontWeight: 500 }}>
+                    Center: {zoneCenter.lat.toFixed(5)}, {zoneCenter.lng.toFixed(5)} | Radius: {zoneRadius} m
                   </div>
                 )}
-
-                {fieldErrors.coords && <div className="input-error">{fieldErrors.coords}</div>}
-                
-                <div className="click">Click on the map to pin event location.</div>
-
-              </div>
-              
-            </div>
-
-            <div className="row-inline">
-              {!form.freeEvent && (
-                <div className="input-group">
-
-                  <label className="input-label">Maximum number of participants</label>
-                  <input
-                    name="maxPeople"
-                    className="input"
-                    type="number"
-                    min="1"
-                    value={form.maxPeople}
-                    onChange={handleChange}
-                    placeholder="Max number of people..."
-                  />
-                  {fieldErrors.maxPeople && <div className="input-error">{fieldErrors.maxPeople}</div>}
-
-                </div>
-              )}
-
-              <div className="input-group">
-                
-                <label className="custom-checkbox-wrapper">
-
-                  <span
-                    className={
-                      "custom-checkbox" +
-                      (form.freeEvent ? " custom-checkbox-checked" : "")
-                    }
-                  >
+                {zoneCenter && (
+                  <div style={{ padding: "6px 12px 2px 12px" }}>
                     <input
-                      type="checkbox"
-                      name="freeEvent"
-                      checked={form.freeEvent}
-                      onChange={handleChange}
+                      type="range"
+                      min={100}
+                      max={2000}
+                      step={50}
+                      value={zoneRadius}
+                      onChange={e => setZoneRadius(Number(e.target.value))}
+                      style={{ width: "100%" }}
                     />
-                    <svg viewBox="0 0 20 20">
-                      <polyline
-                        points="4 11 8 15 16 6"
-                        fill="none"
-                        stroke="white"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                  <span className="free-event">Free event</span>
-
-                </label>
-
+                  </div>
+                )}
+                {fieldErrors.zone && <div className="input-error" style={{ marginLeft: 12 }}>{fieldErrors.zone}</div>}
+                <div className="click" style={{ marginLeft: 12, marginTop: 3 }}>Click on the map to select center of event zone.</div>
               </div>
-
             </div>
-
-              <div className="date-row">
-
-                <div className="date-time-col">
-
-                  <label className="input-label">Start date</label>
-                  <input
-                    name="startDate"
-                    className="date-input"
-                    type="date"
-                    value={form.startDate}
-                    onChange={handleChange}
-                  />
-                  {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
-
-                </div>
-
-                <div className="date-time-col">
-
-                  <label className="input-label">Start time</label>
-                  <input
-                    name="startTime"
-                    className="time-input"
-                    type="time"
-                    value={form.startTime}
-                    onChange={handleChange}
-                  />
-                  {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
-
-                </div>
-
-                <div className="date-time-col">
-
-                  <label className="input-label">End date</label>
-                  <input
-                    name="endDate"
-                    className="date-input"
-                    type="date"
-                    value={form.endDate}
-                    onChange={handleChange}
-                  />
-                  {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
-
-                </div>
-
-                <div className="date-time-col">
-
-                  <label className="input-label">End time</label>
-                  <input
-                    name="endTime"
-                    className="time-input"
-                    type="time"
-                    value={form.endTime}
-                    onChange={handleChange}
-                  />
-                  {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
-
-                </div>
-
-              </div>
-
           </div>
-          
           {!form.freeEvent && (
-
             <div className="ticket-card">
-
               <div className="ticket-types-header">
-
                 <div>
-
                   <div className="section-title">Ticket types</div>
                   <div className="section-desc">Define different ticket types for your event</div>
-
                 </div>
-
                 <button type="button" className="add-type-btn" onClick={addTicketType}>+ Add type</button>
-
               </div>
-
               {fieldErrors.ticketTotal && (
                 <div className="input-error" style={{ marginTop: "12px" }}>
                   {fieldErrors.ticketTotal}
                 </div>
               )}
-
               <table className="ticket-table">
-                
                 <thead>
                   <tr>
                     <th>Ticket type</th>
@@ -438,7 +381,6 @@ export default function CreateEvent() {
                     <th></th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {form.ticketTypes.map((ticket, index) => (
                     <tr key={index}>
@@ -481,7 +423,6 @@ export default function CreateEvent() {
                           <button
                             type="button"
                             className="icon-btn red"
-                            style={{ color: "red", fontSize: "22px", fontWeight: 900 }}
                             onClick={() => removeTicketType(index)}
                             title="Remove"
                           >
@@ -492,22 +433,15 @@ export default function CreateEvent() {
                     </tr>
                   ))}
                 </tbody>
-
               </table>
-
             </div>
           )}
-
           <div className="form-actions">
-            
             <button type="button" className="cancel-btn" onClick={() => navigate(`/organizer/${id}`)}>Cancel</button>
             <button type="submit" className="create-btn">Create new event</button>
-
           </div>
-
         </form>
-
       </div>
-    </> 
+    </>
   );
 }

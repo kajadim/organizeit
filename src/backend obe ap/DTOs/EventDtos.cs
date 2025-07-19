@@ -17,6 +17,7 @@ namespace backend_obe_ap.DTOs
         public string? Location { get; set; }
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
+        public int? ZoneRadius { get; set; }
 
         [Required]
         public int MaxPeople { get; set; }
