@@ -19,6 +19,8 @@ import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { RefreshControl } from "react-native";
 const API_URL = "http://192.168.1.24:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
