@@ -19,7 +19,7 @@ import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
-const API_URL = "http://192.168.1.133:7155/api/Events";
+const API_URL = "http://192.168.1.24:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {

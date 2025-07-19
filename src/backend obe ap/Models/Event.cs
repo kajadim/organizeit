@@ -11,6 +11,7 @@ namespace backend_obe_ap.Models
         public string Id { get; set; }
 
         [BsonElement("OrganizerId")]
+        [BsonRepresentation(BsonType.ObjectId)]
         public string OrganizerId { get; set; }
 
         [BsonElement("Name")]

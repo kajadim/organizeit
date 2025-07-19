@@ -7,11 +7,8 @@ namespace backend_obe_ap.DTOs
     public class TicketPurchaseDto
     {
         public string UserId { get; set; }
-        [BsonElement("EventId")]
         public string EventId { get; set; }
-        [BsonElement("TicketTypeId")]
-        public string? TicketTypeId { get; set; }
-        [BsonElement("TicketPrice")]
-        public List<UserTicketResource>? ReservedItem { get; set; } = new();
+        public List<UserTicketType>? UserTicketSelection { get; set; }
+        public List<UserResource>? UserResourceSelection { get; set; }
     }
 }
