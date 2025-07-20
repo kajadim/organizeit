@@ -144,6 +144,7 @@ export default function BuyTicketScreen() {
           navigation.navigate("ChooseCardType", {
             eventId: event.id,
             selectedCard: card,
+            isFree: event.isFree,
             onSelect: (selected) => {
               setCard(selected);
             },
