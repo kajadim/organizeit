@@ -23,7 +23,6 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,7 +38,6 @@ export default function Login() {
     setForm({ ...form, [e.target.name]: e.target.value });
     setErrors({});
     setApiError('');
-    setSuccessMsg('');
 }
 
   const handleSubmit = async e => {
@@ -68,11 +66,9 @@ export default function Login() {
       localStorage.setItem('role', response.data.role);
       localStorage.setItem('userId', response.data.userId);
 
-      setSuccessMsg("Logged in successfully! Redirecting...");
-      setTimeout(() => {
-        if (response.data.role === 'organizer') navigate(`/organizer/${response.data.userId}`);
-        else if (response.data.role === 'supplier') navigate(`/supplier/${response.data.userId}`);
-      }, 1000);
+
+      if (response.data.role === 'organizer') navigate(`/organizer/${response.data.userId}`);
+      else if (response.data.role === 'supplier') navigate(`/supplier/${response.data.userId}`);
 
     }
     catch (err) {
@@ -146,8 +142,7 @@ export default function Login() {
         )}
 
         {apiError && <div className="api-error">{apiError}</div>}
-        {successMsg && <div className="success-msg">{successMsg}</div>}
-
+        
         <p className="login-link">
           Don't have an account?{' '}
           <span onClick={() => navigate('/register')}>Register</span>
