@@ -29,5 +29,15 @@ namespace backend_obe_ap.Controllers
             var tickets = await _ticketTypeService.GetByEventId(eventId);
             return Ok(tickets);
         }
+
+        [HttpGet("{ticketId}")]
+        public async Task<ActionResult<TicketType>> GetById(string ticketId)
+        {
+            var ticket = await _ticketTypeService.GetById(ticketId);
+            if (ticket == null)
+                return NotFound();
+
+            return ticket;  
+        }
     }
 }

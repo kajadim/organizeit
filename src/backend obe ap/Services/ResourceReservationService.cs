@@ -91,7 +91,9 @@ namespace backend_obe_ap.Services
                     SubeventId = res.SubeventId,
                     TotalAmount = resource.TotalAmount,
                     TotalReserved = totalReserved,
-                    Price = 40
+                    Price = res.Price,
+                    IsForPurchase = res.IsForPurchase,
+                    IsFree = res.IsFree
                 });
             }
 

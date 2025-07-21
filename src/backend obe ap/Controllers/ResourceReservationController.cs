@@ -19,6 +19,14 @@ namespace backend_obe_ap.Controllers
             _reservationService = reservationService;
         }
 
+        [HttpGet("{resourceResId}")]
+        public async Task<ActionResult<List<ResourceReservation>>> GetById(string resourceReservationId)
+        {
+            var reservation = await _reservationService.GetById(resourceReservationId);
+            if (reservation == null) return NotFound();
+            return Ok(reservation);
+        }
+
         [HttpGet("event/{eventId}")]
         public async Task<ActionResult<List<ResourceReservation>>> GetByEvent(string eventId)
         {

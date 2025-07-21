@@ -65,18 +65,6 @@ namespace backend_obe_ap.Services
             return await _ticketTypes.Find(session, tt => tt.Id == id).FirstOrDefaultAsync();
         }
 
-        //public async Task<bool> TryIncrementSoldAsync(string ticketTypeId)
-        //{
-        //    var filter = Builders<TicketType>.Filter.And(
-        //        Builders<TicketType>.Filter.Eq(t => t.Id, ticketTypeId),
-        //        Builders<TicketType>.Filter.Where(t => t.Sold < t.Quantity)
-        //    );
-
-        //    var update = Builders<TicketType>.Update.Inc(t => t.Sold, 1);
-
-        //    var result = await _ticketTypes.FindOneAndUpdateAsync(filter, update);
-
-        //    return result != null; // null -> nije uspeo
-        //}
+       
     }
 }

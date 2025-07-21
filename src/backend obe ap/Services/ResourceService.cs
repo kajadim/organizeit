@@ -24,6 +24,9 @@ namespace backend_obe_ap.Services
 
         public async Task<Resource> AddResource(AddResourceDto dto, string supplierId)
         {
+            if (dto.TotalAmount < 0)
+                throw new ArgumentException( "Resource amount must be non‑negative.", nameof(dto.TotalAmount));
+
             var filter = Builders<Resource>.Filter.And(
                 Builders<Resource>.Filter.Eq(x => x.SupplierId, supplierId),
                 Builders<Resource>.Filter.Eq(x => x.Type, dto.Type),
@@ -58,6 +61,12 @@ namespace backend_obe_ap.Services
             if (!ObjectId.TryParse(supplierId, out _))
                 return null;
             return await _resources.Find(r => r.SupplierId == supplierId).ToListAsync();
+        }
+
+
+        public async Task<Resource> GetById(string resourceId)
+        {
+            return await _resources.Find(u => u.Id == resourceId).FirstOrDefaultAsync();
         }
         
     }
