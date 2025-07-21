@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,8 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from "axios";
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
 
@@ -22,18 +24,26 @@ export default function BuyTicketScreen() {
   const route = useRoute();
   const { setLoading } = useLoader();
   const { addNotification } = useNotification();
-  const { event, selectedCard, selectedResources = [] } = route.params;
-
-  const [card, setCard] = useState(selectedCard || null);
+  const { event, selectedCards = [], selectedResources = [] } = route.params;
+  const [userBalance, setUserBalance] = useState(null);
+  const [cards, setCards] = useState(selectedCards || []);
   const [resources, setResources] = useState(selectedResources);
 
-  const cardPrice = card?.price || 0;
-  const resourcesTotal = resources.reduce(
-    (sum, r) => sum + r.price * r.quantity,
-    0
+  // Suma svih izabranih karata
+  const cardTotalPrice = cards.reduce(
+    (sum, c) => sum + (c.price * (c.quantity || 0)), 0
   );
-  const totalPrice = cardPrice + resourcesTotal;
-  const newBalance = 14235 - totalPrice; // staticno, dok se ne izmeni
+  // Prikaz svih izabranih (naziv x kolicina)
+  const cardsText = cards
+    .filter(c => c.quantity > 0)
+    .map(c => `${c.type} x${c.quantity}`)
+    .join(", ");
+
+  const resourcesTotal = resources.reduce(
+    (sum, r) => sum + r.price * r.quantity, 0
+  );
+  const totalPrice = cardTotalPrice + resourcesTotal;
+  const newBalance = userBalance - totalPrice;
 
   const openInMaps = () => {
     if (!event?.latitude || !event?.longitude) return;
@@ -44,15 +54,65 @@ export default function BuyTicketScreen() {
         : `https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}(${label})`;
     Linking.openURL(url);
   };
+  useEffect(() => {
+    const fetchBalance = async () => {
+      try {
+        const userData = await AsyncStorage.getItem("user");
+        if (userData) {
+          const user = JSON.parse(userData);
+          const userId = user.userId || user._id || user.id;
+          const res = await axios.get(`http://192.168.1.133:7155/api/User/${userId}`);
+          setUserBalance(res.data.balance);
+        }
+      } catch (err) {
+        setUserBalance(55); // fallback
+      }
+    };
+    fetchBalance();
+  }, []);
 
-  const handleBuy = () => {
+  const handleBuy = async () => {
+  try {
+    setLoading(true);
+
+    const userData = await AsyncStorage.getItem("user");
+    const user = JSON.parse(userData);
+    const userId = user.userId || user._id || user.id;
+
+    const userTicketSelection = cards
+      .filter(c => c.quantity > 0)
+      .map(c => ({
+        ticketTypeId: c.id,
+        amountReserved: c.quantity
+      }));
+
+    const userResourceSelection = resources
+      .filter(r => r.quantity > 0)
+      .map(r => ({
+        resourceReservationId: r.id,
+        amountReserved: r.quantity
+      }));
+
+    await axios.post('http://192.168.1.133:7155/api/User/buy', {
+      userId: userId,
+      eventId: event.id,
+      userTicketSelection,
+      userResourceSelection
+    });
+
     addNotification(`You have registered for the event ${event.name}`);
     navigation.navigate("TicketSuccess", {
       eventName: event.name,
       eventDate: event.startDate,
       totalPrice,
     });
-  };
+  } catch (err) {
+    alert('Došlo je do greške prilikom kupovine!');
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <ScrollView style={styles.container}>
@@ -136,32 +196,35 @@ export default function BuyTicketScreen() {
         {event.name}/ {event.location}
       </Text>
 
-      {/* CARD TYPE */}
-      <Text style={styles.sectionLabel}>Type</Text>
-      <TouchableOpacity
-        style={styles.optionCard}
-        onPress={() =>
-          navigation.navigate("ChooseCardType", {
-            eventId: event.id,
-            selectedCard: card,
-            isFree: event.isFree,
-            onSelect: (selected) => {
-              setCard(selected);
-            },
-          })
-        }
-      >
-        <Ionicons
-          name="card-outline"
-          size={24}
-          color="#564DFE"
-          style={styles.icon}
-        />
-        <Text style={styles.optionText}>
-          {card ? `${card.type} - $${card.price}` : "Choose card type"}
-        </Text>
-        <Ionicons name="chevron-forward" size={20} color="#564DFE" />
-      </TouchableOpacity>
+      {/* CARD TYPE - prikaz samo ako nije free */}
+      {!event.isFree && (
+        <>
+          <Text style={styles.sectionLabel}>Type</Text>
+          <TouchableOpacity
+            style={styles.optionCard}
+            onPress={() =>
+              navigation.navigate("ChooseCardType", {
+                eventId: event.id,
+                selectedCards: cards,
+                onSelect: (selected) => {
+                  setCards(selected);
+                },
+              })
+            }
+          >
+            <Ionicons
+              name="card-outline"
+              size={24}
+              color="#564DFE"
+              style={styles.icon}
+            />
+            <Text style={styles.optionText}>
+              {cardsText !== "" ? cardsText : "Choose card type"}
+            </Text>
+            <Ionicons name="chevron-forward" size={20} color="#564DFE" />
+          </TouchableOpacity>
+        </>
+      )}
 
       {/* RESOURCES */}
       <Text style={styles.sectionLabel}>Resources</Text>
@@ -193,7 +256,9 @@ export default function BuyTicketScreen() {
         <Text style={styles.summaryLabel}>Summary</Text>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryText}>Total balance:</Text>
-          <Text style={styles.summaryText}>14,235$</Text>
+          <Text style={styles.summaryText}>
+            {userBalance !== null ? userBalance.toLocaleString() + "$" : "Loading..."}
+          </Text>
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryText}>Resources price:</Text>
@@ -201,11 +266,15 @@ export default function BuyTicketScreen() {
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryText}>Ticket price:</Text>
-          <Text style={styles.summaryText}>{cardPrice}$</Text>
+          <Text style={styles.summaryText}>{cardTotalPrice}$</Text>
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryText}>New balance:</Text>
-          <Text style={styles.summaryText}>{newBalance}$</Text>
+          <Text style={styles.summaryText}>
+            {userBalance !== null
+              ? ((userBalance - totalPrice).toLocaleString() + "$")
+              : "Loading..."}
+          </Text>
         </View>
       </View>
 

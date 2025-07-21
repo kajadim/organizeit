@@ -29,6 +29,7 @@ namespace backend_obe_ap.Services
 
             return new UserDto
             {
+                Id =id,
                 Name = user.Name,
                 Surname = user.Surname,
                 Email = user.Email,

@@ -15,7 +15,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
 
-const API_URL = "http://192.168.1.24:7155/api/Events";
+const API_URL = "http://192.168.1.133:7155/api/Events";
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
 
