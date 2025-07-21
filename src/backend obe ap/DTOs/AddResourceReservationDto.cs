@@ -12,6 +12,11 @@
 
         public string? DateFrom { get; set; }
         public string? DateTo { get; set; }
+        public bool IsForPurchase { get; set; }
+
+        public bool IsFree { get; set; }
+
+        public decimal Price { get; set; }
 
     }
 }

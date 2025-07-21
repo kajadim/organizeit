@@ -20,6 +20,8 @@ namespace backend_obe_ap.Models
 
         [BsonElement("Description")]
         public string Description { get; set; }
-       
+        public int ReservedAmount { get; set; } = 0;
+        public int AvailableAmount => TotalAmount - ReservedAmount;
+
     }
 }
