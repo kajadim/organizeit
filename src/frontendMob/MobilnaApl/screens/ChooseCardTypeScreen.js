@@ -76,7 +76,7 @@ export default function ChooseCardTypeScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#222" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Ticket type</Text>
+        <Text style={styles.headerTitle}>Card type</Text>
       </View>
 
       {/* List */}
@@ -125,7 +125,7 @@ export default function ChooseCardTypeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff", padding: 16 },
+  container: { flex: 1, backgroundColor: "#fff", padding: 16, marginTop: 20 },
   headerWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -144,16 +144,67 @@ const styles = StyleSheet.create({
     color: "#444",
     marginBottom: 12,
   },
-  card: {
+  freeText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#3a3a3a",
+    textAlign: "center",
+    marginTop: 60,
+    marginBottom: 20,
+  },
+  backBtnFree: {
+    backgroundColor: "#564DFE",
+    paddingVertical: 14,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+    marginHorizontal: 40,
+  },
+  backText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+  ticketCard: {
     backgroundColor: "#E5EBFA",
-    padding: 16,
-    borderRadius: 14,
-    marginBottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    borderRadius: 20,
+    marginBottom: 14,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+
+  iconColumn: {
+    marginRight: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  icon: {
+    fontSize: 18,
+    marginVertical: 2,
+    color: "#222",
+  },
+
+  ticketInfo: {
+    flex: 1,
+  },
+
+  ticketType: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: "#000",
+  },
+
+  ticketPrice: {
+    fontSize: 14,
+    color: "#333",
+    marginTop: 4,
   },
   cardTitle: { fontSize: 15, fontWeight: "bold", color: "#222", marginTop: 4 },
   cardPrice: { fontSize: 14, color: "#444", marginTop: 4 },

@@ -121,7 +121,10 @@ namespace backend_obe_ap.Services
                 r.TimeTo == dto.TimeTo &&
                 r.DateFrom == dto.DateFrom &&
                 r.DateTo == dto.DateTo &&
-                r.Location == dto.Location
+                r.Location == dto.Location &&
+                r.IsForPurchase == dto.IsForPurchase &&
+                r.IsFree == dto.IsFree &&
+                r.Price == dto.Price
             );
 
             if (existing != null)
@@ -146,6 +149,9 @@ namespace backend_obe_ap.Services
                     DateFrom = dto.DateFrom,
                     DateTo = dto.DateTo,
                     SubeventId = dto.SubeventId,
+                    IsForPurchase = dto.IsForPurchase,
+                    IsFree = dto.IsFree,
+                    Price = dto.IsFree ? 0 : dto.Price
                 };
 
                 await _reservations.InsertOneAsync(newReservation);
@@ -162,6 +168,7 @@ namespace backend_obe_ap.Services
                 .Set(r => r.Location, dto.Location)
                 .Set(r => r.TimeFrom, dto.TimeFrom)
                 .Set(r => r.TimeTo, dto.TimeTo)
+                .Set(r => r.Amount, dto.Amount)
                 .Set(r => r.SubeventId, dto.SubeventId)
                 .Set(r => r.DateFrom, dto.DateFrom) 
                 .Set(r => r.DateTo, dto.DateTo);
