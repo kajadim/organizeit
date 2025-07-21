@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo} from "react";
 import {
   View,
   Text,
@@ -21,7 +21,7 @@ import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RefreshControl } from "react-native";
-const API_URL = "http://192.168.1.24:7155/api/Events";
+const API_URL = "http://192.168.1.133:7155/api/Events";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {
@@ -606,33 +606,42 @@ const HomeScreen = () => {
           </Text>
         ) : (
           filteredEvents.map((event) => (
-            <TouchableOpacity
-              key={event.id}
-              style={styles.eventCard}
-              onPress={() =>
-                navigation.navigate("EventDetails", { id: event.id })
-              }
-              activeOpacity={0.8}
-            >
-              <Image
-                source={require("../assets/logo.png")}
-                style={styles.eventIcon}
-                resizeMode="contain"
-              />
-              <View>
-                <Text style={styles.eventDate}>
-                  {event.startDate &&
-                    new Date(event.startDate).toLocaleDateString("sr-RS", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                    })}
-                </Text>
-                <Text style={styles.eventTitle}>{event.name}</Text>
-                <Text style={styles.eventDesc}>{event.description}</Text>
-                <Text style={styles.eventLocation}>{event.location}</Text>
-              </View>
-            </TouchableOpacity>
+         <TouchableOpacity
+            key={event.id}
+            style={styles.eventCard}
+            onPress={() =>
+              navigation.navigate("EventDetails", { id: event.id })
+            }
+            activeOpacity={0.8}
+          >
+            <Image
+              source={require("../assets/logo.png")}
+              style={styles.eventIcon}
+              resizeMode="contain"
+            />
+            
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.eventDate}>
+                {event.startDate &&
+                  new Date(event.startDate).toLocaleDateString("sr-RS", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })}
+              </Text>
+              <Text style={styles.eventTitle}>{event.name}</Text>
+              <Text
+                style={styles.eventDesc}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+              >
+                {event.description}
+              </Text>
+              <Text style={styles.eventLocation}>{event.location}</Text>
+            </View>
+          </TouchableOpacity>
+
+
           ))
         )}
       </ScrollView>
@@ -832,19 +841,34 @@ const styles = StyleSheet.create({
   },
   tabText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
   scrollContainer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },
-  eventCard: {
-    backgroundColor: "#E8F0FE",
-    borderRadius: 18,
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    elevation: 3,
-  },
+ eventCard: {
+  backgroundColor: "#E8F0FE",
+  borderRadius: 18,
+  padding: 12,
+  flexDirection: "row",
+  alignItems: "center",
+  marginBottom: 15,
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.08,
+  shadowRadius: 5,
+  elevation: 3,
+  width: "100%",
+  minWidth: 0,
+  maxWidth: "100%",
+},
+eventDesc: {
+  fontSize: 13,
+  color: "#222",
+  marginTop: 2,
+  marginBottom: 2,
+  flexShrink: 1,
+  flexWrap: "wrap",
+  overflow: "hidden",
+  width: "100%",    
+  maxWidth: "100%", 
+},
+
   eventIcon: {
     width: 50,
     height: 50,
@@ -860,6 +884,5 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   eventTitle: { fontSize: 15, fontWeight: "bold", color: "#373a42" },
-  eventDesc: { fontSize: 13, color: "#222", marginTop: 2, marginBottom: 2 },
   eventLocation: { fontSize: 12, color: "#777" },
 });

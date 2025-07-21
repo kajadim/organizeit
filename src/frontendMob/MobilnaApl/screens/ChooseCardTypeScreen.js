@@ -14,32 +14,58 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 export default function ChooseCardTypeScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { eventId, selectedCard } = route.params;
+  const { eventId, selectedCards = [], onSelect } = route.params;
 
   const [ticketTypes, setTicketTypes] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // --- map ticketTypes with selected quantities
+  const [quantities, setQuantities] = useState({});
+
+  // Kad se prvi put otvori ili kad stigne novi ticketTypes, prepiši količine iz selectedCards
   useEffect(() => {
     const fetchTicketTypes = async () => {
       try {
         const res = await axios.get(
-          `http://192.168.1.7:7155/api/ticket-types/event/${eventId}`
+          `http://192.168.1.133:7155/api/ticket-types/event/${eventId}`
         );
         setTicketTypes(res.data);
+
+        // Mapiraj postojeće količine (ako ima)
+        let q = {};
+        res.data.forEach((t) => {
+          // Nađi u selectedCards količinu za ovu kartu
+          const prev = selectedCards.find((c) => c.id === t.id);
+          q[t.id] = prev ? prev.quantity : 0;
+        });
+        setQuantities(q);
       } catch (err) {
         console.error("Greska pri dohvatanju tipova karata:", err);
       } finally {
         setLoading(false);
       }
     };
-
     fetchTicketTypes();
   }, [eventId]);
 
-  const handleSelect = (card) => {
-    if (route.params?.onSelect) {
-      route.params.onSelect(card);
-    }
+  // Menja količinu za kartu
+  const setQty = (id, value) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [id]: Math.max(0, value),
+    }));
+  };
+
+  // Dodaj sve karte sa količinom > 0
+  const handleAdd = () => {
+    const selected = ticketTypes
+      .map((t) => ({
+        ...t,
+        quantity: quantities[t.id] || 0,
+      }))
+      .filter((t) => t.quantity > 0);
+
+    if (onSelect) onSelect(selected); // pozovi callback
     navigation.goBack();
   };
 
@@ -64,17 +90,36 @@ export default function ChooseCardTypeScreen() {
           />
         ) : (
           ticketTypes.map((ticket) => (
-            <TouchableOpacity
-              key={ticket.id}
-              style={styles.card}
-              onPress={() => handleSelect(ticket)}
-            >
-              <Text style={styles.cardTitle}>{ticket.type}</Text>
-              <Text style={styles.cardPrice}>Price: {ticket.price}$</Text>
-            </TouchableOpacity>
+            <View key={ticket.id} style={styles.card}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <View>
+                  <Text style={styles.cardTitle}>{ticket.type}</Text>
+                  <Text style={styles.cardPrice}>Price: {ticket.price}$</Text>
+                </View>
+                <View style={styles.qtyWrap}>
+                  <TouchableOpacity
+                    style={styles.qtyBtn}
+                    onPress={() => setQty(ticket.id, (quantities[ticket.id] || 0) - 1)}
+                  >
+                    <Text style={styles.qtyBtnText}>-</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.qtyNum}>{quantities[ticket.id] || 0}</Text>
+                  <TouchableOpacity
+                    style={styles.qtyBtn}
+                    onPress={() => setQty(ticket.id, (quantities[ticket.id] || 0) + 1)}
+                  >
+                    <Text style={styles.qtyBtnText}>+</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
           ))
         )}
       </ScrollView>
+      {/* Dugme Add */}
+      <TouchableOpacity style={styles.addBtn} onPress={handleAdd}>
+        <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 19 }}>Add</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -84,14 +129,14 @@ const styles = StyleSheet.create({
   headerWrap: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     marginBottom: 20,
-    paddingTop: 10,
+    paddingTop: 50,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: "bold",
     color: "#222",
+    marginLeft: 8,
   },
   sectionTitle: {
     fontSize: 16,
@@ -112,5 +157,41 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 15, fontWeight: "bold", color: "#222", marginTop: 4 },
   cardPrice: { fontSize: 14, color: "#444", marginTop: 4 },
-  iconRow: { flexDirection: "row", marginBottom: 6 },
+  qtyWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 22,
+    padding: 2,
+  },
+  qtyBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#e1e3fa",
+    alignItems: "center",
+    justifyContent: "center",
+    marginHorizontal: 4,
+  },
+  qtyBtnText: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#6658d3",
+  },
+  qtyNum: {
+    minWidth: 24,
+    textAlign: "center",
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#222",
+  },
+  addBtn: {
+    backgroundColor: "#564DFE",
+    borderRadius: 16,
+    paddingVertical: 16,
+    marginTop: 20,
+    marginBottom: 35,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
