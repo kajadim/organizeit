@@ -18,6 +18,10 @@ namespace backend_obe_ap.Models
         public string? SubeventId { get; set; }
         public string? DateFrom { get; set; }
         public string? DateTo { get; set; }
-        public decimal Price { get; set; } = 50;
+        public bool IsForPurchase { get; set; }
+
+        public bool IsFree { get; set; }
+
+        public decimal Price { get; set; }
     }
 }
