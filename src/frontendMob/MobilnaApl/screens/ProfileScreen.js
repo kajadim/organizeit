@@ -6,24 +6,68 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from "axios";
 
 const API_BASE = "http://192.168.1.133:7155/api/User";
+const API_TICKET_TYPE = "http://192.168.1.133:7155/api/ticket-types";
+const API_EVENTS = "http://192.168.1.133:7155/api/Events";
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
-
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [ticketsInfo, setTicketsInfo] = useState([]); // Sve karte sa detaljima
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        // 1. Učitaj user podatke iz AsyncStorage
         const userJson = await AsyncStorage.getItem('user');
-        if (!userJson) return setLoading(false); // nije prijavljen
-
+        if (!userJson) return setLoading(false);
         const userObj = JSON.parse(userJson);
-        // 2. Povuci detalje iz backenda
         const res = await axios.get(`${API_BASE}/${userObj.userId}`);
         setUser(res.data);
+
+        //čitanje svih tipova karata i eventova ---
+        if (res.data.userTicket && res.data.userTicket.length > 0) {
+          let allTickets = [];
+          for (const userTicket of res.data.userTicket) {
+            if (
+              userTicket.userTicketSelection &&
+              userTicket.userTicketSelection.length > 0
+            ) {
+              for (const selection of userTicket.userTicketSelection) {
+                allTickets.push({
+                  ticketTypeId: selection.ticketTypeId,
+                  amountReserved: selection.amountReserved,
+                  eventId: userTicket.eventId,
+                });
+              }
+            }
+          }
+          // Povuci podatke za svaki ticketType i event
+          const detailedTickets = await Promise.all(
+            allTickets.map(async (t) => {
+              let type = "Unknown";
+              let price = 0;
+              let eventName = "Unknown";
+              try {
+                // Dohvati ticketType
+                const ttRes = await axios.get(`${API_TICKET_TYPE}/${t.ticketTypeId}`);
+                type = ttRes.data.type;
+                price = ttRes.data.price;
+              } catch {}
+              try {
+                // Dohvati ime eventa
+                const evRes = await axios.get(`${API_EVENTS}/${t.eventId}`);
+                eventName = evRes.data.name;
+              } catch {}
+              return {
+                ...t,
+                type,
+                price,
+                eventName,
+              };
+            })
+          );
+          setTicketsInfo(detailedTickets);
+        }
       } catch (err) {
         console.log("Greška pri učitavanju korisnika:", err);
       } finally {
@@ -41,7 +85,6 @@ export default function ProfileScreen() {
     );
   }
 
-  // User fallback
   if (!user) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
@@ -86,15 +129,19 @@ export default function ProfileScreen() {
       {/* ------- My Tickets ------- */}
       <Text style={styles.sectionTitle}>My tickets</Text>
       <View style={{ marginBottom: 10 }}>
-        {(!user.userTicket || user.userTicket.length === 0) ? (
-          <Text style={styles.noTicketsText}>Nema trenutnih karata.</Text>
+        {ticketsInfo.length === 0 ? (
+          <Text style={styles.noTicketsText}>No tickets purchased..</Text>
         ) : (
-          user.userTicket.map(ticket => (
-            <View style={styles.ticketCard} key={ticket.id}>
+          ticketsInfo.map((ticket, idx) => (
+            <View style={styles.ticketCard} key={idx}>
               <Ionicons name="ticket-outline" size={40} color="#3742fa" style={styles.ticketIcon} />
               <View style={{ marginLeft: 12 }}>
-                <Text style={styles.ticketDate}>{ticket.date}</Text>
-                <Text style={styles.ticketName}>{ticket.eventName}</Text>
+                <Text style={styles.ticketName}>
+                  {ticket.type} x{ticket.amountReserved}
+                </Text>
+                <Text style={styles.ticketDate}>
+                  Price: {ticket.price}$   |   For event: {ticket.eventName}
+                </Text>
               </View>
             </View>
           ))
@@ -103,6 +150,8 @@ export default function ProfileScreen() {
     </View>
   );
 }
+
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,

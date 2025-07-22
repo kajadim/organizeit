@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
   TouchableOpacity,
   Linking,
   Platform,
@@ -12,7 +11,7 @@ import {
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
+import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Circle } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
 
 const API_URL = "http://192.168.1.133:7155/api/Events";
@@ -24,9 +23,8 @@ export default function EventDetailsScreen() {
   const navigation = useNavigation();
   const { setLoading } = useLoader();
   const { id } = route.params;
-
+  const [organizer, setOrganizer] = useState(null);
   const [event, setEvent] = useState(null);
-  // const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -44,6 +42,22 @@ export default function EventDetailsScreen() {
     };
     if (id) fetchEvent();
   }, [id]);
+
+  // Za organizatora
+  useEffect(() => {
+    if (!event?.organizerId) return;
+    const fetchOrganizer = async () => {
+      try {
+        const res = await fetch(`http://192.168.1.133:7155/api/organizers/${event.organizerId}`);
+        if (!res.ok) throw new Error("Ne postoji organizer");
+        const data = await res.json();
+        setOrganizer(data);
+      } catch (e) {
+        setOrganizer(null);
+      }
+    };
+    fetchOrganizer();
+  }, [event]);
 
   const openInMaps = () => {
     if (!event?.latitude || !event?.longitude) return;
@@ -114,6 +128,19 @@ export default function EventDetailsScreen() {
             >
               <Text style={{ fontSize: 36, bottom: 10 }}>📍</Text>
             </Marker>
+            {/* DODAJ ZONU */}
+            {event.zoneRadius > 0 && (
+              <Circle
+                center={{
+                  latitude: event.latitude,
+                  longitude: event.longitude,
+                }}
+                radius={event.zoneRadius}
+                strokeColor="#5678ff"
+                fillColor="rgba(86,77,254,0.22)" // svetlo plava providna
+                strokeWidth={2}
+              />
+            )}
           </MapView>
           <View style={styles.mapOverlayText}>
             <Feather name="map-pin" size={20} color="#fff" />
@@ -123,7 +150,7 @@ export default function EventDetailsScreen() {
           </View>
         </TouchableOpacity>
 
-        {/* Ovo dodaj za back dugme */}
+        {/* HEADER */}
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
@@ -167,9 +194,10 @@ export default function EventDetailsScreen() {
           label={event.location || "City"}
           subtitle="Location"
         />
+
         <InfoCard
           icon={<Feather name="user" size={28} color="#564DFE" />}
-          label={event.name || "Organizer name"}
+          label={organizer ? organizer.name : "Organizer"}
           subtitle="Organizer"
         />
         <InfoCard
@@ -213,7 +241,6 @@ function InfoCard({ icon, label, subtitle }) {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   center: {
     flex: 1,
