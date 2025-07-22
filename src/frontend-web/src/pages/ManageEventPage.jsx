@@ -8,6 +8,14 @@ import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import Loader from "./Loader";
 import { useReverseGeocode } from "./UseReverseGeocode";
 import { Calendar, MapPin } from "lucide-react";
+import ResourceReservationPage from "./ResourceReservationPage";
+
+  function formatDate(dateStr) {
+    if (!dateStr) return "-";
+    let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
+    if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
+    return dateStr;
+  }
 
 export default function ManageEventPage() {
   const { orgId, eventId } = useParams();
@@ -17,58 +25,23 @@ export default function ManageEventPage() {
   const [resources, setResources] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [subevents, setSubevents] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editReservation, setEditReservation] = useState(null);
-  const [showAddSubeventModal, setShowAddSubeventModal] = useState(false);
+  const [showResourcePage, setShowResourcePage] = useState(false);
   const [tab, setTab] = useState("resources");
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
-  const [showResourcePage, setShowResourcePage] = useState(false);
   const [loading, setLoading] = useState(false)
-
-
-  const { getAddress, addresses } = useReverseGeocode();
   const [addressMap, setAddressMap] = useState({});
-
-  const [editSubeventModalOpen, setEditSubeventModalOpen] = useState(false);
-  const [editSubevent, setEditSubevent] = useState(null);
-
   const [addressLoading, setAddressLoading] = useState(false);
 
-  const handleEditSubevent = (subevent) => {
-    setEditSubevent(subevent);
-    setEditSubeventModalOpen(true);
-  };
+  const { getAddress } = useReverseGeocode();
 
-  const handleDeleteSubevent = async (subeventId) => {
-    if (!window.confirm("Are you sure you want to delete this subevent?")) return;
-    try {
-      await api.delete(`/subevent/${subeventId}`);
-      await fetchSubevents();
-    } catch {
-      alert("Failed to delete subevent. (Maybe it's in use?)");
-    }
-  };
-
-  function formatDate(dateStr) {
-    if (!dateStr) return "-";
-    let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
-    if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
-    return dateStr;
-  }
-
-  const getSubeventName = (subeventId) => {
-    if (!subeventId) return "Main event";
-    const s = subevents.find(sub => (sub.id === subeventId || sub._id === subeventId));
-    return s ? s.name : "-";
-  };
-
-  const getSubeventLocation = (subeventId) => {
-    if (!subeventId) return "";
-    const s = subevents.find(sub => (sub.id === subeventId || sub._id === subeventId));
-    return s ? s.location : "";
-  };
+  const resourceTypes = useMemo(() => {
+    const set = new Set();
+    suppliers.forEach(s =>
+      (s.resources || []).forEach(r => set.add(r.type))
+    );
+    return Array.from(set);
+  }, [suppliers]);
 
   useEffect(() => {
     async function fetchAll() {
@@ -87,7 +60,6 @@ export default function ManageEventPage() {
         setSubevents(subeventsRes.data);
         setTicketTypes(ticketRes.data);
       } catch (err) {
-        console.error("API ERROR: ", err?.response?.config?.url, err?.response?.status, err?.response?.data);
         setApiError("Failed to load data.");
       } finally {
         setLoading(false);
@@ -95,44 +67,6 @@ export default function ManageEventPage() {
     }
     fetchAll();
   }, [eventId]);
-
-  const fetchSuppliers = async () => {
-    const supplierRes = await api.get(`/resourcereservation/suppliers-with-available-resources`);
-    setSuppliers(supplierRes.data);
-  };
-
-  const resourceTypes = useMemo(() => {
-    const set = new Set();
-    suppliers.forEach(s =>
-      (s.resources || []).forEach(r => set.add(r.type))
-    );
-    return Array.from(set);
-  }, [suppliers]);
-
-  const handleDeleteReservation = async (reservation) => {
-    try {
-      await api.delete(`/resourcereservation/${reservation.reservationId}`);
-      await fetchSuppliers();
-      const res = await api.get(`/resourcereservation/event/${eventId}`);
-      setResources(res.data);
-    } catch (err) {
-      alert("Failed to delete reservation");
-    }
-  };
-
-  const handleEditReservation = (reservation) => {
-    setEditReservation(reservation);
-    setEditModalOpen(true);
-  };
-
-  const fetchSubevents = async () => {
-    const res = await api.get(`/subevent/by-event/${eventId}`);
-    setSubevents(res.data || []);
-  };
-
-  const handleConfirm = () => {
-    navigate(`/organizer/${orgId}`);
-  };
 
   useEffect(() => {
     async function fetchAddresses() {
@@ -184,27 +118,63 @@ export default function ManageEventPage() {
 
   }, [resources, subevents, event]);
 
-  if (showResourcePage) {
-    // return (
-    //   <ResourceReservationPage
-    //     open={true}
-    //     onClose={() => setShowResourcePage(false)}
-    //     onAdd={handleAddResource}
-    //     resourceTypes={resourceTypes}
-    //     suppliers={suppliers}
-    //     eventId={eventId}
-    //     subevents={subevents}
-    //     eventName={event?.name || "This event"}
-    //     eventStartDate={event?.startDate}
-    //     eventEndDate={event?.endDate}
-    //     eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
-    //     eventZoneRadius={event?.zoneRadius}
-    //   />
-    // );
-    // ovde vise nece biti modala vec ce biti posebna stranica za dodavanje resursa
+  async function handleAddResource({
+    resourceId, amount, location, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
+  }) {
+    setApiError("");
+    try {
+      await api.post("/resourcereservation/reserve", {
+        eventId,
+        resourceId,
+        amount,
+        location: subeventId ? undefined : location,
+        timeFrom,
+        timeTo,
+        subeventId: subeventId || null,
+        dateFrom,
+        dateTo,
+        isForPurchase,
+        isFree,
+        price
+      });
+      setShowResourcePage(false);
+      const [supplierRes, reservationsRes] = await Promise.all([
+        api.get(`/resourcereservation/suppliers-with-available-resources`),
+        api.get(`/resourcereservation/event/${eventId}`)
+      ]);
+      setSuppliers(supplierRes.data);
+      setResources(reservationsRes.data);
+    } catch (err) {
+      setApiError(err.response?.data?.title || "Failed to reserve resource.");
+    }
   }
 
+  const getSubeventName = (subeventId) => {
+    if (!subeventId) return "Main event";
+    const s = subevents.find(sub => (sub.id === subeventId || sub._id === subeventId));
+    return s ? s.name : "-";
+  };
+
   if (loading) return <Loader />;
+
+  if (showResourcePage) {
+    return (
+      <ResourceReservationPage
+        open={true}
+        onClose={() => setShowResourcePage(false)}
+        onAdd={handleAddResource}
+        resourceTypes={resourceTypes}
+        suppliers={suppliers}
+        eventId={eventId}
+        subevents={subevents}
+        eventName={event?.name || "This event"}
+        eventStartDate={event?.startDate}
+        eventEndDate={event?.endDate}
+        eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
+        eventZoneRadius={event?.zoneRadius}
+      />
+    );
+  }
 
   return (
     <>
@@ -214,7 +184,7 @@ export default function ManageEventPage() {
         </button>
         <img src={logo} className="main-logo2" alt="logo" />
         <div className="manageevent-title">Manage event</div>
-        <button className="confirm-btn" onClick={handleConfirm}>Confirm</button>
+        <button className="confirm-btn" onClick={() => navigate(`/organizer/${orgId}`)}>Confirm</button>
       </div>
 
       <div className="manageevent-container">
@@ -292,16 +262,18 @@ export default function ManageEventPage() {
                           }
                         </span>
                         <span>
-                          Date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.dateTo ? formatDate(r.dateTo) : "-"}
+                          Start date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.timeFrom  ? `${r.timeFrom}h` : "-"}
                         </span>
-                        <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>
-                          <span>
+                        <span>
+                          End date: {r.dateTo ? formatDate(r.dateTo) : "-"} - {r.timeTo ? `${r.timeTo}h` : "-"}
+                        </span>
+                        <span>
                           Location: {key && addressMap[key] ? addressMap[key] : "-"}
                         </span>
                       </div>
                       <div className="resource-actions">
-                        <button className="edit-btn" onClick={() => handleEditReservation(r)}><FaEdit /></button>
-                        <button className="delete-btn" onClick={() => handleDeleteReservation(r)}><FaTrash /></button>
+                        <button className="edit-btn"><FaEdit /></button>
+                        <button className="delete-btn"><FaTrash /></button>
                       </div>
                     </div>
                   );
@@ -321,7 +293,7 @@ export default function ManageEventPage() {
                   <div className="event-resources-title">Subevents schedule</div>
                   <div className="event-resources-sub">All subevents for this event</div>
                 </div>
-                <button className="add-resource-btn" onClick={() => setShowAddSubeventModal(true)}>Add subevent</button>
+                <button className="add-resource-btn">Add subevent</button>
               </div>
               <div>
                 {subevents.length === 0 ? (
@@ -330,7 +302,6 @@ export default function ManageEventPage() {
                 subevents.map(s => {
                   const key = s.latitude && s.longitude ? `${s.latitude},${s.longitude}` : null;
 
-                  const isUsed = resources.some(r => r.subeventId === (s.id || s._id));
                   return (
                     <div className="resource-card" key={s.id || s._id}>
                       <div className="resource-main">
@@ -355,15 +326,11 @@ export default function ManageEventPage() {
                         </span>
                       </div>
                       <div className="resource-actions">
-                        <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
+                        <button className="edit-btn">
                           <FaEdit />
                         </button>
                         <button
                           className="delete-btn"
-                          disabled={isUsed}
-                          style={isUsed ? { opacity: 0.5, cursor: "not-allowed" } : {}}
-                          onClick={() => !isUsed && handleDeleteSubevent(s.id || s._id)}
-                          title={isUsed ? "Can't delete subevent with assigned resources!" : "Delete subevent"}
                         >
                           <FaTrash />
                         </button>
