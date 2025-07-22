@@ -20,7 +20,7 @@ namespace backend_obe_ap.DTOs
         public string Email { get; set; }
 
         [BsonElement("Balance")]
-        public decimal Balance { get; set; } = 10000;
+        public decimal Balance { get; set; } = 0;
         public List<UserTicket>? UserTicket { get; set; }
     }
 }
