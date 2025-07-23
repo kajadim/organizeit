@@ -11,13 +11,12 @@ import {
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import MapView, { Marker, UrlTile, PROVIDER_DEFAULT } from "react-native-maps";
+import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Circle } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from "axios";
 const MAP_HEIGHT = 256;
-const MAP_WIDTH = Dimensions.get("window").width;
 
 export default function BuyTicketScreen() {
   const navigation = useNavigation();
@@ -54,6 +53,7 @@ export default function BuyTicketScreen() {
         : `https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}(${label})`;
     Linking.openURL(url);
   };
+
   useEffect(() => {
     const fetchBalance = async () => {
       try {
@@ -72,47 +72,60 @@ export default function BuyTicketScreen() {
   }, []);
 
   const handleBuy = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const userData = await AsyncStorage.getItem("user");
-    const user = JSON.parse(userData);
-    const userId = user.userId || user._id || user.id;
+      const userData = await AsyncStorage.getItem("user");
+      const user = JSON.parse(userData);
+      const userId = user.userId || user._id || user.id;
 
-    const userTicketSelection = cards
-      .filter(c => c.quantity > 0)
-      .map(c => ({
-        ticketTypeId: c.id,
-        amountReserved: c.quantity
-      }));
+      const userTicketSelection = cards
+        .filter(c => c.quantity > 0)
+        .map(c => ({
+          ticketTypeId: c.id,
+          amountReserved: c.quantity
+        }));
 
-    const userResourceSelection = resources
-      .filter(r => r.quantity > 0)
-      .map(r => ({
-        resourceReservationId: r.id,
-        amountReserved: r.quantity
-      }));
+      const userResourceSelection = resources
+        .filter(r => r.quantity > 0)
+        .map(r => ({
+          resourceReservationId: r.id,
+          amountReserved: r.quantity
+        }));
 
-    await axios.post('http://192.168.1.133:7155/api/User/buy', {
-      userId: userId,
-      eventId: event.id,
-      userTicketSelection,
-      userResourceSelection
-    });
+      await axios.post('http://192.168.1.133:7155/api/User/buy', {
+        userId: userId,
+        eventId: event.id,
+        userTicketSelection,
+        userResourceSelection
+      });
 
-    addNotification(`You have registered for the event ${event.name}`);
-    navigation.navigate("TicketSuccess", {
-      eventName: event.name,
-      eventDate: event.startDate,
-      totalPrice,
-    });
-  } catch (err) {
-    alert('Došlo je do greške prilikom kupovine!');
-  } finally {
-    setLoading(false);
-  }
-};
-
+     //  TAČAN TEKST NOTIFIKACIJE
+        let details = `Event: ${event.name}\n`;
+        if (cards.filter(c => c.quantity > 0).length > 0) {
+          details += "You bought tickets:\n";
+          details += cards
+            .filter(c => c.quantity > 0)
+            .map(
+              c =>
+                `- ${c.type} x${c.quantity} = ${(c.price * c.quantity).toFixed(2)}$`
+            )
+            .join('\n');
+        } else {
+          details += "No tickets purchased.";
+        }
+        addNotification(details);
+      navigation.navigate("TicketSuccess", {
+        eventName: event.name,
+        eventDate: event.startDate,
+        totalPrice,
+      });
+    } catch (err) {
+      alert('An error occurred while purchasing!');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -154,6 +167,19 @@ export default function BuyTicketScreen() {
               >
                 <Text style={{ fontSize: 32, bottom: 8 }}>📍</Text>
               </Marker>
+              {/* ZONE RADIUS */}
+              {event.zoneRadius > 0 && (
+                <Circle
+                  center={{
+                    latitude: event.latitude,
+                    longitude: event.longitude,
+                  }}
+                  radius={event.zoneRadius}
+                  strokeColor="#5678ff"
+                  fillColor="rgba(86,77,254,0.22)"
+                  strokeWidth={2}
+                />
+              )}
             </MapView>
           ) : (
             <View
