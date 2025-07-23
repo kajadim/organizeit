@@ -12,6 +12,8 @@ namespace backend_obe_ap.DTOs
         public string SupplierId { get; set; }
         public string SubeventId { get; set; }
         public string Location { get; set; }
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
         public string DateFrom { get; set; }
         public string DateTo { get; set; }
         public string TimeFrom { get; set; }

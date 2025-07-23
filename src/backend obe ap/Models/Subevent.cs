@@ -10,7 +10,6 @@ namespace backend_obe_ap.Models
         public string Id { get; set; }
 
         [BsonElement("EventId")]
-        [BsonRepresentation(BsonType.ObjectId)]
         public string EventId { get; set; }
 
         [BsonElement("Name")]
@@ -21,6 +20,9 @@ namespace backend_obe_ap.Models
 
         [BsonElement("Longitude")]    
         public double Longitude { get; set; }
+
+        [BsonElement("Location")]
+        public string Location { get; set; }
 
         [BsonElement("DateFrom")]
         public string DateFrom { get; set; } 
