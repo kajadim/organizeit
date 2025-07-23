@@ -6,9 +6,9 @@ import ManageEventPageTickets from "./ManageEventPageTickets";
 import "./ManageEventPage.css";
 import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import Loader from "./Loader";
-import { useReverseGeocode } from "./UseReverseGeocode";
 import { Calendar, MapPin } from "lucide-react";
 import ResourceReservationPage from "./ResourceReservationPage";
+import AddSubeventModal from "./AddSubeventModal"
 
   function formatDate(dateStr) {
     if (!dateStr) return "-";
@@ -26,14 +26,11 @@ export default function ManageEventPage() {
   const [suppliers, setSuppliers] = useState([]);
   const [subevents, setSubevents] = useState([]);
   const [showResourcePage, setShowResourcePage] = useState(false);
+  const [showAddSubeventModal, setShowAddSubeventModal] = useState(false);
   const [tab, setTab] = useState("resources");
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
   const [loading, setLoading] = useState(false)
-  const [addressMap, setAddressMap] = useState({});
-  const [addressLoading, setAddressLoading] = useState(false);
-
-  const { getAddress } = useReverseGeocode();
 
   const resourceTypes = useMemo(() => {
     const set = new Set();
@@ -68,58 +65,8 @@ export default function ManageEventPage() {
     fetchAll();
   }, [eventId]);
 
-  useEffect(() => {
-    async function fetchAddresses() {
-      let requests = [];
-      let used = {};
-
-      resources.forEach(r => {
-        let lat = null, lng = null;
-        if (r.subeventId) {
-          const sub = subevents.find(s => (s.id === r.subeventId || s._id === r.subeventId));
-          if (sub && sub.latitude && sub.longitude) {
-            lat = sub.latitude;
-            lng = sub.longitude;
-          }
-        } else if (event?.latitude && event?.longitude) {
-          lat = event.latitude;
-          lng = event.longitude;
-        }
-
-        if (lat && lng) {
-          const key = `${lat},${lng}`;
-          if (!used[key] && !addressMap[key]) {
-            used[key] = true;
-            requests.push(getAddress(lat, lng).then(addr => [key, addr]));
-          }
-        }
-      });
-
-      subevents.forEach(s => {
-        if (s.latitude && s.longitude) {
-          const key = `${s.latitude},${s.longitude}`;
-          if (!used[key] && !addressMap[key]) {
-            used[key] = true;
-            requests.push(getAddress(s.latitude, s.longitude).then(addr => [key, addr]));
-          }
-        }
-      });
-
-      if (requests.length) {
-        setAddressLoading(true); 
-        const results = await Promise.all(requests);
-        const map = {};
-        results.forEach(([key, addr]) => map[key] = addr);
-        setAddressMap(prev => ({ ...prev, ...map }));
-        setAddressLoading(false);
-      }
-    }
-    fetchAddresses();
-
-  }, [resources, subevents, event]);
-
   async function handleAddResource({
-    resourceId, amount, location, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
+    resourceId, amount, location, latitude, longitude, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
   }) {
     setApiError("");
     try {
@@ -127,7 +74,9 @@ export default function ManageEventPage() {
         eventId,
         resourceId,
         amount,
-        location: subeventId ? undefined : location,
+        location,
+        latitude,
+        longitude,
         timeFrom,
         timeTo,
         subeventId: subeventId || null,
@@ -153,6 +102,21 @@ export default function ManageEventPage() {
     if (!subeventId) return "Main event";
     const s = subevents.find(sub => (sub.id === subeventId || sub._id === subeventId));
     return s ? s.name : "-";
+  };
+
+  const fetchSubevents = async () => {
+    const res = await api.get(`/subevent/by-event/${eventId}`);
+    setSubevents(res.data || []);
+  };
+
+  const handleAddSubevent = async (subeventData) => {
+    try {
+      await api.post("/subevent", subeventData);
+      await fetchSubevents();
+      setShowAddSubeventModal(false);
+    } catch {
+      alert("Failed to add subevent");
+    }
   };
 
   if (loading) return <Loader />;
@@ -227,25 +191,10 @@ export default function ManageEventPage() {
                 <button className="add-resource-btn" onClick={() => setShowResourcePage(true)}>Add resources</button>
               </div>
               <div>
-                {addressLoading ? (
-                <div style={{ textAlign: "center", margin: "20px 0" }}>Loading locations...</div>
+                {resources.length === 0 ? (
+                  <div style={{ color: "#888" }}>No resources for this event.</div>
                 ) : (
-                  resources.length === 0 ? (
-                    <div style={{color:"#888"}}>No resources for this event.</div>
-                  ) : (
-                  resources.map((r, i) => {
-
-                  let lat = null, lng = null;
-                  if (r.subeventId) {
-                    const sub = subevents.find(s => (s.id === r.subeventId || s._id === r.subeventId));
-                    lat = sub?.latitude;
-                    lng = sub?.longitude;
-                  } else if (event?.latitude && event?.longitude) {
-                    lat = event.latitude;
-                    lng = event.longitude;
-                  }
-                  const key = (lat && lng) ? `${lat},${lng}` : null;
-                  return (
+                  resources.map((r, i) => (
                     <div key={r.resourceId + "-" + (r.subeventId || "main") + "-" + r.timeFrom + "-" + r.timeTo + "-" + i} className="resource-card">
                       <div className="resource-main">
                         <span className="resource-name">{r.resourceType}</span>
@@ -262,13 +211,12 @@ export default function ManageEventPage() {
                           }
                         </span>
                         <span>
-                          Start date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.timeFrom  ? `${r.timeFrom}h` : "-"}
+                          Date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.dateTo ? formatDate(r.dateTo) : "-"}
                         </span>
+                        <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>
                         <span>
-                          End date: {r.dateTo ? formatDate(r.dateTo) : "-"} - {r.timeTo ? `${r.timeTo}h` : "-"}
-                        </span>
-                        <span>
-                          Location: {key && addressMap[key] ? addressMap[key] : "-"}
+                          <MapPin size={16} style={{ marginRight: 5, verticalAlign: "-2px" }}/>
+                          {r.location || "-"}
                         </span>
                       </div>
                       <div className="resource-actions">
@@ -276,10 +224,8 @@ export default function ManageEventPage() {
                         <button className="delete-btn"><FaTrash /></button>
                       </div>
                     </div>
-                  );
-                }) 
-                )
-              )}
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -293,15 +239,13 @@ export default function ManageEventPage() {
                   <div className="event-resources-title">Subevents schedule</div>
                   <div className="event-resources-sub">All subevents for this event</div>
                 </div>
-                <button className="add-resource-btn">Add subevent</button>
+                <button className="add-resource-btn" onClick={() => setShowAddSubeventModal(true)}>Add subevent</button>
               </div>
               <div>
                 {subevents.length === 0 ? (
                 <div style={{ color: "#888" }}>No subevents for this event.</div>
-              ) : (
+                ) : (
                 subevents.map(s => {
-                  const key = s.latitude && s.longitude ? `${s.latitude},${s.longitude}` : null;
-
                   return (
                     <div className="resource-card" key={s.id || s._id}>
                       <div className="resource-main">
@@ -312,9 +256,9 @@ export default function ManageEventPage() {
                         </span>
                       </div>
                       <div className="resource-info">
-                        <span>
+                        <span style={{ flexBasis: "100%", width: "100%" }}>
                           <MapPin size={16} style={{ marginRight: 5, verticalAlign: "-2px" }}/>
-                          {key && addressMap[key] ? addressMap[key] : "-"}
+                          {s.location || "-"}
                         </span>
                         <span className="resource-type">
                           <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
@@ -340,6 +284,16 @@ export default function ManageEventPage() {
                 })
               )}
               </div>
+              <AddSubeventModal
+                open={showAddSubeventModal}
+                onClose={() => setShowAddSubeventModal(false)}
+                eventId={eventId}
+                onAdd={handleAddSubevent}
+                eventZoneCenter={{ lat: event.latitude, lng: event.longitude }}
+                eventZoneRadius={event.zoneRadius}
+                eventStartDate={event.startDate}
+                eventEndDate={event.endDate}
+              />
             </div>
           )}
           {tab === "users" && (

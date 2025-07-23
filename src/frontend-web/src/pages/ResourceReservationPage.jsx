@@ -32,6 +32,13 @@ function PinSelector({ zoneCenter, zoneRadius, pin, setPin, setError }) {
   );
 }
 
+async function getAddressFromCoords(lat, lng) {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  return data.display_name || "";
+}
+
 export default function ResourceReservationPage({
   open,
   onClose,
@@ -135,7 +142,7 @@ export default function ResourceReservationPage({
     return dateStr;
   }
 
-  const handleSubmit = e => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     const resourceId = getResourceId(type, supplierId, description);
@@ -157,12 +164,31 @@ export default function ResourceReservationPage({
     if (isForPurchase && !isFree && (!price || isNaN(price) || Number(price) <= 0))
       return setError("Enter valid price for paid resource.");
 
+    let latitude = null;
+    let longitude = null;
+    let location = "";
+
+    if (subeventId) {
+      const sub = subevents.find(s => (s.id || s._id) === subeventId);
+      if (!sub) return setError("Selected subevent not found!");
+      latitude = sub.latitude;
+      longitude = sub.longitude;
+      location = sub.location;
+    } else if (pin) {
+      latitude = pin.lat;
+      longitude = pin.lng;
+      location = await getAddressFromCoords(pin.lat, pin.lng);
+      if (!location) return setError("Failed to resolve address!");
+    } else {
+      return setError("You must select a location!");
+    }
+
     onAdd({
       resourceId,
       amount: Number(amount),
-      location: pin ? `${pin.lat},${pin.lng}` : undefined,
-      latitude: pin ? pin.lat : undefined,
-      longitude: pin ? pin.lng : undefined,
+      location,
+      latitude,
+      longitude,
       timeFrom,
       timeTo,
       subeventId: subeventId || null,
