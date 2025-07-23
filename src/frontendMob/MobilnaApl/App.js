@@ -13,6 +13,7 @@ import Notification from "./screens/NotificationScreen";
 import { LoaderProvider } from "./contexts/LoaderContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import ChooseCardType from "./screens/ChooseCardTypeScreen";
+import DepositMoneyScreen from "./screens/DepositMoneyScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -34,6 +35,7 @@ export default function App() {
             <Stack.Screen name="TicketSuccess" component={TicketSuccess} />
             <Stack.Screen name="Notification" component={Notification} />
             <Stack.Screen name="ChooseCardType" component={ChooseCardType} />
+            <Stack.Screen name="DepositMoney" component={DepositMoneyScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </NotificationProvider>
