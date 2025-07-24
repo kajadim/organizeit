@@ -258,6 +258,7 @@ export default function BuyTicketScreen() {
         style={styles.optionCard}
         onPress={() =>
           navigation.navigate("ChooseResources", {
+            event,
             eventId: event.id,
             selectedResources: resources,
           })

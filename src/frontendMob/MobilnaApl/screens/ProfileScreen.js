@@ -7,7 +7,7 @@ import axios from "axios";
 
 const API_BASE = "http://192.168.1.133:7155/api/User";
 const API_TICKET_TYPE = "http://192.168.1.133:7155/api/ticket-types";
-const API_EVENTS = "http://192.168.1.133:7155/api/Events";
+const API_EVENTS = "http://192.168.1.133:7155/api/Events"; 
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
