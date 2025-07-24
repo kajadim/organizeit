@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import api from "../api";
 
-export default function SupplierAddResourceModal({ open, onClose, onAdd }) {
+export default function SupplierAddResourceModal({ open, onClose, onAdd, resourceTypes = [] }) {
 
   const [type, setType] = useState("");
   const [description, setDescription] = useState("");
@@ -47,7 +47,14 @@ export default function SupplierAddResourceModal({ open, onClose, onAdd }) {
             value={type}
             onChange={e => setType(e.target.value)}
             placeholder="e.g. Chairs"
+            list="resource-type-list"
+            autoComplete="off"
           />
+          <datalist id="resource-type-list">
+            {resourceTypes.map(rt => (
+              <option key={rt} value={rt} />
+            ))}
+          </datalist>
 
           <label>Description</label>
           <input

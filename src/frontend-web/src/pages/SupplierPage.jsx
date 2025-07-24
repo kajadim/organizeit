@@ -55,6 +55,11 @@ export default function SupplierPage() {
 
   useEffect(() => { fetchResources(); }, [tab, modalOpen]);
 
+  const resourceTypes = useMemo(
+    () => Array.from(new Set(resources.map(r => r.type))),
+    [resources]
+  );
+
   const types = useMemo(
 
     () => ["All types", ...Array.from(new Set(resources.map(r => r.type)))],
@@ -228,7 +233,7 @@ export default function SupplierPage() {
           })
         )}
       </div>
-      <SupplierAddResourceModal open={modalOpen} onClose={() => setModalOpen(false)} onAdd={fetchResources} />
+      <SupplierAddResourceModal open={modalOpen} onClose={() => setModalOpen(false)} onAdd={fetchResources} resourceTypes={resourceTypes}/>
     </div>
   );
 }
