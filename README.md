@@ -38,13 +38,13 @@ Pre pokretanja projekta potrebno je instalirati sledeći softver:
 
 ````bash
   npm install -g expo-cli
-``
+```
 - MongoDB (lokalna instalacija) i pokrenut replika set:
 
 ```bash
   mongod --dbpath <putanja_do_baze> --replSet rs0 --bind_ip localhost
   mongo --eval "rs.initiate()"
-````
+```
 
 ## Konfiguracija okruženja
 
