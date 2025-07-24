@@ -2,6 +2,7 @@
 using backend_obe_ap.Models;
 using backend_obe_ap.Services;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 
 namespace backend_obe_ap.Controllers
 {
@@ -38,6 +39,29 @@ namespace backend_obe_ap.Controllers
                 return NotFound();
 
             return ticket;  
+        }
+
+        [HttpGet("by-event/available/{eventId}")]
+        public async Task<IActionResult> GetAvailable(string eventId)
+        {
+            
+            if (!ObjectId.TryParse(eventId, out _))
+                return BadRequest(new { message = "Nevažeći format eventId." });
+
+            var types = await _ticketTypeService.GetAvailableByEvent(eventId);
+
+            return Ok(types);
+        }
+
+        [HttpGet("stats/{eventId}")]
+        public async Task<IActionResult> GetStats(string eventId)
+        {
+            if (!ObjectId.TryParse(eventId, out _))
+                return BadRequest(new { message = "Nevažeći format eventId." });
+
+            TicketStatsDto stats = await _ticketTypeService.GetStatsByEventAsync(eventId);
+
+            return Ok(stats);
         }
     }
 }

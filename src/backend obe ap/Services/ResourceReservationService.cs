@@ -23,6 +23,17 @@ namespace backend_obe_ap.Services
         }
 
 
+        public async Task<List<ResourceReservation>> GetAvailableForPurchaseByEvent(string eventId)
+        {
+            var filter = Builders<ResourceReservation>.Filter.And(
+                Builders<ResourceReservation>.Filter.Eq(rr => rr.EventId, eventId),
+                Builders<ResourceReservation>.Filter.Eq(rr => rr.IsForPurchase, true),
+                Builders<ResourceReservation>.Filter.Where(rr => rr.Amount > rr.Sold)
+            );
+
+            return await _reservations.Find(filter).ToListAsync();
+        }
+
         public async Task<ResourceReservation> GetById(string resourceReservationId)
         {
             return await _reservations.Find(u => u.Id == resourceReservationId).FirstOrDefaultAsync();

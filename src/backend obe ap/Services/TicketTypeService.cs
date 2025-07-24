@@ -16,6 +16,34 @@ namespace backend_obe_ap.Services
             var db = client.GetDatabase(settings.Value.DatabaseName);
             _ticketTypes = db.GetCollection<TicketType>("TicketTypes");
         }
+        public async Task<List<TicketType>> GetAvailableByEvent(string eventId)
+        {
+            var filter = Builders<TicketType>.Filter.And(
+                Builders<TicketType>.Filter.Eq(tt => tt.EventId, eventId),
+                Builders<TicketType>.Filter.Where(tt => tt.Quantity > tt.Sold)
+            );
+
+            return await _ticketTypes.Find(filter).ToListAsync();
+        }
+
+        public async Task<TicketStatsDto> GetStatsByEventAsync(string eventId)
+        {
+            var filter = Builders<TicketType>.Filter.Eq(tt => tt.EventId, eventId);
+            var types = await _ticketTypes.Find(filter).ToListAsync();
+
+            var totalSold = types.Sum(tt => tt.Sold);
+            var totalQuantity = types.Sum(tt => tt.Quantity);
+            var totalRevenue = types.Sum(tt => tt.Sold * tt.Price);
+            var totalRemaining = totalQuantity - totalSold;
+
+            return new TicketStatsDto
+            {
+                TotalSold = totalSold,
+                TotalRemaining = totalRemaining,
+                TotalRevenue = totalRevenue
+            };
+        }
+
 
         public async Task AddManyAsync(List<TicketTypeDto> ticketDtos)
         {

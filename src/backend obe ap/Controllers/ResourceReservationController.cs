@@ -3,6 +3,7 @@ using backend_obe_ap.Models;
 using backend_obe_ap.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 using System.ComponentModel.Design;
 using System.Security.Claims;
 
@@ -17,6 +18,16 @@ namespace backend_obe_ap.Controllers
         public ResourceReservationController(ResourceReservationService reservationService)
         {
             _reservationService = reservationService;
+        }
+
+        [HttpGet("by-event/purchasable/{eventId}")]
+        public async Task<IActionResult> GetPurchasable(string eventId)
+        {
+            if (!ObjectId.TryParse(eventId, out _))
+                return BadRequest(new { message = "Bad format eventID." });
+
+            var items = await _reservationService.GetAvailableForPurchaseByEvent(eventId);
+            return Ok(items);
         }
 
         [HttpGet("{resourceResId}")]

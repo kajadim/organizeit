@@ -1,6 +1,7 @@
 ﻿using backend_obe_ap.DTOs;
 using backend_obe_ap.Services;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 
 namespace backend_obe_ap.Controllers
 {
@@ -30,6 +31,16 @@ namespace backend_obe_ap.Controllers
             if (users == null || users.Count == 0)
                 return NotFound("No users found.");
             return Ok(users);
+        }
+
+        [HttpGet("user/count/free-event/{eventId}")]
+        public async Task<IActionResult> CountFreeEventUsers(string eventId)
+        {
+            if (!ObjectId.TryParse(eventId, out _))
+                return BadRequest(new { message = "Nevažeći format eventId." });
+
+            var count = await _userService.CountUsersOnFreeEvent(eventId);
+            return Ok(new { eventId, attendees = count });
         }
 
         [HttpPost("buy")]

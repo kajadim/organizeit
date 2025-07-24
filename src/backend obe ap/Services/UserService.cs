@@ -58,6 +58,20 @@ namespace backend_obe_ap.Services
             return dtos;
         }
 
+        public async Task<long> CountUsersOnFreeEvent(string eventId)
+        {
+            
+            var elemMatch = Builders<UserTicket>.Filter.And(
+                Builders<UserTicket>.Filter.Eq(ut => ut.EventId, eventId),
+                Builders<UserTicket>.Filter.Size(ut => ut.UserTicketSelection, 0)
+            );
+
+            var userFilter = Builders<User>.Filter.ElemMatch(u => u.UserTicket, elemMatch);
+
+            
+            return await _users.CountDocumentsAsync(userFilter);
+        }
+
         public async Task<bool> BuyTicket(TicketPurchaseDto dto)
         {
             using var session = await _client.StartSessionAsync();
