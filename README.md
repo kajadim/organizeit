@@ -36,9 +36,10 @@ Pre pokretanja projekta potrebno je instalirati sledeći softver:
 
 - Expo CLI (za mobilnu aplikaciju):
 
-````bash
+```bash
   npm install -g expo-cli
 ```
+
 - MongoDB (lokalna instalacija) i pokrenut replika set:
 
 ```bash
