@@ -84,6 +84,8 @@ namespace backend_obe_ap.Services
                     SupplierId = resource.SupplierId,
                     Amount = res.Amount,
                     Location = res.Location,
+                    Latitude = res.Latitude,
+                    Longitude = res.Longitude,
                     TimeFrom = res.TimeFrom,
                     TimeTo = res.TimeTo,
                     DateFrom = res.DateFrom,
@@ -103,64 +105,42 @@ namespace backend_obe_ap.Services
         public async Task<bool> ReserveResource(AddResourceReservationDto dto)
         {
             var resource = await _resources.Find(r => r.Id == dto.ResourceId).FirstOrDefaultAsync();
-            if (resource == null)
-                return false;
+            if (resource == null) return false;
 
-            
-            var existingReservations = await _reservations
-                .Find(r => r.ResourceId == dto.ResourceId)
-                .ToListAsync();
-
-            int totalReserved = existingReservations.Sum(r => r.Amount);
-            if (resource.TotalAmount - totalReserved < dto.Amount)
-                return false;
-
-            
-            var existing = existingReservations.FirstOrDefault(r =>
-                r.EventId == dto.EventId &&
-                r.SubeventId == dto.SubeventId &&
-                r.TimeFrom == dto.TimeFrom &&
-                r.TimeTo == dto.TimeTo &&
-                r.DateFrom == dto.DateFrom &&
-                r.DateTo == dto.DateTo &&
-                r.Location == dto.Location &&
-                r.IsForPurchase == dto.IsForPurchase &&
-                r.IsFree == dto.IsFree &&
-                r.Price == dto.Price
-            );
-
-            if (existing != null)
+            if (!string.IsNullOrEmpty(dto.SubeventId))
             {
-                
-                var filter = Builders<ResourceReservation>.Filter.Eq(r => r.Id, existing.Id);
-                var update = Builders<ResourceReservation>.Update.Inc(r => r.Amount, dto.Amount);
-                var result = await _reservations.UpdateOneAsync(filter, update);
-                return result.ModifiedCount > 0;
-            }
-            else
-            {
-                
-                var newReservation = new ResourceReservation
+                var db = _resources.Database;
+                var subevents = db.GetCollection<Subevent>("Subevents");
+                var subevent = await subevents.Find(s => s.Id == dto.SubeventId).FirstOrDefaultAsync();
+                if (subevent != null)
                 {
-                    EventId = dto.EventId,
-                    ResourceId = dto.ResourceId,
-                    Amount = dto.Amount,
-                    Location = dto.Location,
-                    TimeFrom = dto.TimeFrom,
-                    TimeTo = dto.TimeTo,
-                    DateFrom = dto.DateFrom,
-                    DateTo = dto.DateTo,
-                    SubeventId = dto.SubeventId,
-                    IsForPurchase = dto.IsForPurchase,
-                    IsFree = dto.IsFree,
-                    Price = dto.IsFree ? 0 : dto.Price
-                };
-
-                await _reservations.InsertOneAsync(newReservation);
-                return true;
+                    dto.Latitude = subevent.Latitude;
+                    dto.Longitude = subevent.Longitude;
+                    dto.Location = subevent.Location;
+                }
             }
+
+            var newReservation = new ResourceReservation
+            {
+                EventId = dto.EventId,
+                ResourceId = dto.ResourceId,
+                Amount = dto.Amount,
+                Location = dto.Location,
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude,
+                TimeFrom = dto.TimeFrom,
+                TimeTo = dto.TimeTo,
+                DateFrom = dto.DateFrom,
+                DateTo = dto.DateTo,
+                SubeventId = dto.SubeventId,
+                IsForPurchase = dto.IsForPurchase,
+                IsFree = dto.IsFree,
+                Price = dto.IsFree ? 0 : dto.Price
+            };
+
+            await _reservations.InsertOneAsync(newReservation);
+            return true;
         }
-        
 
         public async Task<bool> EditReservation(EditReservationDto dto)
         {

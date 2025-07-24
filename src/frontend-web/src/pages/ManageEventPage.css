@@ -222,9 +222,8 @@
   background: #f6faff;
   color: #3a41ad;
   border-radius: 7px;
-  padding: 3px 16px 3px 8px;
+  padding: 3px 16px 3px 0px;
   font-size: 0.97rem;
-  margin-left: 8px;
 }
 
 .resource-info {
