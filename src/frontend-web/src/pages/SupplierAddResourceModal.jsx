@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import api from "../api";
+import CustomAutocomplete from "./CustomAutocomplete";
 
 export default function SupplierAddResourceModal({ open, onClose, onAdd, resourceTypes = [] }) {
 
@@ -42,19 +43,12 @@ export default function SupplierAddResourceModal({ open, onClose, onAdd, resourc
         <form onSubmit={handleSubmit}>
 
           <label>Resource type</label>
-          <input
-            type="text"
+          <CustomAutocomplete
             value={type}
-            onChange={e => setType(e.target.value)}
+            onChange={setType}
+            options={resourceTypes}
             placeholder="e.g. Chairs"
-            list="resource-type-list"
-            autoComplete="off"
           />
-          <datalist id="resource-type-list">
-            {resourceTypes.map(rt => (
-              <option key={rt} value={rt} />
-            ))}
-          </datalist>
 
           <label>Description</label>
           <input
