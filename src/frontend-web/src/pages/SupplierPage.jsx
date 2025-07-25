@@ -20,6 +20,8 @@ export default function SupplierPage() {
   const [descFilter, setDescFilter] = useState("");
   const [sortOrder, setSortOrder] = useState("");
 
+  const [editModalResource, setEditModalResource] = useState(null);
+
   const supplierId = localStorage.getItem("userId");
 
   useEffect(() => {
@@ -50,7 +52,6 @@ export default function SupplierPage() {
     {
       setLoading(false);
     }
-    
   };
 
   useEffect(() => { fetchResources(); }, [tab, modalOpen]);
@@ -94,6 +95,12 @@ export default function SupplierPage() {
     if (sortOrder === "desc")
       res = res.sort((a, b) => b.type.localeCompare(a.type));
 
+    if (tab === "reserved") {
+      res = res.filter(r => r.reservedAmount > 0);
+    } else {
+      res = res.filter(r => r.reservedAmount === 0);
+    }
+
     return res;
 
   }, [resources, search, typeFilter, descFilter, sortOrder]);
@@ -107,6 +114,80 @@ export default function SupplierPage() {
   function handleLogout() {
     localStorage.clear();
     window.location.href = "/login";
+  }
+
+  const handleEditResource = async (id, newAmount) => {
+    await api.put(`/resource/${id}`, { totalAmount: newAmount });
+    fetchResources();
+  };
+
+  const handleDeleteResource = async (r) => {
+    try {
+      await api.delete(`/resource/${r.id}`);
+      fetchResources();
+    } catch (err) {
+      console.log("Delete failed:", err)
+    }
+  };
+
+  function EditResourceModal({ open, resource, onClose, onEdit }) {
+    const [amount, setAmount] = useState(resource?.totalAmount || "");
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+      if (open) {
+        setAmount(resource?.totalAmount || "");
+        setError("");
+      }
+    }, [open, resource]);
+
+    if (!open || !resource) return null;
+
+    const minValue = resource.reservedAmount > 0 ? resource.reservedAmount : 1;
+
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      setError("");
+      if (!amount || isNaN(amount) || Number(amount) < minValue) {
+        setError(`You must enter a value greater than or equal to ${minValue}.`);
+        return;
+      }
+      onEdit(resource.id, Number(amount));
+      onClose();
+    };
+
+    return (
+      <div className="modal-bg">
+
+        <div className="modal">
+
+          <h3>Edit Resource Amount</h3>
+          <form onSubmit={handleSubmit}>
+
+            <label>Type: <b>{resource.type}</b></label>
+            <label>Description: <b>{resource.description}</b></label>
+            <label>Current total amount amount: <b>{resource.totalAmount}</b></label>
+            <input
+              type="number"
+              value={amount}
+              className="new-amount"
+              onChange={e => setAmount(e.target.value)}
+            />
+            {error && <div className="input-error" style={{ color: "#e63c3c", marginTop: 6 }}>{error}</div>}
+
+            <div className="modal-actions">
+
+              <button type="button" onClick={onClose}>Cancel</button>
+              <button type="submit">Save</button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+    );
   }
 
   if (loading) return <Loader />;
@@ -211,29 +292,56 @@ export default function SupplierPage() {
             return (
               <div key={r.id} className="event-list-card">
 
-                <div className="event-name-row">
+                <div className="event-flex-row">
 
-                  <span className="event-title">{r.type}</span>
+                    <div className="event-info">
+
+                      <div className="event-title">{r.type}</div>
+
+                      <div className="event-meta">
+
+                        <span>
+                          <Info size={18} style={{marginRight: 3, color: "#5558e0"}}/>
+                          {r.description}
+                        </span>
+                        <span>Total: {r.totalAmount}</span>
+                        <span>Reserved: {r.reservedAmount}</span>
+                        <span>Available: {r.availableAmount}</span>
+
+                      </div>
+
+                    </div>
+
+                    <div className="event-actions">
+
+                      <button
+                        className="edit-btn"
+                        onClick={() => setEditModalResource(r)}
+                        title="Edit resource amount"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="delete-btn"
+                        disabled={r.reservedAmount > 0}
+                        onClick={() => handleDeleteResource(r)}
+                        title={r.reservedAmount > 0 ? "Cannot delete: resource is reserved" : "Delete resource"}
+                        style={r.reservedAmount > 0 ? { opacity: 0.6, cursor: "not-allowed" } : {}}
+                      >
+                        Delete
+                      </button>
+
+                    </div>
+
+                  </div>
 
                 </div>
-
-                <div className="event-meta">
-
-                  <span>
-                    <Info size={18} style={{marginRight: 3, color: "#5558e0"}}/>
-                    {r.description}
-                  </span>
-                  <span>Total: {r.totalAmount}</span>
-                  <span>Reserved: {r.reservedAmount}</span>
-                  <span>Available:  {r.availableAmount}</span>
-
-                </div>
-              </div>
             );
           })
         )}
       </div>
       <SupplierAddResourceModal open={modalOpen} onClose={() => setModalOpen(false)} onAdd={fetchResources} resourceTypes={resourceTypes}/>
+      <EditResourceModal open={!!editModalResource} resource={editModalResource} onClose={() => setEditModalResource(null)} onEdit={handleEditResource}/>
     </div>
   );
 }

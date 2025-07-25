@@ -40,6 +40,7 @@ namespace backend_obe_ap.Controllers
                 return StatusCode(500, new { error = "An unexpected error occurred." });
             }
         }
+
         [Authorize]
         [HttpGet("{resourceId}")]
         public async Task<ActionResult>GetById(string resourceId)
@@ -57,6 +58,27 @@ namespace backend_obe_ap.Controllers
             return Ok(resource);
         }
 
+        [Authorize]
+        [HttpPut("{id}")]
+        public async Task<IActionResult> EditResource(string id, [FromBody] EditResourceDto dto)
+        {
+            var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _resourceService.EditResourceAmount(id, dto.TotalAmount, supplierId);
+            if (!result)
+                return BadRequest("Can only increase amount, or resource not found.");
+            return Ok();
+        }
+
+        [Authorize]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteResource(string id)
+        {
+            var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _resourceService.DeleteResource(id, supplierId);
+            if (!result)
+                return BadRequest("Resource is reserved or not found.");
+            return NoContent();
+        }
 
     }
 }
