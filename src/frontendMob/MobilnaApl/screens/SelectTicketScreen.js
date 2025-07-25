@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions,
-  Platform,
-  Linking,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Linking
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -26,23 +19,21 @@ export default function BuyTicketScreen() {
   const { event, selectedCards = [], selectedResources = [] } = route.params;
   const [userBalance, setUserBalance] = useState(null);
   const [cards, setCards] = useState(selectedCards || []);
-  const [resources, setResources] = useState(selectedResources);
+  const [resources, setResources] = useState(selectedResources || []);
+  const [error, setError] = useState(null);
 
-  // Suma svih izabranih karata
+  // Izračunavanje cena
   const cardTotalPrice = cards.reduce(
     (sum, c) => sum + (c.price * (c.quantity || 0)), 0
   );
-  // Prikaz svih izabranih (naziv x kolicina)
   const cardsText = cards
     .filter(c => c.quantity > 0)
     .map(c => `${c.type} x${c.quantity}`)
     .join(", ");
-
   const resourcesTotal = resources.reduce(
     (sum, r) => sum + r.price * r.quantity, 0
   );
   const totalPrice = cardTotalPrice + resourcesTotal;
-  const newBalance = userBalance - totalPrice;
 
   const openInMaps = () => {
     if (!event?.latitude || !event?.longitude) return;
@@ -71,14 +62,16 @@ export default function BuyTicketScreen() {
     fetchBalance();
   }, []);
 
+  // Handluj KUPI
   const handleBuy = async () => {
+    setError(null);
     try {
       setLoading(true);
-
       const userData = await AsyncStorage.getItem("user");
       const user = JSON.parse(userData);
       const userId = user.userId || user._id || user.id;
 
+      // Priprema podataka (može biti prazan niz)
       const userTicketSelection = cards
         .filter(c => c.quantity > 0)
         .map(c => ({
@@ -89,10 +82,11 @@ export default function BuyTicketScreen() {
       const userResourceSelection = resources
         .filter(r => r.quantity > 0)
         .map(r => ({
-          resourceReservationId: r.id,
+          resourceReservationId: r.reservationId, 
           amountReserved: r.quantity
         }));
 
+      // Pošalji zahtev BEZ OBZIRA da li su prazni nizovi
       await axios.post('http://192.168.1.133:7155/api/User/buy', {
         userId: userId,
         eventId: event.id,
@@ -100,28 +94,48 @@ export default function BuyTicketScreen() {
         userResourceSelection
       });
 
-     //  TAČAN TEKST NOTIFIKACIJE
-        let details = `Event: ${event.name}\n`;
-        if (cards.filter(c => c.quantity > 0).length > 0) {
-          details += "You bought tickets:\n";
-          details += cards
-            .filter(c => c.quantity > 0)
-            .map(
-              c =>
-                `- ${c.type} x${c.quantity} = ${(c.price * c.quantity).toFixed(2)}$`
-            )
-            .join('\n');
-        } else {
-          details += "No tickets purchased.";
-        }
-        addNotification(details);
+      // Notifikacija - lep prikaz sta je kupljeno
+      let details = `Event: ${event.name}\n`;
+
+      // KARTE
+      if (userTicketSelection.length > 0) {
+        details += "🎫 Tickets:\n";
+        details += cards
+          .filter(c => c.quantity > 0)
+          .map(
+            c =>
+              `- ${c.type} x${c.quantity} = ${(c.price * c.quantity).toFixed(2)}$`
+          )
+          .join('\n');
+        details += "\n";
+      } else {
+        details += "No tickets purchased.\n";
+      }
+
+      // RESURSI
+      if (userResourceSelection.length > 0) {
+        details += "🔧 Resources:\n";
+        details += resources
+          .filter(r => r.quantity > 0)
+          .map(
+            r =>
+              `- ${r.resourceType} x${r.quantity} = ${(r.price * r.quantity).toFixed(2)}$`
+          )
+          .join('\n');
+        details += "\n";
+      } else {
+        details += "No resources purchased.\n";
+      }
+
+      addNotification(details);
+
       navigation.navigate("TicketSuccess", {
         eventName: event.name,
         eventDate: event.startDate,
         totalPrice,
       });
     } catch (err) {
-      alert('An error occurred while purchasing!');
+      setError(err?.response?.data?.message || "An error occurred while purchasing!");
     } finally {
       setLoading(false);
     }
@@ -167,7 +181,6 @@ export default function BuyTicketScreen() {
               >
                 <Text style={{ fontSize: 32, bottom: 8 }}>📍</Text>
               </Marker>
-              {/* ZONE RADIUS */}
               {event.zoneRadius > 0 && (
                 <Circle
                   center={{
@@ -209,7 +222,7 @@ export default function BuyTicketScreen() {
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => navigation.goBack()}
+            onPress={() => navigation.navigate("EventDetails", { id: event.id })}
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
@@ -217,12 +230,19 @@ export default function BuyTicketScreen() {
         </View>
       </View>
 
+      {/* ERROR MESSAGE */}
+      {error && (
+        <Text style={{ color: "red", marginTop: 12, marginLeft: 20, marginRight: 20, fontWeight: "bold" }}>
+          {error}
+        </Text>
+      )}
+
       {/* NASLOV */}
       <Text style={styles.title}>
         {event.name}/ {event.location}
       </Text>
 
-      {/* CARD TYPE - prikaz samo ako nije free */}
+      {/* CARD TYPE */}
       {!event.isFree && (
         <>
           <Text style={styles.sectionLabel}>Type</Text>
@@ -232,9 +252,9 @@ export default function BuyTicketScreen() {
               navigation.navigate("ChooseCardType", {
                 eventId: event.id,
                 selectedCards: cards,
-                onSelect: (selected) => {
-                  setCards(selected);
-                },
+                onSelect: (selected) => setCards(selected),
+                selectedResources: resources,
+                event,
               })
             }
           >
@@ -261,6 +281,7 @@ export default function BuyTicketScreen() {
             event,
             eventId: event.id,
             selectedResources: resources,
+            selectedCards: cards,
           })
         }
       >
@@ -318,6 +339,7 @@ export default function BuyTicketScreen() {
     </ScrollView>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },

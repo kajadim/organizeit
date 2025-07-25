@@ -1,11 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
@@ -14,38 +9,32 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 export default function AvailableResourcesScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { eventId } = route.params;
+  const { event, eventId, selectedResources = [], selectedCards = [] } = route.params;
 
   const [resources, setResources] = useState([]);
   const [subevents, setSubevents] = useState({});
   const [quantities, setQuantities] = useState({});
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(selectedResources);
 
-  // 1. Fetch all resource reservations for this event
+  // Fetch all resource reservations for this event
   useEffect(() => {
     const fetchResources = async () => {
       try {
-        // Povuci sve resource reservatione
         const res = await axios.get(
           `http://192.168.1.133:7155/api/ResourceReservation/event/${eventId}`
         );
-        // Prikazuj samo one koji su za kupovinu
         const forPurchase = (res.data || []).filter((r) => r.isForPurchase);
 
         setResources(forPurchase);
 
-        // Nadji sve jedinstvene subeventId-ove
+        // Subevent fetch
         const uniqueSubIds = [
           ...new Set(forPurchase.map((r) => r.subeventId).filter(Boolean)),
         ];
-
-        // Ako ima subeventId-ova, povuci sve subevente u jednom requestu (ako API podržava) ili pojedinačno
         if (uniqueSubIds.length > 0) {
-          
           const subRes = await axios.get(
             `http://192.168.1.133:7155/api/subevent/by-event/${eventId}`
           );
-          console.log(subRes.data)
           let subeventMap = {};
           (subRes.data || []).forEach((s) => {
             subeventMap[s.id] = s.name;
@@ -59,11 +48,20 @@ export default function AvailableResourcesScreen() {
     fetchResources();
   }, [eventId]);
 
-  // 2. Dodavanje u korpu
+  // Kad se selectedResources promene (ili prvi put), osveži quantities!
+  useEffect(() => {
+    let q = {};
+    (selectedResources || []).forEach((item) => {
+      q[item.reservationId] = item.quantity;
+    });
+    setQuantities(q);
+    setCart(selectedResources); // Kad se vratiš iz korpe, ažuriraj i cart!
+  }, [selectedResources]);
+
+  // Dodavanje u korpu
   const addToCart = (reservation) => {
     const qty = quantities[reservation.reservationId] || 0;
     if (qty < 1) return;
-    // Ako je već u korpi - update quantity
     setCart((prev) => {
       const filtered = prev.filter(
         (item) => item.reservationId !== reservation.reservationId
@@ -78,7 +76,22 @@ export default function AvailableResourcesScreen() {
     });
   };
 
-  // 3. Prikaz ukupne cene
+  // Plus/minus funkcije
+  const handleIncrease = (reservationId, max) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [reservationId]: Math.min((prev[reservationId] || 0) + 1, max),
+    }));
+  };
+
+  const handleDecrease = (reservationId) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [reservationId]: Math.max((prev[reservationId] || 0) - 1, 0),
+    }));
+  };
+
+  // Prikaz ukupne cene
   const totalPrice = cart.reduce(
     (sum, r) => sum + (r.price || 0) * (r.quantity || 0),
     0
@@ -100,7 +113,7 @@ export default function AvailableResourcesScreen() {
           </Text>
         ) : (
           resources.map((r) => {
-            const availableAmount =r.amount
+            const availableAmount = r.amount;
             return (
               <View key={r.reservationId} style={styles.resourceCard}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -118,9 +131,21 @@ export default function AvailableResourcesScreen() {
                   <Text style={styles.price}>{r.price}$</Text>
                 </View>
                 <View style={styles.inputRow}>
+                  {/* MINUS */}
+                  <TouchableOpacity
+                    style={styles.qtyBtn}
+                    onPress={() => handleDecrease(r.reservationId)}
+                  >
+                    <Text style={styles.qtyBtnText}>−</Text>
+                  </TouchableOpacity>
+                  {/* INPUT */}
                   <TextInput
                     style={styles.input}
-                    value={quantities[r.reservationId]?.toString() || ""}
+                    value={
+                      quantities[r.reservationId] !== undefined
+                        ? quantities[r.reservationId].toString()
+                        : ""
+                    }
                     onChangeText={(text) =>
                       setQuantities((prev) => ({
                         ...prev,
@@ -133,6 +158,14 @@ export default function AvailableResourcesScreen() {
                     keyboardType="numeric"
                     placeholder="Insert amount"
                   />
+                  {/* PLUS */}
+                  <TouchableOpacity
+                    style={styles.qtyBtn}
+                    onPress={() => handleIncrease(r.reservationId, availableAmount)}
+                  >
+                    <Text style={styles.qtyBtnText}>+</Text>
+                  </TouchableOpacity>
+                  {/* DODAJ U KORPU */}
                   <TouchableOpacity
                     style={styles.addBtn}
                     onPress={() => addToCart(r)}
@@ -153,7 +186,13 @@ export default function AvailableResourcesScreen() {
         </Text>
         <TouchableOpacity
           style={styles.cartBtn}
-          onPress={() => navigation.navigate("CartScreen", { cart })}
+          onPress={() =>
+            navigation.navigate("SelectTicket", {
+              event,
+              selectedResources: cart,
+              selectedCards, 
+            })
+          }
           disabled={cart.length === 0}
         >
           <Text style={styles.cartText}>
@@ -232,10 +271,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 9,
     height: 36,
-    width: 110,
+    width: 60,
     backgroundColor: "#fff",
-    marginRight: 9,
+    marginHorizontal: 3,
     fontSize: 15,
+    textAlign: "center",
   },
   addBtn: {
     backgroundColor: "#4057ef",
@@ -244,6 +284,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
+    marginLeft: 8,
+  },
+  qtyBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#e3e7fa",
+    alignItems: "center",
+    justifyContent: "center",
+    marginHorizontal: 3,
+  },
+  qtyBtnText: {
+    fontSize: 22,
+    color: "#4057ef",
+    fontWeight: "bold",
+    marginTop: -2,
   },
   bottomBox: {
     padding: 18,
@@ -251,7 +307,7 @@ const styles = StyleSheet.create({
     borderColor: "#eee",
     alignItems: "center",
     backgroundColor: "#fff",
-    marginBottom:40
+    marginBottom: 40,
   },
   totalPrice: {
     fontWeight: "bold",
