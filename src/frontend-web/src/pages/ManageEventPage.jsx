@@ -211,9 +211,11 @@ export default function ManageEventPage() {
                           }
                         </span>
                         <span>
-                          Date: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.dateTo ? formatDate(r.dateTo) : "-"}
+                          Start: {r.dateFrom ? formatDate(r.dateFrom) : "-"} - {r.timeFrom ? `${r.timeFrom}h` : "-"}
                         </span>
-                        <span>Time: {(r.timeFrom && r.timeTo) ? `${r.timeFrom} - ${r.timeTo}` : "-"}</span>
+                        <span>
+                          End: {r.dateTo ? formatDate(r.dateTo) : "-"} - {r.timeTo ? `${r.timeTo}h` : "-"}
+                        </span>
                         <span>
                           <MapPin size={16} style={{ marginRight: 5, verticalAlign: "-2px" }}/>
                           {r.location || "-"}
@@ -262,11 +264,11 @@ export default function ManageEventPage() {
                         </span>
                         <span className="resource-type">
                           <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
-                          {formatDate(s.dateFrom)} - {s.timeFrom}
+                          {formatDate(s.dateFrom)} - {s.timeFrom}h
                         </span>
                         <span className="resource-type">
                           <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
-                          {formatDate(s.dateTo)} - {s.timeTo}
+                          {formatDate(s.dateTo)} - {s.timeTo}h
                         </span>
                       </div>
                       <div className="resource-actions">

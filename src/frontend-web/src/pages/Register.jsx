@@ -32,7 +32,6 @@ export default function Register() {
 
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
 
   const nameRegex = /^.{3,}$/;
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,7 +53,6 @@ export default function Register() {
     setForm({ ...form, [e.target.name]: e.target.value });
     setErrors({});
     setApiError('');
-    setSuccessMsg('');
   }
 
   const handleSubmit = async e => {
@@ -83,13 +81,11 @@ export default function Register() {
       localStorage.setItem('role', response.data.role);
       localStorage.setItem('userId', response.data.userId);
 
-      setSuccessMsg('Registration successful! Redirecting...');
-      setTimeout(() => {
-        if (response.data.role === "organizer") navigate(`/organizer/${response.data.userId}`);
-        else if (response.data.role === "supplier") navigate(`/supplier/${response.data.userId}`);
-      }, 1200);
+      if (response.data.role === "organizer") navigate(`/organizer/${response.data.userId}`);
+      else if (response.data.role === "supplier") navigate(`/supplier/${response.data.userId}`);
     }
     catch (err) {
+      console.error("Registration error details:", err);
       setApiError(err.response?.data || "Registration error");
     }
     finally
@@ -216,7 +212,6 @@ export default function Register() {
         )}
 
         {apiError && <div className="api-error">{apiError}</div>}
-        {successMsg && <div className="success-msg">{successMsg}</div>}
 
         <p className="login-link">
           Already have an account?{' '}
