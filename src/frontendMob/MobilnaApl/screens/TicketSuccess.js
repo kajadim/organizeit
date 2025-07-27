@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-
+import {API_URL} from '@env';
 const { width } = Dimensions.get("window");
 
 export default function TicketSuccess() {

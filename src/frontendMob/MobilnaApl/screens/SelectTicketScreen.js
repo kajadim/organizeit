@@ -9,6 +9,8 @@ import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from "axios";
+import {API_URL} from '@env';
+
 const MAP_HEIGHT = 256;
 
 export default function BuyTicketScreen() {
@@ -52,7 +54,7 @@ export default function BuyTicketScreen() {
         if (userData) {
           const user = JSON.parse(userData);
           const userId = user.userId || user._id || user.id;
-          const res = await axios.get(`http://192.168.1.133:7155/api/User/${userId}`);
+          const res = await axios.get(`${API_URL}/User/${userId}`);
           setUserBalance(res.data.balance);
         }
       } catch (err) {
@@ -87,7 +89,7 @@ export default function BuyTicketScreen() {
         }));
 
       // Pošalji zahtev BEZ OBZIRA da li su prazni nizovi
-      await axios.post('http://192.168.1.133:7155/api/User/buy', {
+      await axios.post(`${API_URL}/api/User/buy`, {
         userId: userId,
         eventId: event.id,
         userTicketSelection,

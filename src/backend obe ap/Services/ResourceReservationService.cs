@@ -23,15 +23,63 @@ namespace backend_obe_ap.Services
         }
 
 
-        public async Task<List<ResourceReservation>> GetAvailableForPurchaseByEvent(string eventId)
+        public async Task<List<ResourceReservationView>> GetAvailableForPurchaseByEvent(string eventId)
         {
+            if (!ObjectId.TryParse(eventId, out _))
+                return null;
+
             var filter = Builders<ResourceReservation>.Filter.And(
                 Builders<ResourceReservation>.Filter.Eq(rr => rr.EventId, eventId),
                 Builders<ResourceReservation>.Filter.Eq(rr => rr.IsForPurchase, true),
                 Builders<ResourceReservation>.Filter.Where(rr => rr.Amount > rr.Sold)
             );
 
-            return await _reservations.Find(filter).ToListAsync();
+            var reservations = await _reservations.Find(filter).ToListAsync();
+
+
+            // skupljam ID od resursa koji se koriste u rezervacijama (distinct) 
+            var resourceIds = reservations.Select(r => r.ResourceId).Distinct().ToList();
+
+            // skupljam info o tim resursima 
+            var resources = await _resources.Find(r => resourceIds.Contains(r.Id)).ToListAsync();
+
+            var result = new List<ResourceReservationView>();
+
+            foreach (var res in reservations)
+            {
+                var resource = resources.FirstOrDefault(r => r.Id == res.ResourceId);
+                if (resource == null) continue;
+
+                int totalReserved = reservations
+                .Where(r => r.ResourceId == res.ResourceId)
+                .Sum(r => r.Amount);
+
+                result.Add(new ResourceReservationView
+                {
+                    ReservationId = res.Id,
+                    ResourceId = res.ResourceId,
+                    ResourceType = resource.Type,
+                    ResourceDescription = resource.Description,
+                    SupplierId = resource.SupplierId,
+                    Amount = res.Amount,
+                    Location = res.Location,
+                    Latitude = res.Latitude,
+                    Longitude = res.Longitude,
+                    TimeFrom = res.TimeFrom,
+                    TimeTo = res.TimeTo,
+                    DateFrom = res.DateFrom,
+                    DateTo = res.DateTo,
+                    SubeventId = res.SubeventId,
+                    TotalAmount = resource.TotalAmount,
+                    TotalReserved = totalReserved,
+                    Price = res.Price,
+                    IsForPurchase = res.IsForPurchase,
+                    IsFree = res.IsFree
+                });
+            }
+
+            return result;
+
         }
 
         public async Task<ResourceReservation> GetById(string resourceReservationId)

@@ -8,6 +8,7 @@ import {
   View,
   Switch,
 } from "react-native";
+import {API_URL} from '@env';
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -29,7 +30,7 @@ export default function LoginScreen({ navigation }) {
 
   try {
     setLoading(true);
-    const response = await fetch("http://192.168.1.133:7155/api/Auth/login", {
+    const response = await fetch(`${API_URL}/Auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

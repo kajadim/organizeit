@@ -5,7 +5,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { useNavigation, useRoute } from "@react-navigation/native";
-
+import {API_URL} from '@env';
 export default function AvailableResourcesScreen() {
   const navigation = useNavigation();
   const route = useRoute();
@@ -21,7 +21,7 @@ export default function AvailableResourcesScreen() {
     const fetchResources = async () => {
       try {
         const res = await axios.get(
-          `http://192.168.1.133:7155/api/ResourceReservation/event/${eventId}`
+          `${API_URL}/ResourceReservation/event/${eventId}`
         );
         const forPurchase = (res.data || []).filter((r) => r.isForPurchase);
 
@@ -33,7 +33,7 @@ export default function AvailableResourcesScreen() {
         ];
         if (uniqueSubIds.length > 0) {
           const subRes = await axios.get(
-            `http://192.168.1.133:7155/api/subevent/by-event/${eventId}`
+            `${API_URL}/subevent/by-event/${eventId}`
           );
           let subeventMap = {};
           (subRes.data || []).forEach((s) => {

@@ -3,6 +3,7 @@ import { View, Text, FlatList, StyleSheet, TouchableOpacity } from "react-native
 import { useNotification } from "../contexts/NotificationContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import {API_URL} from '@env';
 //Notifikacije
 export default function NotificationScreen() {
   const { notifications, markAllAsRead } = useNotification();

@@ -4,10 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from "axios";
+import {API_URL} from '@env';
 
-const API_BASE = "http://192.168.1.133:7155/api/User";
-const API_TICKET_TYPE = "http://192.168.1.133:7155/api/ticket-types";
-const API_EVENTS = "http://192.168.1.133:7155/api/Events"; 
+const API_BASE = `${API_URL}/User`;
+const API_TICKET_TYPE = `${API_URL}/ticket-types`;
+const API_EVENTS = `${API_URL}/Events`; 
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
