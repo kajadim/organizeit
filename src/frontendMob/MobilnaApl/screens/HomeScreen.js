@@ -13,6 +13,7 @@ import {
   Pressable,
   Dimensions,
 } from "react-native";
+import {API_URL} from '@env';
 import { Ionicons, Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import axios from "axios";
@@ -21,7 +22,7 @@ import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RefreshControl } from "react-native";
-const API_URL = "http://192.168.1.133:7155/api/Events";
+const API_URL_EVENTS = `${API_URL}/Events`;
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {
@@ -52,7 +53,7 @@ const HomeScreen = () => {
     const fetchEvents = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(API_URL);
+        const res = await axios.get(API_URL_EVENTS);
         setEvents(res.data);
       } catch (err) {
         console.error("Greska pri ocitavanju evenata!", err);
@@ -94,7 +95,7 @@ const HomeScreen = () => {
   const start = Date.now();
 
   try {
-    const res = await axios.get(API_URL);
+    const res = await axios.get(API_URL_EVENTS);
 
     //refresh traje
     const elapsed = Date.now() - start;

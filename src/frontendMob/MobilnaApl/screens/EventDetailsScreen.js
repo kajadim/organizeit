@@ -13,8 +13,9 @@ import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Circle } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
+import {API_URL} from '@env';
 
-const API_URL = "http://192.168.1.133:7155/api/Events";
+const API_URL_EVENTS = `${API_URL}/Events`;
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
 
@@ -30,7 +31,7 @@ export default function EventDetailsScreen() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`${API_URL}/${id}`);
+        const res = await fetch(`${API_URL_EVENTS}/${id}`);
         if (!res.ok) throw new Error("Ne postoji event");
         const data = await res.json();
         setEvent(data);
@@ -48,7 +49,7 @@ export default function EventDetailsScreen() {
     if (!event?.organizerId) return;
     const fetchOrganizer = async () => {
       try {
-        const res = await fetch(`http://192.168.1.133:7155/api/organizers/${event.organizerId}`);
+        const res = await fetch(`${API_URL}/organizers/${event.organizerId}`);
         if (!res.ok) throw new Error("Ne postoji organizer");
         const data = await res.json();
         setOrganizer(data);

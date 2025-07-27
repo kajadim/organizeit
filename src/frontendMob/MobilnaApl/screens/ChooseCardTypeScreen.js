@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import {API_URL} from '@env';
 import {
   View,
   Text,
@@ -25,7 +26,7 @@ export default function ChooseCardTypeScreen() {
     const fetchTicketTypes = async () => {
       try {
         const res = await axios.get(
-          `http://192.168.1.133:7155/api/ticket-types/event/${eventId}`
+          `${API_URL}/ticket-types/event/${eventId}`
         );
         setTicketTypes(res.data);
 

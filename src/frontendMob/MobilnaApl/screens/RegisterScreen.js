@@ -10,6 +10,7 @@ import {
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {API_URL} from '@env';
 
 const PASSWORD_REGEX =
   /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+=\[\]{};':"\\|,.<>/?]).{8,}$/;
@@ -53,7 +54,7 @@ const RegisterScreen = ({ navigation }) => {
     try {
       setLoading(true);
       const response = await fetch(
-        "http://192.168.1.133:7155/api/Auth/register",
+        `${API_URL}/Auth/register`,
         {
           method: "POST",
           headers: {
