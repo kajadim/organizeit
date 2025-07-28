@@ -32,5 +32,13 @@ namespace backend_obe_ap.Controllers
             return Ok(result);
         }
 
+        [HttpPut]
+        public async Task<ActionResult> EditSubevent([FromBody] EditSubeventDto dto)
+        {
+            var ok = await _service.EditSubevent(dto);
+            if (!ok) return NotFound();
+            return Ok();
+        }
+
     }
 }
