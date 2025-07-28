@@ -9,6 +9,7 @@ import Loader from "./Loader";
 import { Calendar, MapPin } from "lucide-react";
 import ResourceReservationPage from "./ResourceReservationPage";
 import AddSubeventModal from "./AddSubeventModal"
+import EditSubeventModal from "./EditSubeventModal";
 
   function formatDate(dateStr) {
     if (!dateStr) return "-";
@@ -31,6 +32,9 @@ export default function ManageEventPage() {
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
   const [loading, setLoading] = useState(false)
+
+  const [editSubeventModalOpen, setEditSubeventModalOpen] = useState(false);
+  const [editSubevent, setEditSubevent] = useState(null);
 
   const resourceTypes = useMemo(() => {
     const set = new Set();
@@ -117,6 +121,11 @@ export default function ManageEventPage() {
     } catch {
       alert("Failed to add subevent");
     }
+  };
+
+  const handleEditSubevent = (subevent) => {
+    setEditSubevent(subevent);
+    setEditSubeventModalOpen(true);
   };
 
   if (loading) return <Loader />;
@@ -272,7 +281,7 @@ export default function ManageEventPage() {
                         </span>
                       </div>
                       <div className="resource-actions">
-                        <button className="edit-btn">
+                        <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
                           <FaEdit />
                         </button>
                         <button
@@ -295,6 +304,28 @@ export default function ManageEventPage() {
                 eventZoneRadius={event.zoneRadius}
                 eventStartDate={event.startDate}
                 eventEndDate={event.endDate}
+              />
+              <EditSubeventModal
+                open={editSubeventModalOpen}
+                onClose={() => setEditSubeventModalOpen(false)}
+                subevent={editSubevent}
+                onUpdate={async (updated) => {
+                  try {
+                    await api.put("/subevent", updated);
+                    setEditSubeventModalOpen(false);
+                    await fetchSubevents();
+                    const res = await api.get(`/resourcereservation/event/${eventId}`);
+                    setResources(res.data);
+                  } catch {
+                    alert("Failed to edit subevent.");
+                  }
+                }}
+                eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
+                eventZoneRadius={event?.zoneRadius}
+                eventStartDate={event?.startDate}
+                eventEndDate={event?.endDate}
+                eventStartTime={event?.startTime}
+                eventEndTime={event?.endTime}
               />
             </div>
           )}
