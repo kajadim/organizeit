@@ -8,12 +8,14 @@ namespace backend_obe_ap.Services
     public class SubeventService
     {
         private readonly IMongoCollection<Subevent> _subevents;
+        private readonly IMongoCollection<ResourceReservation> _reservations;
 
         public SubeventService(IOptions<MongoDbSettings> settings)
         {
             var client = new MongoClient(settings.Value.ConnectionString);
             var database = client.GetDatabase(settings.Value.DatabaseName);
             _subevents = database.GetCollection<Subevent>(settings.Value.SubeventsCollectionName);
+            _reservations = database.GetCollection<ResourceReservation>("ResourceReservations");
         }
 
         public async Task<List<SubeventDto>> GetByEventId(string eventId)
@@ -111,6 +113,32 @@ namespace backend_obe_ap.Services
                      Math.Sin(dLng / 2) * Math.Sin(dLng / 2);
             var c = 2 * Math.Atan2(Math.Sqrt(aa), Math.Sqrt(1 - aa));
             return R * c;
+        }
+
+        public async Task<bool> EditSubevent(EditSubeventDto dto)
+        {
+            var filter = Builders<Subevent>.Filter.Eq(s => s.Id, dto.Id);
+            var update = Builders<Subevent>.Update
+                .Set(s => s.Name, dto.Name)
+                .Set(s => s.DateFrom, dto.DateFrom)
+                .Set(s => s.DateTo, dto.DateTo)
+                .Set(s => s.TimeFrom, dto.TimeFrom)
+                .Set(s => s.TimeTo, dto.TimeTo)
+                .Set(s => s.Latitude, dto.Latitude)
+                .Set(s => s.Longitude, dto.Longitude)
+                .Set(s => s.Location, dto.Location);
+
+            var result = await _subevents.UpdateOneAsync(filter, update);
+
+            var reservationFilter = Builders<ResourceReservation>.Filter.Eq(r => r.SubeventId, dto.Id);
+            var reservationUpdate = Builders<ResourceReservation>.Update
+                .Set(r => r.Location, dto.Location)
+                .Set(r => r.Latitude, dto.Latitude)
+                .Set(r => r.Longitude, dto.Longitude);
+
+            await _reservations.UpdateManyAsync(reservationFilter, reservationUpdate);
+
+            return result.ModifiedCount > 0;
         }
 
     }
