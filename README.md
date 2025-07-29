@@ -78,11 +78,24 @@ Sva podešavanja za konekciju sa bazom podataka i JWT autentikaciju već su uklj
 }
 ```
 
--Frontend (web): U src/frontend-web/src/api.js podesite baseURL na:
+-Frontend (web): U src/frontend-web/src/api.js podesite baseURL:
 
 ```json
 baseURL: 'http://localhost:5148/api'
 ```
+
+-Frontend (mob):U folderu src/frontendMob/MobilnaApl kreirajte .env fajl sa sledećim sadržajem:
+
+```json
+API_URL=http://<vaša-IP-adresa>:<backend-port>/api
+```
+
+Umesto <vaša-IP-adresa>, unesite lokalnu IP adresu računara na kojem je pokrenut backend.
+Port je isti kao onaj koji koristite za backend API (npr. 7155).
+IP adresu možete pronaći komandom:
+Windows: ipconfig (pogledati IPv4 address)
+macOS/Linux: ifconfig ili ip a
+Mobilni telefon i računar moraju biti na istoj Wi-Fi mreži, kako bi Expo aplikacija mogla da pristupi backendu.
 
 ## Instalacija i pokretanje
 
