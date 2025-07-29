@@ -78,29 +78,29 @@ Sva podešavanja za konekciju sa bazom podataka i JWT autentikaciju već su uklj
 }
 ```
 
--Frontend (web): U src/frontend-web/src/api.js podesite baseURL:
+-Frontend (web): U src/frontend-web/src/api.js treba podesiti baseURL:
 
 ```json
 baseURL: 'http://localhost:5148/api'
 ```
 
--Frontend (mob):U folderu src/frontendMob/MobilnaApl kreirajte .env fajl sa sledećim sadržajem:
+-Frontend (mob):U folderu src/frontendMob/MobilnaApl kreirati .env fajl sa sledećim sadržajem:
 
 ```json
 API_URL=http://<vaša-IP-adresa>:<backend-port>/api
 ```
 
-Umesto <vaša-IP-adresa>, unesite lokalnu IP adresu računara na kojem je pokrenut backend.  
-Port je isti kao onaj koji koristite za backend API (npr. 7155).  
-IP adresu možete pronaći komandom:
+Umesto <vaša-IP-adresa>, podesiti lokalnu IP adresu računara na kojem je pokrenut backend.  
+Port je isti kao onaj koji se koristi za backend API (npr. 7155).  
+IP adresu se može pronaći komandom:
 
-# Windows:
+### Windows:
 
 ```bash
 ipconfig (pogledati IPv4 address)
 ```
 
-# macOS/Linux:
+### macOS/Linux:
 
 ```bash
 ifconfig
