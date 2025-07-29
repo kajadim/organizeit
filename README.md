@@ -90,11 +90,22 @@ baseURL: 'http://localhost:5148/api'
 API_URL=http://<vaša-IP-adresa>:<backend-port>/api
 ```
 
-Umesto <vaša-IP-adresa>, unesite lokalnu IP adresu računara na kojem je pokrenut backend.
-Port je isti kao onaj koji koristite za backend API (npr. 7155).
+Umesto <vaša-IP-adresa>, unesite lokalnu IP adresu računara na kojem je pokrenut backend.  
+Port je isti kao onaj koji koristite za backend API (npr. 7155).  
 IP adresu možete pronaći komandom:
-Windows: ipconfig (pogledati IPv4 address)
-macOS/Linux: ifconfig ili ip a
+
+# Windows:
+
+```bash
+ipconfig (pogledati IPv4 address)
+```
+
+# macOS/Linux:
+
+```bash
+ifconfig
+```
+
 Mobilni telefon i računar moraju biti na istoj Wi-Fi mreži, kako bi Expo aplikacija mogla da pristupi backendu.
 
 ## Instalacija i pokretanje
