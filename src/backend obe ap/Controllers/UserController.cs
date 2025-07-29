@@ -9,6 +9,7 @@ namespace backend_obe_ap.Controllers
     public class UserController : ControllerBase
     {
         private readonly UserService _userService;
+
         public UserController(UserService userService)
         {
             _userService = userService;
@@ -23,6 +24,7 @@ namespace backend_obe_ap.Controllers
 
             return Ok(user);
         }
+
         [HttpGet]
         public async Task<ActionResult<List<UserDto>>> GetAll()
         {
@@ -43,6 +45,19 @@ namespace backend_obe_ap.Controllers
                 return BadRequest("Kupovina nije uspela. Proverite stanje karata, resursa ili balansa.");
 
             return Ok(new { message = "Kupovina uspela." });
+        }
+
+        [HttpPost("deposit")]
+        public async Task<IActionResult> Deposit([FromBody] DepositRequestDto dto)
+        {
+            if (dto == null || string.IsNullOrWhiteSpace(dto.UserId) || dto.Amount <= 0)
+                return BadRequest("Invalid deposit request.");
+
+            var newBalance = await _userService.DepositAsync(dto.UserId, dto.Amount);
+            if (newBalance == null)
+                return NotFound("User not found.");
+
+            return Ok(new { balance = newBalance });
         }
     }
 }
