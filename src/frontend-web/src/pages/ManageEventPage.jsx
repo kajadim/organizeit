@@ -8,15 +8,15 @@ import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import Loader from "./Loader";
 import { Calendar, MapPin } from "lucide-react";
 import ResourceReservationPage from "./ResourceReservationPage";
-import AddSubeventModal from "./AddSubeventModal"
+import AddSubeventModal from "./AddSubeventModal";
 import EditSubeventModal from "./EditSubeventModal";
 
-  function formatDate(dateStr) {
-    if (!dateStr) return "-";
-    let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
-    if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
-    return dateStr;
-  }
+function formatDate(dateStr) {
+  if (!dateStr) return "-";
+  let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
+  if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
+  return dateStr;
+}
 
 export default function ManageEventPage() {
   const { orgId, eventId } = useParams();
@@ -31,7 +31,13 @@ export default function ManageEventPage() {
   const [tab, setTab] = useState("resources");
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
-  const [loading, setLoading] = useState(false)
+  const [ticketStats, setTicketStats] = useState({
+    totalSold: 0,
+    totalRemaining: 0,
+    totalRevenue: 0
+  });
+  const [freeEventAttendees, setFreeEventAttendees] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   const [editSubeventModalOpen, setEditSubeventModalOpen] = useState(false);
   const [editSubevent, setEditSubevent] = useState(null);
@@ -48,18 +54,34 @@ export default function ManageEventPage() {
     async function fetchAll() {
       setLoading(true);
       try {
-        const [eventRes, reservationsRes, supplierRes, subeventsRes, ticketRes] = await Promise.all([
+        const [
+          eventRes,
+          reservationsRes,
+          supplierRes,
+          subeventsRes,
+          ticketRes,
+          ticketStatsRes
+        ] = await Promise.all([
           api.get(`/events/${eventId}`),
           api.get(`/resourcereservation/event/${eventId}`),
           api.get(`/resourcereservation/suppliers-with-available-resources`),
           api.get(`/subevent/by-event/${eventId}`),
-          api.get(`/ticket-types/event/${eventId}`)
+          api.get(`/ticket-types/event/${eventId}`),
+          api.get(`/ticket-types/stats/${eventId}`)
         ]);
         setEvent(eventRes.data);
         setResources(reservationsRes.data);
         setSuppliers(supplierRes.data);
         setSubevents(subeventsRes.data);
         setTicketTypes(ticketRes.data);
+        setTicketStats(ticketStatsRes.data);
+
+        if (eventRes.data?.isFree) {
+          const freeCountRes = await api.get(`/user/user/count/free-event/${eventId}`);
+          setFreeEventAttendees(freeCountRes.data.attendees || 0);
+        } else {
+          setFreeEventAttendees(0);
+        }
       } catch (err) {
         setApiError("Failed to load data.");
       } finally {
@@ -241,7 +263,13 @@ export default function ManageEventPage() {
             </div>
           )}
           {tab === "tickets" && (
-            <ManageEventPageTickets ticketTypes={ticketTypes} />
+            <ManageEventPageTickets
+              ticketTypes={ticketTypes}
+              isFree={event?.isFree}
+              ticketStats={ticketStats}
+              freeEventAttendees={freeEventAttendees}
+              maxPeople={event?.maxPeople}
+            />
           )}
           {tab === "schedule" && (
             <div>
@@ -254,46 +282,46 @@ export default function ManageEventPage() {
               </div>
               <div>
                 {subevents.length === 0 ? (
-                <div style={{ color: "#888" }}>No subevents for this event.</div>
+                  <div style={{ color: "#888" }}>No subevents for this event.</div>
                 ) : (
-                subevents.map(s => {
-                  return (
-                    <div className="resource-card" key={s.id || s._id}>
-                      <div className="resource-main">
-                        <span className="resource-name">{s.name}</span>
-                        <span className="resource-type">
-                          <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
-                          {formatDate(s.dateFrom)} - {formatDate(s.dateTo)}
-                        </span>
+                  subevents.map(s => {
+                    return (
+                      <div className="resource-card" key={s.id || s._id}>
+                        <div className="resource-main">
+                          <span className="resource-name">{s.name}</span>
+                          <span className="resource-type">
+                            <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
+                            {formatDate(s.dateFrom)} - {formatDate(s.dateTo)}
+                          </span>
+                        </div>
+                        <div className="resource-info">
+                          <span style={{ flexBasis: "100%", width: "100%" }}>
+                            <MapPin size={16} style={{ marginRight: 5, verticalAlign: "-2px" }}/>
+                            {s.location || "-"}
+                          </span>
+                          <span className="resource-type">
+                            <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
+                            {formatDate(s.dateFrom)} - {s.timeFrom}h
+                          </span>
+                          <span className="resource-type">
+                            <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
+                            {formatDate(s.dateTo)} - {s.timeTo}h
+                          </span>
+                        </div>
+                        <div className="resource-actions">
+                          <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
+                            <FaEdit />
+                          </button>
+                          <button
+                            className="delete-btn"
+                          >
+                            <FaTrash />
+                          </button>
+                        </div>
                       </div>
-                      <div className="resource-info">
-                        <span style={{ flexBasis: "100%", width: "100%" }}>
-                          <MapPin size={16} style={{ marginRight: 5, verticalAlign: "-2px" }}/>
-                          {s.location || "-"}
-                        </span>
-                        <span className="resource-type">
-                          <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
-                          {formatDate(s.dateFrom)} - {s.timeFrom}h
-                        </span>
-                        <span className="resource-type">
-                          <Calendar size={16} style={{ marginRight: 6, verticalAlign: "-2px" }}/>
-                          {formatDate(s.dateTo)} - {s.timeTo}h
-                        </span>
-                      </div>
-                      <div className="resource-actions">
-                        <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
-                          <FaEdit />
-                        </button>
-                        <button
-                          className="delete-btn"
-                        >
-                          <FaTrash />
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })
-              )}
+                    )
+                  })
+                )}
               </div>
               <AddSubeventModal
                 open={showAddSubeventModal}
