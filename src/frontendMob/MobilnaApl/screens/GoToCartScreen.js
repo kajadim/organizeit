@@ -9,7 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 
-export default function ResourceCartScreen() {
+export default function GoToCartScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const { event, selectedResources = [], selectedCards = [] } = route.params;

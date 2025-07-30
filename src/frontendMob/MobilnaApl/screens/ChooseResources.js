@@ -211,7 +211,7 @@ export default function ChooseResourcesScreen() {
         <TouchableOpacity
           style={styles.cartBtn}
           onPress={() => {
-            navigation.navigate("ResourceCart", {
+            navigation.navigate("GoToCart", {
               event,
               selectedResources: cart,
               selectedCards,

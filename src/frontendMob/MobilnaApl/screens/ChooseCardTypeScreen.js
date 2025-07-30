@@ -124,7 +124,7 @@ export default function ChooseCardTypeScreen() {
         <TouchableOpacity
           style={[styles.cartBtn]}
           onPress={() => {
-            navigation.navigate("ResourceCart", {
+            navigation.navigate("GoToCart", {
               event,
               selectedResources,
               selectedCards: ticketTypes
