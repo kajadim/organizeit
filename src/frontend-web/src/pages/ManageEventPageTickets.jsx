@@ -2,18 +2,29 @@ import React from 'react';
 import './ManageEventPageTickets.css';
 import { FaUserFriends, FaTicketAlt, FaEuroSign } from 'react-icons/fa';
 
-function ManageEventPageTickets({ ticketTypes }) {
+const colorMap = {
+  standard: '#4a90e2',
+  vip: '#a86be8',
+  backstage: '#63ab67',
+};
+
+function ManageEventPageTickets({ ticketTypes, isFree, ticketStats }) {
   const tickets = ticketTypes || [];
 
   const totalSold = tickets.reduce((acc, t) => acc + t.sold, 0);
   const totalAvailable = tickets.reduce((acc, t) => acc + t.quantity, 0);
   const totalIncome = tickets.reduce((acc, t) => acc + t.sold * t.price, 0);
 
-  const colorMap = {
-    standard: '#4a90e2',
-    vip: '#a86be8',
-    backstage: '#63ab67',
-  };
+  if (isFree) {
+    return (
+      <div className="free-event-registered">
+        <FaUserFriends size={30} color="#3b3f94" />
+        <div className="free-event-text">
+          Prijavljeno korisnika: {ticketStats.totalSold}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="tickets-tab-container">
