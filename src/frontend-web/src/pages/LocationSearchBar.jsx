@@ -9,8 +9,7 @@ async function fetchLocations(query) {
   return await res.json();
 }
 
-export default function LocationSearchBar({ onSelect }) {
-  const [input, setInput] = useState("");
+export default function LocationSearchBar({ value, setValue, onSelect }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -18,7 +17,7 @@ export default function LocationSearchBar({ onSelect }) {
 
   const handleChange = (e) => {
     const value = e.target.value;
-    setInput(value);
+    setValue(value);
     setErr("");
     setResults([]);
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -44,7 +43,7 @@ export default function LocationSearchBar({ onSelect }) {
   };
 
   const handleSelect = (loc) => {
-    setInput(loc.display_name);
+    setValue(loc.display_name);
     setResults([]);
     setErr("");
     onSelect(loc);
@@ -55,7 +54,7 @@ export default function LocationSearchBar({ onSelect }) {
       <input
         type="text"
         placeholder="Search location (e. g. Beograd, Kragujevac)..."
-        value={input}
+        value={value}
         onChange={handleChange}
         style={{ width: "100%", padding: 8, fontSize: 16 }}
         autoComplete="off"
