@@ -1,15 +1,25 @@
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import {API_URL} from '@env';
-export default function AvailableResourcesScreen() {
+import { API_URL } from "@env";
+export default function ChooseResourcesScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { event, eventId, selectedResources = [], selectedCards = [] } = route.params;
+  const {
+    event,
+    eventId,
+    selectedResources = [],
+    selectedCards = [],
+  } = route.params;
 
   const [resources, setResources] = useState([]);
   const [subevents, setSubevents] = useState({});
@@ -50,18 +60,29 @@ export default function AvailableResourcesScreen() {
 
   // Kad se selectedResources promene (ili prvi put), osveži quantities!
   useEffect(() => {
+    if (!selectedResources || selectedResources.length === 0) {
+      setQuantities({});
+      setCart([]);
+      return;
+    }
+
     let q = {};
-    (selectedResources || []).forEach((item) => {
+    selectedResources.forEach((item) => {
       q[item.reservationId] = item.quantity;
     });
     setQuantities(q);
-    setCart(selectedResources); // Kad se vratiš iz korpe, ažuriraj i cart!
+    setCart(selectedResources);
   }, [selectedResources]);
 
   // Dodavanje u korpu
   const addToCart = (reservation) => {
     const qty = quantities[reservation.reservationId] || 0;
     if (qty < 1) return;
+
+    const subeventName = reservation.subeventId
+      ? subevents[reservation.subeventId] || "Subevent"
+      : "Main event";
+
     setCart((prev) => {
       const filtered = prev.filter(
         (item) => item.reservationId !== reservation.reservationId
@@ -69,8 +90,11 @@ export default function AvailableResourcesScreen() {
       return [
         ...filtered,
         {
-          ...reservation,
+          reservationId: reservation.reservationId,
+          name: reservation.resourceType,
+          subevent: subeventName,
           quantity: qty,
+          price: reservation.price || 0,
         },
       ];
     });
@@ -161,7 +185,9 @@ export default function AvailableResourcesScreen() {
                   {/* PLUS */}
                   <TouchableOpacity
                     style={styles.qtyBtn}
-                    onPress={() => handleIncrease(r.reservationId, availableAmount)}
+                    onPress={() =>
+                      handleIncrease(r.reservationId, availableAmount)
+                    }
                   >
                     <Text style={styles.qtyBtnText}>+</Text>
                   </TouchableOpacity>
@@ -181,24 +207,25 @@ export default function AvailableResourcesScreen() {
         )}
       </ScrollView>
       <View style={styles.bottomBox}>
-        <Text style={styles.totalPrice}>
-          Resources price: {totalPrice}$
-        </Text>
+        <Text style={styles.totalPrice}>Resources price: {totalPrice}$</Text>
         <TouchableOpacity
           style={styles.cartBtn}
-          onPress={() =>
-            navigation.navigate("SelectTicket", {
+          onPress={() => {
+            navigation.navigate("GoToCart", {
               event,
               selectedResources: cart,
-              selectedCards, 
-            })
-          }
+              selectedCards,
+            });
+          }}
           disabled={cart.length === 0}
         >
-          <Text style={styles.cartText}>
-            GO TO CART ({cart.length})
-          </Text>
-          <Ionicons name="arrow-forward" size={19} color="#fff" style={{ marginLeft: 7 }} />
+          <Text style={styles.cartText}>GO TO CART ({cart.length})</Text>
+          <Ionicons
+            name="arrow-forward"
+            size={19}
+            color="#fff"
+            style={{ marginLeft: 7 }}
+          />
         </TouchableOpacity>
       </View>
     </View>

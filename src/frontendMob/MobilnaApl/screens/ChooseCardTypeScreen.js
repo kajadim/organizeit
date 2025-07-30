@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {API_URL} from '@env';
+import { API_URL } from "@env";
 import {
   View,
   Text,
@@ -16,7 +16,13 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 export default function ChooseCardTypeScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { eventId, selectedCards = [], onSelect } = route.params;
+  const {
+    event,
+    eventId,
+    selectedCards = [],
+    selectedResources = [],
+    onSelect,
+  } = route.params;
 
   const [ticketTypes, setTicketTypes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,9 +31,7 @@ export default function ChooseCardTypeScreen() {
   useEffect(() => {
     const fetchTicketTypes = async () => {
       try {
-        const res = await axios.get(
-          `${API_URL}/ticket-types/event/${eventId}`
-        );
+        const res = await axios.get(`${API_URL}/ticket-types/event/${eventId}`);
         setTicketTypes(res.data);
 
         // Prepiši količine iz prethodnog izbora (ako ga ima)
@@ -54,18 +58,10 @@ export default function ChooseCardTypeScreen() {
     }));
   };
 
-  // Dodaj sve karte sa količinom > 0
-  const handleAdd = () => {
-    const selected = ticketTypes
-      .map((t) => ({
-        ...t,
-        quantity: quantities[t.id] || 0,
-      }))
-      .filter((t) => t.quantity > 0);
-
-    if (onSelect) onSelect(selected); // pozovi callback
-    navigation.goBack();
-  };
+  const totalSelected = Object.values(quantities).reduce(
+    (sum, val) => sum + (val || 0),
+    0
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -80,7 +76,7 @@ export default function ChooseCardTypeScreen() {
 
         {/* List */}
         <Text style={styles.sectionTitle}>Ticket types</Text>
-        <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
           {loading ? (
             <ActivityIndicator
               size="large"
@@ -104,7 +100,9 @@ export default function ChooseCardTypeScreen() {
                     >
                       <Text style={styles.qtyBtnText}>-</Text>
                     </TouchableOpacity>
-                    <Text style={styles.qtyNum}>{quantities[ticket.id] || 0}</Text>
+                    <Text style={styles.qtyNum}>
+                      {quantities[ticket.id] || 0}
+                    </Text>
                     <TouchableOpacity
                       style={styles.qtyBtn}
                       onPress={() =>
@@ -121,12 +119,30 @@ export default function ChooseCardTypeScreen() {
         </ScrollView>
       </View>
 
-      {/* Add dugme fiksirano dole */}
-      <View style={styles.addBtnWrap}>
-        <TouchableOpacity style={styles.addBtn} onPress={handleAdd}>
-          <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 19 }}>
-            Add
-          </Text>
+      {/* GO TO CART DUGME */}
+      <View style={styles.cartBtnWrap}>
+        <TouchableOpacity
+          style={[styles.cartBtn]}
+          onPress={() => {
+            navigation.navigate("GoToCart", {
+              event,
+              selectedResources,
+              selectedCards: ticketTypes
+                .map((t) => ({
+                  ...t,
+                  quantity: quantities[t.id] || 0,
+                }))
+                .filter((t) => t.quantity > 0),
+            });
+          }}
+        >
+          <Text style={styles.cartText}>GO TO CART ({totalSelected})</Text>
+          <Ionicons
+            name="arrow-forward"
+            size={20}
+            color="#fff"
+            style={{ marginLeft: 6 }}
+          />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -200,22 +216,28 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#222",
   },
-  addBtnWrap: {
+  cartBtnWrap: {
     position: "absolute",
-    left: 0,
-    right: 0,
     bottom: 20,
+    left: 16,
+    right: 16,
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 16,
   },
-  addBtn: {
+  cartBtn: {
     backgroundColor: "#564DFE",
-    borderRadius: 18,
-    paddingVertical: 16,
-    marginBottom:25,
-    width: "100%",
-    alignItems: "center",
+    borderRadius: 13,
+    paddingVertical: 13,
+    paddingHorizontal: 32,
+    flexDirection: "row",
     justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 30,
+    opacity: 1,
+  },
+  cartText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "bold",
+    letterSpacing: 1.1,
   },
 });
