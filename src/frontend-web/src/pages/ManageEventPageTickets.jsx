@@ -8,19 +8,21 @@ const colorMap = {
   backstage: '#63ab67',
 };
 
-function ManageEventPageTickets({ ticketTypes, isFree, ticketStats }) {
+function ManageEventPageTickets({ ticketTypes, isFree, ticketStats, freeEventAttendees }) {
   const tickets = ticketTypes || [];
 
   const totalSold = tickets.reduce((acc, t) => acc + t.sold, 0);
   const totalAvailable = tickets.reduce((acc, t) => acc + t.quantity, 0);
   const totalIncome = tickets.reduce((acc, t) => acc + t.sold * t.price, 0);
 
+  const ticketsAvailable = totalAvailable - totalSold;
+
   if (isFree) {
     return (
       <div className="free-event-registered">
         <FaUserFriends size={30} color="#3b3f94" />
         <div className="free-event-text">
-          Prijavljeno korisnika: {ticketStats.totalSold}
+          Prijavljeno korisnika: {freeEventAttendees || ticketStats?.totalSold || 0}
         </div>
       </div>
     );
@@ -37,7 +39,7 @@ function ManageEventPageTickets({ ticketTypes, isFree, ticketStats }) {
         <div className="summary-box">
           <div className="summary-icon"><FaTicketAlt size={20} color="#ad8ded" /></div>
           <div className="label">Tickets available</div>
-          <div className="value">{totalAvailable}</div>
+          <div className="value">{ticketsAvailable}</div>
         </div>
         <div className="summary-box">
           <div className="summary-icon"><FaEuroSign size={20} color="#63ab67" /></div>

@@ -36,6 +36,7 @@ export default function ManageEventPage() {
     totalRemaining: 0,
     totalRevenue: 0
   });
+  const [freeEventAttendees, setFreeEventAttendees] = useState(0);
   const [loading, setLoading] = useState(false);
 
   const [editSubeventModalOpen, setEditSubeventModalOpen] = useState(false);
@@ -74,6 +75,13 @@ export default function ManageEventPage() {
         setSubevents(subeventsRes.data);
         setTicketTypes(ticketRes.data);
         setTicketStats(ticketStatsRes.data);
+
+        if (eventRes.data?.isFree) {
+          const freeCountRes = await api.get(`/user/user/count/free-event/${eventId}`);
+          setFreeEventAttendees(freeCountRes.data.attendees || 0);
+        } else {
+          setFreeEventAttendees(0);
+        }
       } catch (err) {
         setApiError("Failed to load data.");
       } finally {
@@ -259,6 +267,7 @@ export default function ManageEventPage() {
               ticketTypes={ticketTypes}
               isFree={event?.isFree}
               ticketStats={ticketStats}
+              freeEventAttendees={freeEventAttendees}
               maxPeople={event?.maxPeople}
             />
           )}
