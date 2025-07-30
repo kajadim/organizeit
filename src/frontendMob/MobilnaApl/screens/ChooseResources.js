@@ -11,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { API_URL } from "@env";
-export default function AvailableResourcesScreen() {
+export default function ChooseResourcesScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const {
@@ -60,12 +60,18 @@ export default function AvailableResourcesScreen() {
 
   // Kad se selectedResources promene (ili prvi put), osveži quantities!
   useEffect(() => {
+    if (!selectedResources || selectedResources.length === 0) {
+      setQuantities({});
+      setCart([]);
+      return;
+    }
+
     let q = {};
-    (selectedResources || []).forEach((item) => {
+    selectedResources.forEach((item) => {
       q[item.reservationId] = item.quantity;
     });
     setQuantities(q);
-    setCart(selectedResources); // Kad se vratiš iz korpe, ažuriraj i cart!
+    setCart(selectedResources);
   }, [selectedResources]);
 
   // Dodavanje u korpu
@@ -204,13 +210,13 @@ export default function AvailableResourcesScreen() {
         <Text style={styles.totalPrice}>Resources price: {totalPrice}$</Text>
         <TouchableOpacity
           style={styles.cartBtn}
-          onPress={() =>
+          onPress={() => {
             navigation.navigate("ResourceCart", {
               event,
               selectedResources: cart,
               selectedCards,
-            })
-          }
+            });
+          }}
           disabled={cart.length === 0}
         >
           <Text style={styles.cartText}>GO TO CART ({cart.length})</Text>
