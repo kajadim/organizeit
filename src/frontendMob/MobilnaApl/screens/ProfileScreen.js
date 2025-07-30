@@ -1,23 +1,35 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from "axios";
-import {API_URL} from '@env';
-
+const API_URL = "http://192.168.1.133:7155/api";
 const API_BASE = `${API_URL}/User`;
-const API_TICKET_TYPE = `${API_URL}/ticket-types`;
 const API_EVENTS = `${API_URL}/Events`; 
+
+function formatDate(dateStr) {
+  // npr. "2021-10-17T00:00:00" -> "17TH OCT 2021"
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  if (isNaN(date)) return "";
+  // Ručno stavljamo TH, može i dinamički
+  const day = date.getDate();
+  let suffix = "TH";
+  if (day === 1 || day === 21 || day === 31) suffix = "ST";
+  else if (day === 2 || day === 22) suffix = "ND";
+  else if (day === 3 || day === 23) suffix = "RD";
+  return `${day}${suffix} ${date.toLocaleString("en", { month: "short" }).toUpperCase()} ${date.getFullYear()}`;
+}
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [ticketsInfo, setTicketsInfo] = useState([]); // Sve karte sa detaljima
+  const [myEvents, setMyEvents] = useState([]);
 
   useEffect(() => {
-    const fetchUser = async () => {
+    const fetchUserAndEvents = async () => {
       try {
         const userJson = await AsyncStorage.getItem('user');
         if (!userJson) return setLoading(false);
@@ -25,58 +37,36 @@ export default function ProfileScreen() {
         const res = await axios.get(`${API_BASE}/${userObj.userId}`);
         setUser(res.data);
 
-        //čitanje svih tipova karata i eventova ---
-        if (res.data.userTicket && res.data.userTicket.length > 0) {
-          let allTickets = [];
-          for (const userTicket of res.data.userTicket) {
-            if (
-              userTicket.userTicketSelection &&
-              userTicket.userTicketSelection.length > 0
-            ) {
-              for (const selection of userTicket.userTicketSelection) {
-                allTickets.push({
-                  ticketTypeId: selection.ticketTypeId,
-                  amountReserved: selection.amountReserved,
-                  eventId: userTicket.eventId,
-                });
-              }
-            }
-          }
-          // Povuci podatke za svaki ticketType i event
-          const detailedTickets = await Promise.all(
-            allTickets.map(async (t) => {
-              let type = "Unknown";
-              let price = 0;
-              let eventName = "Unknown";
-              try {
-                // Dohvati ticketType
-                const ttRes = await axios.get(`${API_TICKET_TYPE}/${t.ticketTypeId}`);
-                type = ttRes.data.type;
-                price = ttRes.data.price;
-              } catch {}
-              try {
-                // Dohvati ime eventa
-                const evRes = await axios.get(`${API_EVENTS}/${t.eventId}`);
-                eventName = evRes.data.name;
-              } catch {}
-              return {
-                ...t,
-                type,
-                price,
-                eventName,
-              };
-            })
-          );
-          setTicketsInfo(detailedTickets);
+        let allEventIds = new Set();
+        if (res.data.userTicket) {
+          res.data.userTicket.forEach(ticket => {
+            if (ticket.eventId) allEventIds.add(ticket.eventId);
+          });
         }
+        // Dodaj još resurse ako treba!
+        const detailedEvents = await Promise.all(
+          Array.from(allEventIds).map(async (eventId) => {
+            try {
+              const evRes = await axios.get(`${API_EVENTS}/${eventId}`);
+              return evRes.data;
+            } catch {
+              return null;
+            }
+          })
+        );
+        setMyEvents(detailedEvents.filter(e => e));
       } catch (err) {
-        console.log("Greška pri učitavanju korisnika:", err);
+        setUser(null);
       } finally {
         setLoading(false);
       }
     };
-    fetchUser();
+    fetchUserAndEvents();
   }, []);
+
+  const onEventPress = (event) => {
+    navigation.navigate("MyEvent", { id: event.id });
+  };
 
   if (loading) {
     return (
@@ -89,7 +79,7 @@ export default function ProfileScreen() {
   if (!user) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <Text style={{ fontSize: 20, color: "#999" }}>Nema korisničkih podataka.</Text>
+        <Text style={{ fontSize: 20, color: "#999" }}>No user data found.</Text>
       </View>
     );
   }
@@ -106,7 +96,7 @@ export default function ProfileScreen() {
       {/* About User */}
       <Text style={styles.sectionTitle}>About user</Text>
       <View style={styles.userBox}>
-        <Ionicons name="person-circle" size={50} color="#564DFE" />
+        <Ionicons name="person-circle" size={50} color="#6366f1" />
         <View style={{ marginLeft: 12 }}>
           <Text style={styles.infoRow}>
             <Text style={styles.infoLabel}>Full name: </Text>
@@ -123,28 +113,32 @@ export default function ProfileScreen() {
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>Main balance</Text>
         <Text style={styles.balanceValue}>
-          ${Number(user.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          ${Number(user.balance).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </Text>
       </View>
 
-      {/* ------- My Tickets ------- */}
-      <Text style={styles.sectionTitle}>My tickets</Text>
+      {/* My Events */}
+      <Text style={styles.sectionTitle}>My events</Text>
       <View style={{ marginBottom: 10 }}>
-        {ticketsInfo.length === 0 ? (
-          <Text style={styles.noTicketsText}>No tickets purchased..</Text>
+        {myEvents.length === 0 ? (
+          <Text style={styles.noTicketsText}>No events found.</Text>
         ) : (
-          ticketsInfo.map((ticket, idx) => (
-            <View style={styles.ticketCard} key={idx}>
-              <Ionicons name="ticket-outline" size={40} color="#3742fa" style={styles.ticketIcon} />
-              <View style={{ marginLeft: 12 }}>
-                <Text style={styles.ticketName}>
-                  {ticket.type} x{ticket.amountReserved}
-                </Text>
-                <Text style={styles.ticketDate}>
-                  Price: {ticket.price}$   |   For event: {ticket.eventName}
-                </Text>
+          myEvents.map((event, idx) => (
+            <TouchableOpacity
+              key={event.id || idx}
+              style={styles.eventCard}
+              activeOpacity={0.87}
+              onPress={() => onEventPress(event)}
+            >
+              <Image
+                source={require("../assets/logo.png")}
+                style={styles.eventLogo}
+              />
+              <View style={{ marginLeft: 15 }}>
+                <Text style={styles.eventDate}>{formatDate(event.startDate)}</Text>
+                <Text style={styles.eventName}>{event.name}</Text>
               </View>
-            </View>
+            </TouchableOpacity>
           ))
         )}
       </View>
@@ -152,11 +146,10 @@ export default function ProfileScreen() {
   );
 }
 
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fafbfe",
+    backgroundColor: "#f8faff",
     paddingTop: 22,
     paddingHorizontal: 16,
   },
@@ -182,55 +175,48 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#fff",
-    borderRadius: 14,
+    borderRadius: 17,
     padding: 15,
     shadowColor: "#ddd",
-    shadowOpacity: 0.10,
+    shadowOpacity: 0.12,
     shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 7,
+    shadowRadius: 8,
     elevation: 2,
-    marginBottom: 12
+    marginBottom: 18
   },
-  infoRow: {
-    marginBottom: 2,
-  },
+  infoRow: { marginBottom: 2 },
   infoLabel: {
     fontWeight: "bold",
     color: "#232323",
-    fontSize: 13
+    fontSize: 14
   },
   infoText: {
     fontWeight: "400",
     color: "#6C6C6C",
-    fontSize: 13
+    fontSize: 14
   },
   balanceCard: {
-    backgroundColor: "#564DFE",
-    borderRadius: 17,
-    padding: 25,
+    backgroundColor: "#6366f1",
+    borderRadius: 20,
+    padding: 28,
     alignItems: "center",
     marginVertical: 8,
-    marginBottom: 16
+    marginBottom: 18
   },
   balanceLabel: {
-    color: "#d9d5f9",
-    fontSize: 15,
+    color: "#e0e7ff",
+    fontSize: 17,
     marginBottom: 7,
-    fontWeight: "400",
+    fontWeight: "500",
     letterSpacing: 1
   },
   balanceValue: {
     color: "#fff",
-    fontSize: 34,
+    fontSize: 36,
     fontWeight: "bold",
-    letterSpacing: 1
+    letterSpacing: 1.3
   },
-  balanceCents: {
-    fontSize: 19,
-    fontWeight: "400",
-    color: "#d9d5f9"
-  },
-  // ----------- TICKETS ----------
+  // ----------- EVENTS ----------
   noTicketsText: {
     color: "#999",
     fontSize: 15,
@@ -238,31 +224,38 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 20,
   },
-  ticketCard: {
-    backgroundColor: "#f1f3fa",
-    borderRadius: 13,
+  eventCard: {
+    backgroundColor: "#e5edfa",
+    borderRadius: 18,
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    marginBottom: 11,
+    padding: 14,
+    marginBottom: 13,
     shadowColor: "#ddd",
-    shadowOpacity: 0.09,
+    shadowOpacity: 0.11,
     shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 5,
+    shadowRadius: 6,
     elevation: 1
   },
-  ticketIcon: {
-    marginRight: 6,
+  eventLogo: {
+    width: 52,
+    height: 52,
+    borderRadius: 52,
+    backgroundColor: "#fff",
+    borderWidth: 2,
+    borderColor: "#b7c3e2",
   },
-  ticketDate: {
-    color: "#3742fa",
+  eventDate: {
+    color: "#4d1cffff",
     fontWeight: "bold",
-    fontSize: 12,
+    fontSize: 13,
     marginBottom: 2,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
-  ticketName: {
+  eventName: {
     color: "#222",
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "600"
   },
 });
