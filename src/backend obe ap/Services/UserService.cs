@@ -13,7 +13,7 @@ namespace backend_obe_ap.Services
         private readonly IMongoCollection<User> _users;
         private readonly TicketTypeService _ticketTypeService;
         private readonly ResourceReservationService _resourceReservationService;
-        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService,ResourceReservationService resourceReservationService )
+        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService)
         {
             _client = new MongoClient(settings.Value.ConnectionString);
             _db = _client.GetDatabase(settings.Value.DatabaseName);
@@ -29,7 +29,7 @@ namespace backend_obe_ap.Services
 
             return new UserDto
             {
-                Id =id,
+                Id = id,
                 Name = user.Name,
                 Surname = user.Surname,
                 Email = user.Email,
@@ -42,7 +42,7 @@ namespace backend_obe_ap.Services
         {
             var allUsers = await _users.Find(_ => true).ToListAsync();
 
-            
+
             var dtos = allUsers
                 .Select(u => new UserDto
                 {
@@ -110,7 +110,7 @@ namespace backend_obe_ap.Services
                 await session.CommitTransactionAsync();
                 return true;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 Console.WriteLine($"[BuyTicket] ERROR: {ex.GetType().Name}: {ex.Message}");
                 await session.AbortTransactionAsync();
@@ -119,7 +119,7 @@ namespace backend_obe_ap.Services
         }
 
         // Prvi put: uvek kreira novi UserTicket, čak i ako su liste prazne
-        private async Task<bool> CreateTicketInternal(IClientSessionHandle session,User user,TicketPurchaseDto dto)
+        private async Task<bool> CreateTicketInternal(IClientSessionHandle session, User user, TicketPurchaseDto dto)
         {
             // priprema novog tiketa
             var newTicket = new UserTicket
@@ -146,7 +146,7 @@ namespace backend_obe_ap.Services
         }
 
         // Sledeći put: merge-uje iz DTO u postojeći tiket
-        private async Task<bool> TopUpTicketInternal( IClientSessionHandle session,User user, UserTicket existing, TicketPurchaseDto dto)
+        private async Task<bool> TopUpTicketInternal(IClientSessionHandle session, User user, UserTicket existing, TicketPurchaseDto dto)
         {
             // validacija + rezervacije (karte i resursi) i obračun cene
             var totalCost = await ValidateAndReserveAsync(session, dto, existing);
@@ -161,13 +161,13 @@ namespace backend_obe_ap.Services
 
             var update = Builders<User>.Update.Set(u => u.Balance, user.Balance).Set(u => u.UserTicket, tickets);
 
-            var res = await _users.UpdateOneAsync(session,u => u.Id == user.Id,update);
+            var res = await _users.UpdateOneAsync(session, u => u.Id == user.Id, update);
 
             return res.ModifiedCount > 0;
         }
 
         // Zajednička logika: validacija, increment karata i resursa, merge u tiket, vraća totalCost
-        private async Task<decimal> ValidateAndReserveAsync(IClientSessionHandle session,TicketPurchaseDto dto,UserTicket ticket)
+        private async Task<decimal> ValidateAndReserveAsync(IClientSessionHandle session, TicketPurchaseDto dto, UserTicket ticket)
         {
             decimal totalCost = 0m;
 
@@ -229,6 +229,23 @@ namespace backend_obe_ap.Services
             }
 
             return totalCost;
+        }
+        
+        public async Task<decimal?> DepositAsync(string userId, decimal amount)
+        {
+            if (string.IsNullOrEmpty(userId) || amount <= 0)
+                return null;
+
+            var filter = Builders<User>.Filter.Eq(u => u.Id, userId);
+            var update = Builders<User>.Update.Inc(u => u.Balance, amount);
+
+            var options = new FindOneAndUpdateOptions<User>
+            {
+                ReturnDocument = ReturnDocument.After
+            };
+
+            var updatedUser = await _users.FindOneAndUpdateAsync(filter, update, options);
+            return updatedUser?.Balance;
         }
 
     }
