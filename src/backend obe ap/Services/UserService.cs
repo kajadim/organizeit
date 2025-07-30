@@ -13,13 +13,15 @@ namespace backend_obe_ap.Services
         private readonly IMongoCollection<User> _users;
         private readonly TicketTypeService _ticketTypeService;
         private readonly ResourceReservationService _resourceReservationService;
-        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService)
+        private readonly ResourceService _resourceService;
+        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService, ResourceService resourceService)
         {
             _client = new MongoClient(settings.Value.ConnectionString);
             _db = _client.GetDatabase(settings.Value.DatabaseName);
             _users = _db.GetCollection<User>(settings.Value.UsersCollectionName);
             _ticketTypeService = ticketTypeService;
             _resourceReservationService = resourceReservationService;
+            _resourceService = resourceService;
         }
 
         public async Task<UserDto> GetById(string id)
@@ -248,5 +250,64 @@ namespace backend_obe_ap.Services
             return updatedUser?.Balance;
         }
 
+        public async Task<List<UserByEventView>> GetUsersByEvent(string eventId)
+        {
+            var filter = Builders<User>.Filter.ElemMatch(u => u.UserTicket, t => t.EventId == eventId);
+            var users = await _users.Find(filter).ToListAsync();
+
+            var result = new List<UserByEventView>();
+
+            foreach (var user in users)
+            {
+                var ticketForEvent = user.UserTicket?.FirstOrDefault(t => t.EventId == eventId);
+                if (ticketForEvent == null) continue;
+
+                var ticketInfoList = new List<TicketInfo>();
+                foreach (var ticket in ticketForEvent.UserTicketSelection)
+                {
+                    var ticketType = await _ticketTypeService.GetById(ticket.TicketTypeId);
+                    if (ticketType != null)
+                    {
+                        ticketInfoList.Add(new TicketInfo
+                        {
+                            TicketTypeId = ticket.TicketTypeId,
+                            TicketName = ticketType.Type,
+                            AmountReserved = ticket.AmountReserved
+                        });
+                    }
+                }
+
+                var resourceInfoList = new List<ResourceInfo>();
+                foreach (var resource in ticketForEvent.UserResourceSelection)
+                {
+                    var reservation = await _resourceReservationService.GetById(resource.ResourceReservationId);
+                    if (reservation != null)
+                    {
+                        var resourceEntity = await _resourceService.GetById(reservation.ResourceId);
+                        if (resourceEntity != null)
+                        {
+                            resourceInfoList.Add(new ResourceInfo
+                            {
+                                ResourceReservationId = resource.ResourceReservationId,
+                                ResourceName = resourceEntity.Type,
+                                AmountReserved = resource.AmountReserved
+                            });
+                        }
+                    }
+                }
+
+                result.Add(new UserByEventView
+                {
+                    UserId = user.Id,
+                    Name = user.Name,
+                    Surname = user.Surname,
+                    Email = user.Email,
+                    Tickets = ticketInfoList,
+                    Resources = resourceInfoList
+                });
+            }
+
+            return result;
+        }
     }
 }
