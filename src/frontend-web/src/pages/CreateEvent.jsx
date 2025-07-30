@@ -29,10 +29,11 @@ function getCityFromAddress(address) {
   );
 }
 
-function CircleSelector({ center, setCenter, radius, setRadius }) {
+function CircleSelector({ center, setCenter, radius, setRadius, onMapClick }) {
   useMapEvents({
     click(e) {
       setCenter({ lat: e.latlng.lat, lng: e.latlng.lng });
+      onMapClick?.(e.latlng);
     }
   });
 
@@ -42,6 +43,12 @@ function CircleSelector({ center, setCenter, radius, setRadius }) {
       <Circle center={[center.lat, center.lng]} radius={radius} pathOptions={{ color: "#295bec" }} />
     </>
   ) : null;
+}
+
+async function getAddressFromCoords(lat, lng) {
+  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+  if (!res.ok) return {};
+  return await res.json();
 }
 
 export default function CreateEvent() {
@@ -70,8 +77,19 @@ export default function CreateEvent() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
   const [coords, setCoords] = useState(null);
+  const [searchValue, setSearchValue] = useState("");
 
   const [searchFocused, setSearchFocused] = useState(false);
+
+   const handleMapClick = async ({ lat, lng }) => {
+    setZoneCenter({ lat, lng });
+    try {
+      const result = await getAddressFromCoords(lat, lng);
+      const grad = getCityFromAddress(result.address || {});
+      setForm(f => ({ ...f, location: grad }));
+      setSearchValue(result.display_name || grad);
+    } catch {}
+  };
 
   const handleChange = (e) => {
     const { name, value, checked } = e.target;
@@ -131,6 +149,30 @@ export default function CreateEvent() {
         errors.ticketTotal = `Total number of tickets (${totalTickets}) exceeds max participants (${form.maxPeople}).`;
       }
     }
+
+    if (form.startDate && form.endDate) {
+      const startDate = new Date(form.startDate + "T" + (form.startTime || "00:00"));
+      const endDate = new Date(form.endDate + "T" + (form.endTime || "23:59"));
+
+      if (form.startDate === form.endDate) {
+        if (form.startTime && form.endTime) {
+          const [sh, sm] = form.startTime.split(":").map(Number);
+          const [eh, em] = form.endTime.split(":").map(Number);
+          const startMinutes = sh * 60 + sm;
+          const endMinutes = eh * 60 + em;
+          if (endMinutes <= startMinutes) {
+            errors.endTime = "End time must be after start time.";
+          }
+        }
+      } 
+      else 
+      {
+        if (endDate < startDate) {
+          errors.endDate = "End date cannot be before start date.";
+        }
+      }
+    }
+
     return errors;
   };
 
@@ -227,6 +269,8 @@ export default function CreateEvent() {
                 <div className="input-group">
                   <label className="input-label">Location (search or click on map)</label>
                   <LocationSearchBar
+                    value={searchValue}
+                    setValue={setSearchValue}
                     onSelect={loc => {
                       const grad = getCityFromAddress(loc.address);
                       setForm(f => ({ ...f, location: grad }));
@@ -332,7 +376,7 @@ export default function CreateEvent() {
                 }}
                 >
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <CircleSelector center={zoneCenter} setCenter={setZoneCenter} radius={zoneRadius} setRadius={setZoneRadius} />
+                  <CircleSelector center={zoneCenter} setCenter={setZoneCenter} radius={zoneRadius} setRadius={setZoneRadius} onMapClick={handleMapClick} />
                   <MapAutoCenter coords={zoneCenter} />
                 </MapContainer>
                 {zoneCenter && (
@@ -344,9 +388,9 @@ export default function CreateEvent() {
                   <div style={{ padding: "6px 12px 2px 12px" }}>
                     <input
                       type="range"
-                      min={100}
+                      min={5}
                       max={2000}
-                      step={50}
+                      step={5}
                       value={zoneRadius}
                       onChange={e => setZoneRadius(Number(e.target.value))}
                       style={{ width: "100%" }}
