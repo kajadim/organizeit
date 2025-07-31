@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   infoText: {
     fontWeight: "400",
     color: "#6C6C6C",
-    fontSize: 14
+    fontSize: 14,
     fontSize: 13,
   },
   balanceHeader: {
