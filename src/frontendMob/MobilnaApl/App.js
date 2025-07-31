@@ -14,6 +14,8 @@ import { LoaderProvider } from "./contexts/LoaderContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import ChooseCardType from "./screens/ChooseCardTypeScreen";
 import ChooseResources from "./screens/ChooseResources";
+import MyEvent from "./screens/MyEvent";
+
 import GoToCart from "./screens/GoToCartScreen";
 
 const Stack = createNativeStackNavigator();
@@ -37,6 +39,7 @@ export default function App() {
             <Stack.Screen name="Notification" component={Notification} />
             <Stack.Screen name="ChooseCardType" component={ChooseCardType} />
             <Stack.Screen name="ChooseResources" component={ChooseResources} />
+            <Stack.Screen name="MyEvent" component={MyEvent} />
             <Stack.Screen name="GoToCart" component={GoToCart} />
           </Stack.Navigator>
         </NavigationContainer>
