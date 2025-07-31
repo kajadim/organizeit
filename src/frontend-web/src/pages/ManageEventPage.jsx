@@ -10,6 +10,7 @@ import { Calendar, MapPin } from "lucide-react";
 import ResourceReservationPage from "./ResourceReservationPage";
 import AddSubeventModal from "./AddSubeventModal"
 import EditSubeventModal from "./EditSubeventModal";
+import EditReservationModal from "./EditReservationModal";
 
   function formatDate(dateStr) {
     if (!dateStr) return "-";
@@ -32,6 +33,9 @@ export default function ManageEventPage() {
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
   const [loading, setLoading] = useState(false)
+
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editReservation, setEditReservation] = useState(null);
 
   const [editSubeventModalOpen, setEditSubeventModalOpen] = useState(false);
   const [editSubevent, setEditSubevent] = useState(null);
@@ -108,6 +112,12 @@ export default function ManageEventPage() {
     return s ? s.name : "-";
   };
 
+  const fetchSuppliers = async () => {
+    const supplierRes = await api.get(`/resourcereservation/suppliers-with-available-resources`);
+    setSuppliers(supplierRes.data);
+  };
+
+
   const fetchSubevents = async () => {
     const res = await api.get(`/subevent/by-event/${eventId}`);
     setSubevents(res.data || []);
@@ -123,10 +133,37 @@ export default function ManageEventPage() {
     }
   };
 
+  const handleEditReservation = (reservation) => {
+    setEditReservation(reservation);
+    setEditModalOpen(true);
+  };
+
   const handleEditSubevent = (subevent) => {
     setEditSubevent(subevent);
     setEditSubeventModalOpen(true);
   };
+
+  const handleDeleteReservation = async (reservation) => {
+    try {
+      await api.delete(`/resourcereservation/${reservation.reservationId}`);
+      await fetchSuppliers();
+      const res = await api.get(`/resourcereservation/event/${eventId}`);
+      setResources(res.data);
+    } catch (err) {
+      alert("Failed to delete reservation");
+    }
+  };
+
+  function camelToPascal(obj) {
+    if (Array.isArray(obj)) return obj.map(camelToPascal);
+    if (obj === null || typeof obj !== "object") return obj;
+    return Object.fromEntries(
+      Object.entries(obj).map(([k, v]) => [
+        k.charAt(0).toUpperCase() + k.slice(1),
+        camelToPascal(v)
+      ])
+    );
+  }
 
   if (loading) return <Loader />;
 
@@ -231,8 +268,8 @@ export default function ManageEventPage() {
                         </span>
                       </div>
                       <div className="resource-actions">
-                        <button className="edit-btn"><FaEdit /></button>
-                        <button className="delete-btn"><FaTrash /></button>
+                        <button className="edit-btn" onClick={() => handleEditReservation(r)}><FaEdit /></button>
+                        <button className="delete-btn" onClick={() => handleDeleteReservation(r)}><FaTrash /></button>
                       </div>
                     </div>
                   ))
@@ -333,6 +370,35 @@ export default function ManageEventPage() {
             <div style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>Coming soon...</div>
           )}
         </div>
+        {editModalOpen && (
+        <EditReservationModal
+          open={editModalOpen}
+          onClose={() => setEditModalOpen(false)}
+          reservation={editReservation}
+          onUpdate={async (updatedReservation) => {
+            try {
+              await api.put(
+                `/resourcereservation/reservation`,
+                camelToPascal(updatedReservation)
+              );
+              setEditModalOpen(false);
+              setEditReservation(null);
+              const res = await api.get(`/resourcereservation/event/${eventId}`);
+              setResources(res.data);
+            } catch {
+              alert("Failed to update reservation");
+            }
+          }}
+          subevents={subevents}
+          eventStartDate={event?.startDate}
+          eventEndDate={event?.endDate}
+          eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
+          eventZoneRadius={event?.zoneRadius}
+          eventStartTime={event?.startTime}
+          eventEndTime={event?.endTime}
+          resources={resources}
+        />
+      )}
       </div>
     </>
   );
