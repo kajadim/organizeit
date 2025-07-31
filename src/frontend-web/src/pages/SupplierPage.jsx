@@ -20,6 +20,8 @@ export default function SupplierPage() {
   const [descFilter, setDescFilter] = useState("");
   const [sortOrder, setSortOrder] = useState("");
 
+  const [confirmDeleteResource, setConfirmDeleteResource] = useState(null);
+
   const [editModalResource, setEditModalResource] = useState(null);
 
   const supplierId = localStorage.getItem("userId");
@@ -130,6 +132,33 @@ export default function SupplierPage() {
     }
   };
 
+  function ConfirmDeleteModal({ open, resource, onClose, onConfirm }) {
+  if (!open || !resource) return null;
+
+  return (
+    <div className="modal-bg">
+      <div className="modal">
+        <h3>Confirm Deletion</h3>
+        <p>Are you sure you want to delete this resource?</p>
+        <p><b>{resource.type}</b> - {resource.description}</p>
+
+        <div className="modal-actions">
+          <button onClick={onClose}>Cancel</button>
+          <button
+            className="delete-btn"
+            onClick={() => {
+              onConfirm(resource);
+              onClose();
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
   function EditResourceModal({ open, resource, onClose, onEdit }) {
     const [amount, setAmount] = useState(resource?.totalAmount || "");
     const [error, setError] = useState("");
@@ -156,6 +185,8 @@ export default function SupplierPage() {
       onClose();
     };
 
+    
+
     return (
       <div className="modal-bg">
 
@@ -166,7 +197,8 @@ export default function SupplierPage() {
 
             <label>Type: <b>{resource.type}</b></label>
             <label>Description: <b>{resource.description}</b></label>
-            <label>Current total amount amount: <b>{resource.totalAmount}</b></label>
+            <label>Current total amount: <b>{resource.totalAmount}</b></label>
+            {resource.reservedAmount > 0 && (<label>Current reserved amount: <b>{resource.reservedAmount}</b></label> )}
             <input
               type="number"
               value={amount}
@@ -321,16 +353,17 @@ export default function SupplierPage() {
                       >
                         Edit
                       </button>
+                      {tab === "unreserved" && (
                       <button
                         className="delete-btn"
                         disabled={r.reservedAmount > 0}
-                        onClick={() => handleDeleteResource(r)}
+                        onClick={() => setConfirmDeleteResource(r)}
                         title={r.reservedAmount > 0 ? "Cannot delete: resource is reserved" : "Delete resource"}
                         style={r.reservedAmount > 0 ? { opacity: 0.6, cursor: "not-allowed" } : {}}
                       >
                         Delete
                       </button>
-
+                      )}
                     </div>
 
                   </div>
@@ -340,8 +373,10 @@ export default function SupplierPage() {
           })
         )}
       </div>
-      <SupplierAddResourceModal open={modalOpen} onClose={() => setModalOpen(false)} onAdd={fetchResources} resourceTypes={resourceTypes}/>
+      <SupplierAddResourceModal open={modalOpen} onClose={() => setModalOpen(false)}  onAdd={() => { setTab("unreserved");
+        fetchResources();}} resourceTypes={resourceTypes}/>
       <EditResourceModal open={!!editModalResource} resource={editModalResource} onClose={() => setEditModalResource(null)} onEdit={handleEditResource}/>
+      <ConfirmDeleteModal open={!!confirmDeleteResource} resource={confirmDeleteResource} onClose={() => setConfirmDeleteResource(null)} onConfirm={handleDeleteResource}/>
     </div>
   );
 }
