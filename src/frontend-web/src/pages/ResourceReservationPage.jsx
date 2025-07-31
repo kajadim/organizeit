@@ -297,26 +297,26 @@ export default function ResourceReservationPage({
             </div>
           </div>
           <label>Resource location</label>
-                    <div className="rrp-mapcont">
-                      {subeventId ? (
-                        <ReadOnlyPinMap center={pin} />
-                      ) : (
-                        <MapContainer
-                          center={eventZoneCenter}
-                          zoom={15}
-                          style={{ height: "200px", width: "100%" }}
-                        >
-                          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                          <PinSelector
-                            zoneCenter={eventZoneCenter}
-                            zoneRadius={eventZoneRadius}
-                            pin={pin}
-                            setPin={setPin}
-                            setError={setError}
-                          />
-                        </MapContainer>
-                      )}
-                    </div>
+          <div className="rrp-mapcont">
+            {subeventId ? (
+              <ReadOnlyPinMap center={pin} />
+            ) : (
+              <MapContainer
+                center={eventZoneCenter}
+                zoom={15}
+                style={{ height: "200px", width: "100%" }}
+              >
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <PinSelector
+                  zoneCenter={eventZoneCenter}
+                  zoneRadius={eventZoneRadius}
+                  pin={pin}
+                  setPin={setPin}
+                  setError={setError}
+                />
+              </MapContainer>
+            )}
+          </div>
           <div className="rrp-purchase-row">
             <label>
               <input type="checkbox" checked={isForPurchase} onChange={e => setIsForPurchase(e.target.checked)} />

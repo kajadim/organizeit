@@ -207,11 +207,13 @@ namespace backend_obe_ap.Services
 
             var update = Builders<ResourceReservation>.Update
                 .Set(r => r.Location, dto.Location)
+                .Set(r => r.Latitude, dto.Latitude)
+                .Set(r => r.Longitude, dto.Longitude)
                 .Set(r => r.TimeFrom, dto.TimeFrom)
                 .Set(r => r.TimeTo, dto.TimeTo)
                 .Set(r => r.Amount, dto.Amount)
                 .Set(r => r.SubeventId, dto.SubeventId)
-                .Set(r => r.DateFrom, dto.DateFrom) 
+                .Set(r => r.DateFrom, dto.DateFrom)
                 .Set(r => r.DateTo, dto.DateTo);
 
             var result = await _reservations.UpdateOneAsync(filter, update);
