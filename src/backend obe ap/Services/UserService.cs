@@ -72,6 +72,36 @@ namespace backend_obe_ap.Services
             return await _users.CountDocumentsAsync(userFilter);
         }
 
+        public async Task<int> CountUserReservationsForReservationId(string reservationId)
+        {
+            
+            var filter = Builders<User>.Filter.ElemMatch(
+                u => u.UserTicket,
+                Builders<UserTicket>.Filter.ElemMatch(
+                    t => t.UserResourceSelection,
+                    r => r.ResourceReservationId == reservationId
+                )
+            );
+
+            var users = await _users.Find(filter).ToListAsync();
+
+            int total = 0;
+
+            foreach (var user in users)
+            {
+                foreach (var ticket in user.UserTicket ?? new List<UserTicket>())
+                {
+                    foreach (var res in ticket.UserResourceSelection ?? new List<UserResource>())
+                    {
+                        if (res.ResourceReservationId == reservationId)
+                            total += res.AmountReserved;
+                    }
+                }
+            }
+
+            return total;
+        }
+
         public async Task<bool> BuyTicket(TicketPurchaseDto dto)
         {
             using var session = await _client.StartSessionAsync();

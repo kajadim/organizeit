@@ -3,6 +3,7 @@ using backend_obe_ap.Models;
 using backend_obe_ap.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using System.ComponentModel.Design;
 using System.Security.Claims;
@@ -46,6 +47,7 @@ namespace backend_obe_ap.Controllers
             return Ok(reservations);
         }
 
+        
 
         [Authorize(Roles = "organizer")]
         [HttpPost("reserve")]
