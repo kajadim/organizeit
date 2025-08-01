@@ -141,5 +141,11 @@ namespace backend_obe_ap.Services
             return result.ModifiedCount > 0;
         }
 
+        public async Task<bool> DeleteSubevent(string subeventId)
+        {
+            var result = await _subevents.DeleteOneAsync(s => s.Id == subeventId);
+            return result.DeletedCount > 0;
+        }
+
     }
 }

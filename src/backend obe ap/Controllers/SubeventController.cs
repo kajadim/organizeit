@@ -40,5 +40,17 @@ namespace backend_obe_ap.Controllers
             return Ok();
         }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteSubevent(string id)
+        {
+            bool isUsed = await _reservationService.ExistsWithSubeventId(id);
+            if (isUsed)
+                return BadRequest("Cannot delete subevent with assigned resources.");
+
+            var result = await _service.DeleteSubevent(id);
+            if (!result)
+                return NotFound();
+            return NoContent();
+        }
     }
 }
