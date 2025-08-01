@@ -101,6 +101,15 @@ namespace backend_obe_ap.Controllers
             var result = await _reservationService.GetAllSuppliersWithAvailableResources();
             return Ok(result);
         }
+
+        [Authorize(Roles = "organizer")]
+        [HttpPost("merge-and-delete-subevent")]
+        public async Task<ActionResult> MergeAndDeleteSubevent([FromBody] MergeDeleteSubeventDto dto)
+        {
+            var ok = await _reservationService.MergeReservationsToMainEventAndDeleteSubevent(dto.EventId, dto.SubeventId);
+            if (!ok) return NotFound();
+            return Ok();
+        }
     }
 
 }

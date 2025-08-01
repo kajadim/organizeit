@@ -359,8 +359,58 @@ namespace backend_obe_ap.Services
 
             return result;
         }
+        public async Task<bool> ExistsWithSubeventId(string subeventId)
+        {
+            return await _reservations.Find(r => r.SubeventId == subeventId).AnyAsync();
+        }
 
+        public async Task<bool> MergeReservationsToMainEventAndDeleteSubevent(string eventId, string subeventId)
+        {
+            var subeventReservations = await _reservations.Find(r =>
+                r.EventId == eventId && r.SubeventId == subeventId
+            ).ToListAsync();
 
+            foreach (var subRes in subeventReservations)
+            {
+                var filterMain = Builders<ResourceReservation>.Filter.And(
+                    Builders<ResourceReservation>.Filter.Eq(r => r.EventId, eventId),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.SubeventId, null),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.ResourceId, subRes.ResourceId),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.DateFrom, subRes.DateFrom),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.DateTo, subRes.DateTo),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.TimeFrom, subRes.TimeFrom),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.TimeTo, subRes.TimeTo),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.Location, subRes.Location),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.IsForPurchase, subRes.IsForPurchase),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.IsFree, subRes.IsFree),
+                    Builders<ResourceReservation>.Filter.Eq(r => r.Price, subRes.Price)
+                );
+                var mainRes = await _reservations.Find(filterMain).FirstOrDefaultAsync();
+
+                if (mainRes != null)
+                {
+                    var update = Builders<ResourceReservation>.Update
+                        .Set(r => r.Amount, mainRes.Amount + subRes.Amount);
+                    await _reservations.UpdateOneAsync(
+                        Builders<ResourceReservation>.Filter.Eq(r => r.Id, mainRes.Id), update);
+
+                    await _reservations.DeleteOneAsync(r => r.Id == subRes.Id);
+                }
+                else
+                {
+                    var update = Builders<ResourceReservation>.Update
+                        .Set(r => r.SubeventId, null);
+                    await _reservations.UpdateOneAsync(
+                        Builders<ResourceReservation>.Filter.Eq(r => r.Id, subRes.Id), update);
+                }
+            }
+
+            var db = _reservations.Database;
+            var subevents = db.GetCollection<Subevent>("Subevents");
+            await subevents.DeleteOneAsync(s => s.Id == subeventId);
+
+            return true;
+        }
     }
 
 }
