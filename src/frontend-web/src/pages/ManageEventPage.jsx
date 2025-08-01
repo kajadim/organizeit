@@ -11,6 +11,7 @@ import ResourceReservationPage from "./ResourceReservationPage";
 import AddSubeventModal from "./AddSubeventModal";
 import EditSubeventModal from "./EditSubeventModal";
 import EditReservationModal from "./EditReservationModal";
+import ConfirmSubeventDeleteModal from "./ConfirmSubeventDeleteModal";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -45,6 +46,9 @@ export default function ManageEventPage() {
 
   const [editSubeventModalOpen, setEditSubeventModalOpen] = useState(false);
   const [editSubevent, setEditSubevent] = useState(null);
+
+  const [showDeleteSubeventModal, setShowDeleteSubeventModal] = useState(false);
+  const [pendingSubeventId, setPendingSubeventId] = useState(null);
 
   const resourceTypes = useMemo(() => {
     const set = new Set();
@@ -174,6 +178,19 @@ export default function ManageEventPage() {
     } catch (err) {
       alert("Failed to delete reservation");
     }
+  };
+
+  const handleDeleteSubevent = async (subeventId) => {
+    const hasResources = resources.some(r => r.subeventId === subeventId);
+    if (hasResources) {
+      setPendingSubeventId(subeventId);
+      setShowDeleteSubeventModal(true);
+      return;
+    }
+    await api.delete(`/subevent/${subeventId}`);
+    await fetchSubevents();
+    const res = await api.get(`/resourcereservation/event/${eventId}`);
+    setResources(res.data);
   };
 
   function camelToPascal(obj) {
@@ -322,6 +339,7 @@ export default function ManageEventPage() {
                   <div style={{ color: "#888" }}>No subevents for this event.</div>
                 ) : (
                   subevents.map(s => {
+                    const isUsed = resources.some(r => r.subeventId === (s.id || s._id));
                     return (
                       <div className="resource-card" key={s.id || s._id}>
                         <div className="resource-main">
@@ -351,6 +369,12 @@ export default function ManageEventPage() {
                           </button>
                           <button
                             className="delete-btn"
+                            onClick={() => handleDeleteSubevent(s.id || s._id)}
+                            title={
+                              isUsed
+                                ? "This subevent has assigned resources and they will be transferred to the main event."
+                                : "Delete subevent"
+                            }
                           >
                             <FaTrash />
                           </button>
@@ -398,35 +422,54 @@ export default function ManageEventPage() {
             <div style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>Coming soon...</div>
           )}
         </div>
-        {editModalOpen && (
-        <EditReservationModal
-          open={editModalOpen}
-          onClose={() => setEditModalOpen(false)}
-          reservation={editReservation}
-          onUpdate={async (updatedReservation) => {
-            try {
-              await api.put(
-                `/resourcereservation/reservation`,
-                camelToPascal(updatedReservation)
-              );
-              setEditModalOpen(false);
-              setEditReservation(null);
+          {editModalOpen && (
+            <EditReservationModal
+              open={editModalOpen}
+              onClose={() => setEditModalOpen(false)}
+              reservation={editReservation}
+              onUpdate={async (updatedReservation) => {
+                try {
+                  await api.put(
+                    `/resourcereservation/reservation`,
+                    camelToPascal(updatedReservation)
+                  );
+                  setEditModalOpen(false);
+                  setEditReservation(null);
+                  const res = await api.get(`/resourcereservation/event/${eventId}`);
+                  setResources(res.data);
+                } catch {
+                  alert("Failed to update reservation");
+                }
+              }}
+              subevents={subevents}
+              eventStartDate={event?.startDate}
+              eventEndDate={event?.endDate}
+              eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
+              eventZoneRadius={event?.zoneRadius}
+              eventStartTime={event?.startTime}
+              eventEndTime={event?.endTime}
+              resources={resources}
+            />
+          )}
+          <ConfirmSubeventDeleteModal
+            open={showDeleteSubeventModal}
+            resources={resources.filter(r => r.subeventId === pendingSubeventId)}
+            onConfirm={async () => {
+              setShowDeleteSubeventModal(false);
+              await api.post('/resourcereservation/merge-and-delete-subevent', {
+                eventId,
+                subeventId: pendingSubeventId
+              });
+              setPendingSubeventId(null);
+              await fetchSubevents();
               const res = await api.get(`/resourcereservation/event/${eventId}`);
               setResources(res.data);
-            } catch {
-              alert("Failed to update reservation");
-            }
-          }}
-          subevents={subevents}
-          eventStartDate={event?.startDate}
-          eventEndDate={event?.endDate}
-          eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
-          eventZoneRadius={event?.zoneRadius}
-          eventStartTime={event?.startTime}
-          eventEndTime={event?.endTime}
-          resources={resources}
-        />
-      )}
+            }}
+            onCancel={() => {
+              setShowDeleteSubeventModal(false);
+              setPendingSubeventId(null);
+            }}
+          />
       </div>
     </>
   );
