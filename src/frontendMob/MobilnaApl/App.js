@@ -15,6 +15,7 @@ import { NotificationProvider } from "./contexts/NotificationContext";
 import ChooseCardType from "./screens/ChooseCardTypeScreen";
 import ChooseResources from "./screens/ChooseResources";
 import MyEvent from "./screens/MyEvent";
+import Calendar from "./screens/CalendarScreen";
 
 import GoToCart from "./screens/GoToCartScreen";
 
@@ -41,6 +42,7 @@ export default function App() {
             <Stack.Screen name="ChooseResources" component={ChooseResources} />
             <Stack.Screen name="MyEvent" component={MyEvent} />
             <Stack.Screen name="GoToCart" component={GoToCart} />
+            <Stack.Screen name="Calendar" component={Calendar} />
           </Stack.Navigator>
         </NavigationContainer>
       </NotificationProvider>
