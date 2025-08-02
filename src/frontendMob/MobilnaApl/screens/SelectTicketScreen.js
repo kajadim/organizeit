@@ -102,7 +102,7 @@ export default function BuyTicketScreen() {
         }));
 
       // Pošalji zahtev BEZ OBZIRA da li su prazni nizovi
-      await axios.post(`${API_URL}/api/User/buy`, {
+      await axios.post(`${API_URL}/User/buy`, {
         userId: userId,
         eventId: event.id,
         userTicketSelection,
