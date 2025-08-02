@@ -20,6 +20,7 @@ namespace backend_obe_ap.Services
             _reservations = database.GetCollection<ResourceReservation>("ResourceReservations");
             _resources = database.GetCollection<Resource>("Resources");
             _supplierService = supplierService;
+          
         }
 
 

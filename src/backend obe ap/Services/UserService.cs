@@ -72,6 +72,36 @@ namespace backend_obe_ap.Services
             return await _users.CountDocumentsAsync(userFilter);
         }
 
+        public async Task<int> CountUserReservationsForReservationId(string reservationId)
+        {
+            
+            var filter = Builders<User>.Filter.ElemMatch(
+                u => u.UserTicket,
+                Builders<UserTicket>.Filter.ElemMatch(
+                    t => t.UserResourceSelection,
+                    r => r.ResourceReservationId == reservationId
+                )
+            );
+
+            var users = await _users.Find(filter).ToListAsync();
+
+            int total = 0;
+
+            foreach (var user in users)
+            {
+                foreach (var ticket in user.UserTicket ?? new List<UserTicket>())
+                {
+                    foreach (var res in ticket.UserResourceSelection ?? new List<UserResource>())
+                    {
+                        if (res.ResourceReservationId == reservationId)
+                            total += res.AmountReserved;
+                    }
+                }
+            }
+
+            return total;
+        }
+
         public async Task<bool> BuyTicket(TicketPurchaseDto dto)
         {
             using var session = await _client.StartSessionAsync();
@@ -246,6 +276,57 @@ namespace backend_obe_ap.Services
 
             var updatedUser = await _users.FindOneAndUpdateAsync(filter, update, options);
             return updatedUser?.Balance;
+        }
+
+        public async Task HandleReservationDeletion(string reservationId, bool isFree, decimal price)
+        {
+            var users = await _users.Find(
+                Builders<User>.Filter.ElemMatch(
+                    u => u.UserTicket,
+                    Builders<UserTicket>.Filter.ElemMatch(
+                        t => t.UserResourceSelection,
+                        r => r.ResourceReservationId == reservationId
+                    )
+                )).ToListAsync();
+
+            foreach (var user in users)
+            {
+                bool changed = false;
+
+                foreach (var ticket in user.UserTicket ?? new List<UserTicket>())
+                {
+                    var toRemove = ticket.UserResourceSelection?
+                        .FirstOrDefault(r => r.ResourceReservationId == reservationId);
+
+                    if (toRemove != null)
+                    {
+                        changed = true;
+                        ticket.UserResourceSelection.Remove(toRemove);
+
+                        if (!isFree)
+                        {
+                            user.Balance += price * toRemove.AmountReserved;
+                        }
+                    }
+                }
+
+                if (changed)
+                {
+                    var updateDef = new List<UpdateDefinition<User>>
+                    {
+                        Builders<User>.Update.Set(u => u.UserTicket, user.UserTicket)
+                    };
+
+                    if (!isFree)
+                    {
+                        updateDef.Add(Builders<User>.Update.Set(u => u.Balance, user.Balance));
+                    }
+
+                    var update = Builders<User>.Update.Combine(updateDef);
+
+                    await _users.UpdateOneAsync(u => u.Id == user.Id, update);
+                }
+            }
         }
 
     }

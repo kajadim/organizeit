@@ -45,6 +45,16 @@ namespace backend_obe_ap.Controllers
             return Ok(new { eventId, attendees = count });
         }
 
+        [HttpGet("user-reservation-count/{reservationId}")]
+        public async Task<ActionResult<int>> GetUserReservationCount(string reservationId)
+        {
+            if (!ObjectId.TryParse(reservationId, out _))
+                return BadRequest(new { message = "Bad format reservationId." });
+
+            var count = await _userService.CountUserReservationsForReservationId(reservationId);
+            return Ok(count);
+        }
+
         [HttpPost("buy")]
         public async Task<IActionResult> Buy([FromBody] TicketPurchaseDto dto)
         {

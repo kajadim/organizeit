@@ -79,7 +79,6 @@ builder.Services.AddScoped<TicketTypeService>();
 builder.Services.AddScoped<SubeventService>();
 builder.Services.AddScoped<ResourceReservationService>();
 builder.Services.AddScoped<UserService>();
-
 var app = builder.Build();
 
 app.UseCors("AllowAll");
