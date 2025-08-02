@@ -236,11 +236,22 @@
 
 .resource-actions {
   position: absolute;
-  right: 14px;
-  top: 25px;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 120px;
+  gap: 0;
+  margin: 0 !important;
+}
+
+.resource-actions-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
 }
 
 .edit-btn, .delete-btn {
@@ -248,7 +259,7 @@
   border: 1.2px solid #bfc8eb;
   border-radius: 7px;
   color: #3a41ad;
-  padding: 6px 9px;
+  padding: 13px !important;
   cursor: pointer;
   transition: background .13s;
   font-size: 1rem;
@@ -260,4 +271,53 @@
 
 .delete-btn:hover { 
   background: #ffeaea; color: #c71a1a; 
+}
+
+.manage-subevent-btn {
+  width: 100%;
+  margin-top: 10px;
+  background: #1132f4;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  padding: 8px 0;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background .13s;
+}
+
+.manage-subevent-btn:hover {
+  background: #2340d3;
+}
+
+.resource-actions-horizontal {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.resource-actions-horizontal .edit-btn,
+.resource-actions-horizontal .delete-btn {
+  background: #fff;
+  border: 1.2px solid #bfc8eb;
+  border-radius: 7px;
+  color: #3a41ad;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background .13s;
+}
+
+.resource-actions-horizontal .edit-btn:hover {
+  background: #f7f7ff;
+}
+
+.resource-actions-horizontal .delete-btn:hover {
+  background: #ffeaea;
+  color: #c71a1a;
 }

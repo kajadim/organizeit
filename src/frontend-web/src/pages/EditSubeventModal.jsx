@@ -43,6 +43,7 @@ export default function EditSubeventModal({
   eventEndDate,
   eventStartTime,
   eventEndTime,
+  resources,
 }) {
   const [name, setName] = useState(subevent?.name || "");
   const [dateFrom, setDateFrom] = useState(subevent?.dateFrom || "");
@@ -55,6 +56,18 @@ export default function EditSubeventModal({
       : null
   );
   const [error, setError] = useState("");
+
+  const resourceViolations = useMemo(() => {
+
+    if (!resources) return [];
+    
+    return resources.filter(r => (
+      (r.dateFrom < dateFrom) || (r.dateTo > dateTo) ||
+      (r.dateFrom === dateFrom && r.timeFrom < timeFrom) ||
+      (r.dateTo === dateTo && r.timeTo > timeTo)
+    ));
+  }, [resources, dateFrom, dateTo, timeFrom, timeTo])
+
 
   useEffect(() => {
     if (open) {
@@ -187,12 +200,20 @@ export default function EditSubeventModal({
 
           </div>
 
+          {resourceViolations.length > 0 && (
+            <div className="input-error" style={{ marginBottom: 12 }}>
+              ⚠️ There are {resourceViolations.length} {resourceViolations.length == 1 ? "resource" : "resources"} for this subevent that are out of the new date/time range!
+              <br />
+              Please update or remove affected resources before saving changes.
+            </div>
+          )}
+
           {error && <div className="input-error">{error}</div>}
 
           <div className="modal-actions">
 
             <button type="button" onClick={onClose}>Cancel</button>
-            <button type="submit" disabled={!isChanged}>Save</button>
+            <button type="submit" disabled={!isChanged || resourceViolations.length > 0}>Save</button>
 
           </div>
 
