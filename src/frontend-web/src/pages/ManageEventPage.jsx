@@ -306,7 +306,7 @@ export default function ManageEventPage() {
                           {r.location || "-"}
                         </span>
                       </div>
-                      <div className="resource-actions">
+                      <div className="resource-actions-horizontal">
                         <button className="edit-btn" onClick={() => handleEditReservation(r)}><FaEdit /></button>
                         <button className="delete-btn" onClick={() => handleDeleteReservation(r)}><FaTrash /></button>
                       </div>
@@ -364,21 +364,29 @@ export default function ManageEventPage() {
                           </span>
                         </div>
                         <div className="resource-actions">
-                          <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
-                            <FaEdit />
-                          </button>
+                          <div className="resource-actions-row">
+                            <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
+                              <FaEdit />
+                            </button>
+                            <button
+                              className="delete-btn"
+                              onClick={() => handleDeleteSubevent(s.id || s._id)}
+                              title={
+                                isUsed
+                                  ? "This subevent has assigned resources and they will be transferred to the main event."
+                                  : "Delete subevent"
+                              }
+                            >
+                              <FaTrash />
+                            </button>
+                          </div>
                           <button
-                            className="delete-btn"
-                            onClick={() => handleDeleteSubevent(s.id || s._id)}
-                            title={
-                              isUsed
-                                ? "This subevent has assigned resources and they will be transferred to the main event."
-                                : "Delete subevent"
-                            }
+                            className="manage-subevent-btn"
+                            onClick={() => navigate(`/organizer/${orgId}/event/${eventId}/subevent/${s.id || s._id}`)}
                           >
-                            <FaTrash />
+                            Manage resource
                           </button>
-                        </div>
+                        </div>  
                       </div>
                     )
                   })
@@ -415,6 +423,7 @@ export default function ManageEventPage() {
                 eventEndDate={event?.endDate}
                 eventStartTime={event?.startTime}
                 eventEndTime={event?.endTime}
+                resources={resources.filter(r => r.subeventId === editSubevent?.id || r.subeventId === editSubevent?._id)}
               />
             </div>
           )}

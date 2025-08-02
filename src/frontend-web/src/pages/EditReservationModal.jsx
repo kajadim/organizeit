@@ -121,7 +121,7 @@ export default function EditReservationModal({
   )
   .reduce((sum, r) => sum + (r.amount || 0), 0);
 
-const maxAmount = (reservation.totalAmount || 0) - reservedExceptCurrent;
+  const maxAmount = (reservation.totalAmount || 0) - reservedExceptCurrent;
 
   if (!open) return null;
 
