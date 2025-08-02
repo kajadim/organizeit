@@ -278,5 +278,56 @@ namespace backend_obe_ap.Services
             return updatedUser?.Balance;
         }
 
+        public async Task HandleReservationDeletion(string reservationId, bool isFree, decimal price)
+        {
+            var users = await _users.Find(
+                Builders<User>.Filter.ElemMatch(
+                    u => u.UserTicket,
+                    Builders<UserTicket>.Filter.ElemMatch(
+                        t => t.UserResourceSelection,
+                        r => r.ResourceReservationId == reservationId
+                    )
+                )).ToListAsync();
+
+            foreach (var user in users)
+            {
+                bool changed = false;
+
+                foreach (var ticket in user.UserTicket ?? new List<UserTicket>())
+                {
+                    var toRemove = ticket.UserResourceSelection?
+                        .FirstOrDefault(r => r.ResourceReservationId == reservationId);
+
+                    if (toRemove != null)
+                    {
+                        changed = true;
+                        ticket.UserResourceSelection.Remove(toRemove);
+
+                        if (!isFree)
+                        {
+                            user.Balance += price * toRemove.AmountReserved;
+                        }
+                    }
+                }
+
+                if (changed)
+                {
+                    var updateDef = new List<UpdateDefinition<User>>
+                    {
+                        Builders<User>.Update.Set(u => u.UserTicket, user.UserTicket)
+                    };
+
+                    if (!isFree)
+                    {
+                        updateDef.Add(Builders<User>.Update.Set(u => u.Balance, user.Balance));
+                    }
+
+                    var update = Builders<User>.Update.Combine(updateDef);
+
+                    await _users.UpdateOneAsync(u => u.Id == user.Id, update);
+                }
+            }
+        }
+
     }
 }

@@ -15,10 +15,12 @@ namespace backend_obe_ap.Controllers
     public class ResourceReservationController : ControllerBase
     {
         private readonly ResourceReservationService _reservationService;
+        private readonly UserService _userService;
 
-        public ResourceReservationController(ResourceReservationService reservationService)
+        public ResourceReservationController(ResourceReservationService reservationService, UserService userService)
         {
             _reservationService = reservationService;
+            _userService = userService;
         }
 
         [HttpGet("by-event/purchasable/{eventId}")]
@@ -71,9 +73,22 @@ namespace backend_obe_ap.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReservation(string id)
         {
+            var reservation = await _reservationService.GetById(id);
+            if (reservation == null)
+                return NotFound();
+
+            if (reservation.IsForPurchase)
+            {
+                await _userService.HandleReservationDeletion(
+                    reservation.Id,
+                    reservation.IsFree,
+                    reservation.Price
+                );
+            }
+
             var success = await _reservationService.DeleteReservation(id);
             if (!success)
-                return NotFound();
+                return BadRequest("Failed to delete reservation.");
 
             return NoContent(); // 204
         }
@@ -103,6 +118,8 @@ namespace backend_obe_ap.Controllers
             var result = await _reservationService.GetAllSuppliersWithAvailableResources();
             return Ok(result);
         }
+
+
     }
 
 }
