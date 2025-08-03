@@ -53,15 +53,8 @@ const CalendarScreen = () => {
         while (current <= end) {
           const iso = current.toISOString().split("T")[0];
           marks[iso] = {
-            customStyles: {
-              container: {
-                backgroundColor: "#dbeafe",
-                borderRadius: 100,
-              },
-              text: {
-                color: "#1e40af",
-              },
-            },
+            marked: true,
+            dotColor: "#4B3DFE",
           };
 
           current.setDate(current.getDate() + 1);
@@ -102,7 +95,7 @@ const CalendarScreen = () => {
       </Text>
 
       <Calendar
-        markingType="custom"
+        //markingType="custom"
         onDayPress={(day) => {
           setSelectedDate(day.dateString);
         }}
@@ -111,15 +104,8 @@ const CalendarScreen = () => {
           ...(selectedDate && {
             [selectedDate]: {
               ...(markedDates[selectedDate] || {}),
-              customStyles: {
-                container: {
-                  backgroundColor: "#4B3DFE",
-                  borderRadius: 100,
-                },
-                text: {
-                  color: "#fff",
-                },
-              },
+              selected: true,
+              selectedColor: "#4B3DFE",
             },
           }),
         }}
@@ -132,11 +118,21 @@ const CalendarScreen = () => {
       <Text style={styles.eventLabel}>Events on selected date:</Text>
       <ScrollView contentContainerStyle={styles.eventList}>
         {!selectedDate ? (
-          <Text style={{ color: "#888" }}>
-            Please select a date from the calendar.
-          </Text>
+          <>
+            <Text style={{ color: "#888" }}>
+              Please select a date from the calendar.
+            </Text>
+            <Text style={{ color: "#4B3DFE", fontSize: 13, marginTop: 6 }}>
+              • Dots under dates indicate your registered events.
+            </Text>
+          </>
         ) : filteredEvents.length === 0 ? (
-          <Text style={{ color: "#666" }}>No events on this date.</Text>
+          <>
+            <Text style={{ color: "#666" }}>No events on this date.</Text>
+            <Text style={{ color: "#4B3DFE", fontSize: 13, marginTop: 6 }}>
+              • Dots under dates indicate your registered events.
+            </Text>
+          </>
         ) : (
           filteredEvents.map((event) => (
             <TouchableOpacity
