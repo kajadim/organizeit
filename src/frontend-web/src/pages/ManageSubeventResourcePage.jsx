@@ -1,9 +1,108 @@
-import React from 'react'
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import api from "../api";
+import { FaArrowLeft, FaTrash, FaEdit, FaBox, FaLightbulb, FaTruck } from "react-icons/fa";
+import Loader from "./Loader";
 
-const ManageSubeventResourcePage = () => {
-  return (
-    <div>ManageSubeventResourcePage</div>
-  )
+function formatDate(dateStr) {
+  if (!dateStr) return "-";
+  let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
+  if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
+  return dateStr;
 }
 
-export default ManageSubeventResourcePage
+function getSupplierNameForResource(supplierId, suppliers) {
+  if (!supplierId) return "-";
+  const found = suppliers.find(s => s.supplierId === supplierId || s.id === supplierId);
+  return found ? found.name : "-";
+}
+
+export default function ManageSubeventResourcePage() {
+  const { orgId, eventId, subeventId } = useParams();
+  const navigate = useNavigate();
+
+  const [subevent, setSubevent] = useState(null);
+  const [suppliers, setSuppliers] = useState([]);
+  const [resources, setResources] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchAll() {
+      setLoading(true);
+      const [subRes, supRes, resRes] = await Promise.all([
+        api.get(`/subevent/${subeventId}`),
+        api.get(`/resourcereservation/suppliers-with-available-resources`),
+        api.get(`/resourcereservation/by-subevent/${subeventId}`)
+      ]);
+      setSubevent(subRes.data);
+      setSuppliers(supRes.data);
+      setResources(resRes.data.map(r => ({
+        ...r,
+        reservationId: r.reservationId || r.ReservationId || r._id || r.id
+      })));
+      setLoading(false);
+    }
+    fetchAll();
+  }, [subeventId]);
+
+  async function handleDeleteResource(r) {
+    await api.delete(`/resourcereservation/${r.reservationId}`);
+    const res = await api.get(`/resourcereservation/by-subevent/${subeventId}`);
+    setResources(res.data.map(r => ({
+      ...r,
+      reservationId: r.reservationId || r.ReservationId || r._id || r.id
+    })));
+  }
+
+  if (loading) return <Loader />;
+
+  if (!subevent) return <div style={{ padding: 48, color: "red" }}>Subevent not found</div>;
+
+  return (
+    <div>
+      <div className="subevent-resource-header">
+        <button
+          className="subevent-back-btn"
+          onClick={() => navigate(`/organizer/${orgId}/event/${eventId}`)}
+          title="Back"
+        >
+          <FaArrowLeft />
+        </button>
+        <div className="subevent-header-info">
+          <span className="subevent-name-title">Subevent: {subevent.name}</span>
+          <span className="subevent-header-location">Location: {subevent.location}</span>
+        </div>
+      </div>
+      <div className="subevent-resources-container">
+        <div className="event-resources-title">Resources on subevent</div>
+        <div className="event-resources-sub" style={{ marginBottom: 16 }}>
+          Manage the resources needed for your subevent
+        </div>
+        {resources.length === 0 ? (
+          <div style={{ color: "#888" }}>No resources for this subevent.</div>
+        ) : (
+          resources.map(r => (
+            <div key={r.reservationId} className="resource-card">
+              <div className="resource-main">
+                <span className="resource-name">{r.resourceType}</span>
+                <span className="resource-type">{r.resourceDescription}</span>
+              </div>
+              <div className="resource-info">
+                <span>Amount: {r.amount}</span>
+                <span>
+                  Supplier: {getSupplierNameForResource(r.supplierId, suppliers)}
+                </span>
+                <span>Start date: {formatDate(r.dateFrom)} - {r.timeFrom}h</span>
+                <span>End date: {formatDate(r.dateTo)} - {r.timeTo}h</span>
+              </div>
+              <div className="resource-actions">
+                <button className="edit-btn"><FaEdit /></button>
+                <button className="delete-btn" onClick={() => handleDeleteResource(r)}><FaTrash /></button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

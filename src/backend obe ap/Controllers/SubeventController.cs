@@ -25,6 +25,15 @@ namespace backend_obe_ap.Controllers
             return Ok(res ?? new List<SubeventDto>());
         }
 
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(string id)
+        {
+            var subevent = await _service.GetById(id);
+            if (subevent == null)
+                return NotFound();
+            return Ok(subevent);
+        }
+
         [HttpPost]
         public async Task<IActionResult> Add([FromBody] AddSubeventDto dto)
         {
