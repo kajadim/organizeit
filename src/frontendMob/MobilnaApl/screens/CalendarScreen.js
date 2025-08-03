@@ -91,7 +91,7 @@ const CalendarScreen = () => {
       <View style={styles.headerOverlay}>
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => navigation.navigate("HomeScreen")}
+          onPress={() => navigation.replace("Home")}
         >
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
@@ -232,12 +232,10 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   overlayTitle: {
-    color: "rgba(30,30,30,0.26)",
+    color: "#222",
     fontWeight: "bold",
     fontSize: 21,
-    //textShadowColor: "rgba(0,0,0,0.2)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    marginLeft: 10,
     letterSpacing: 0.3,
   },
   headerOverlay: {
