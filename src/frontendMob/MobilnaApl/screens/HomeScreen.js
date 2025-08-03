@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo} from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,14 +13,14 @@ import {
   Pressable,
   Dimensions,
 } from "react-native";
-import {API_URL} from '@env';
+import { API_URL } from "@env";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import axios from "axios";
 import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RefreshControl } from "react-native";
 const API_URL_EVENTS = `${API_URL}/Events`;
 const SCREEN_WIDTH = Dimensions.get("window").width;
@@ -91,25 +91,25 @@ const HomeScreen = () => {
     return ["All", ...Array.from(citySet)];
   }, [events]);
   const onRefresh = async () => {
-  setRefreshing(true);
-  const start = Date.now();
+    setRefreshing(true);
+    const start = Date.now();
 
-  try {
-    const res = await axios.get(API_URL_EVENTS);
+    try {
+      const res = await axios.get(API_URL_EVENTS);
 
-    //refresh traje
-    const elapsed = Date.now() - start;
-    const delay = Math.max(500 - elapsed, 0);
+      //refresh traje
+      const elapsed = Date.now() - start;
+      const delay = Math.max(500 - elapsed, 0);
 
-    setTimeout(() => {
-      setEvents(res.data);      // ažurira evente TEK POSLE pola sekunde!
+      setTimeout(() => {
+        setEvents(res.data); // ažurira evente TEK POSLE pola sekunde!
+        setRefreshing(false);
+      }, delay);
+    } catch (err) {
       setRefreshing(false);
-    }, delay);
-  } catch (err) {
-    setRefreshing(false);
-    // opcionalno: pokaži grešku
-  }
-};
+      // opcionalno: pokaži grešku
+    }
+  };
 
   // FILTER LOGIKA
   const filteredEvents = useMemo(() => {
@@ -167,13 +167,13 @@ const HomeScreen = () => {
   const [pendingLogout, setPendingLogout] = useState(false);
 
   const handleSignOut = async () => {
-  setMenuVisible(false); // Zatvori meni
-  await AsyncStorage.removeItem('user'); // Obriši user podatke iz AsyncStorage
-  navigation.reset({
-    index: 0,
-    routes: [{ name: "Login" }],
-  });
-};
+    setMenuVisible(false); // Zatvori meni
+    await AsyncStorage.removeItem("user"); // Obriši user podatke iz AsyncStorage
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "Login" }],
+    });
+  };
 
   const handleMyProfile = () => {
     navigation.navigate("ProfileScreen");
@@ -230,15 +230,19 @@ const HomeScreen = () => {
               />
               <Text style={styles.menuText}>My Profile</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.menuItem}>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => navigation.navigate("Calendar")}
+            >
               <Feather
                 name="calendar"
                 size={22}
                 color="#444"
                 style={styles.menuIcon}
               />
-              <Text style={styles.menuText}>Calender</Text>
+              <Text style={styles.menuText}>Calendar</Text>
             </TouchableOpacity>
+
             <TouchableOpacity style={styles.menuItem} onPress={handleSignOut}>
               <Feather
                 name="log-out"
@@ -538,15 +542,25 @@ const HomeScreen = () => {
             style={styles.bellWrap}
             onPress={() => navigation.navigate("Notification")}
           >
-            <Feather name="bell" size={24} color={unreadCount > 0 ? "#F44E4E" : "#fff"} style={unreadCount > 0 && { fontWeight: "bold" }} />
-            {unreadCount > 0 && (
-              <View style={styles.bellDot} />
-            )}
+            <Feather
+              name="bell"
+              size={24}
+              color={unreadCount > 0 ? "#F44E4E" : "#fff"}
+              style={unreadCount > 0 && { fontWeight: "bold" }}
+            />
+            {unreadCount > 0 && <View style={styles.bellDot} />}
           </TouchableOpacity>
         </View>
 
         {/* Dynamic Tabs */}
-                <View style={{ width: "100%", alignItems: "center", marginTop: 8, marginBottom: 0 }}>
+        <View
+          style={{
+            width: "100%",
+            alignItems: "center",
+            marginTop: 8,
+            marginBottom: 0,
+          }}
+        >
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -586,63 +600,60 @@ const HomeScreen = () => {
             ))}
           </ScrollView>
         </View>
-
       </View>
 
       {/* Lista događaja */}
       <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={["#564DFE"]}
-              tintColor="#564DFE"
-            />
-          }
-        >
+        contentContainerStyle={styles.scrollContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#564DFE"]}
+            tintColor="#564DFE"
+          />
+        }
+      >
         {filteredEvents.length === 0 ? (
           <Text style={{ textAlign: "center", marginTop: 30, color: "#888" }}>
             Nema događaja za izabrani tip.
           </Text>
         ) : (
           filteredEvents.map((event) => (
-         <TouchableOpacity
-            key={event.id}
-            style={styles.eventCard}
-            onPress={() =>
-              navigation.navigate("EventDetails", { id: event.id })
-            }
-            activeOpacity={0.8}
-          >
-            <Image
-              source={require("../assets/logo.png")}
-              style={styles.eventIcon}
-              resizeMode="contain"
-            />
-            
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.eventDate}>
-                {event.startDate &&
-                  new Date(event.startDate).toLocaleDateString("sr-RS", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                  })}
-              </Text>
-              <Text style={styles.eventTitle}>{event.name}</Text>
-              <Text
-                style={styles.eventDesc}
-                numberOfLines={2}
-                ellipsizeMode="tail"
-              >
-                {event.description}
-              </Text>
-              <Text style={styles.eventLocation}>{event.location}</Text>
-            </View>
-          </TouchableOpacity>
+            <TouchableOpacity
+              key={event.id}
+              style={styles.eventCard}
+              onPress={() =>
+                navigation.navigate("EventDetails", { id: event.id })
+              }
+              activeOpacity={0.8}
+            >
+              <Image
+                source={require("../assets/logo.png")}
+                style={styles.eventIcon}
+                resizeMode="contain"
+              />
 
-
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.eventDate}>
+                  {event.startDate &&
+                    new Date(event.startDate).toLocaleDateString("sr-RS", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                    })}
+                </Text>
+                <Text style={styles.eventTitle}>{event.name}</Text>
+                <Text
+                  style={styles.eventDesc}
+                  numberOfLines={2}
+                  ellipsizeMode="tail"
+                >
+                  {event.description}
+                </Text>
+                <Text style={styles.eventLocation}>{event.location}</Text>
+              </View>
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>
@@ -716,17 +727,17 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
   },
   bellDot: {
-  position: "absolute",
-  right: 5,
-  top: 5,
-  width: 11,
-  height: 11,
-  borderRadius: 6,
-  backgroundColor: "#F44E4E",
-  borderWidth: 1.5,
-  borderColor: "#fff",
-  zIndex: 10,
-},
+    position: "absolute",
+    right: 5,
+    top: 5,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: "#F44E4E",
+    borderWidth: 1.5,
+    borderColor: "#fff",
+    zIndex: 10,
+  },
   filterLabel: {
     color: "#1d1e20",
     fontSize: 16,
@@ -842,33 +853,33 @@ const styles = StyleSheet.create({
   },
   tabText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
   scrollContainer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },
- eventCard: {
-  backgroundColor: "#E8F0FE",
-  borderRadius: 18,
-  padding: 12,
-  flexDirection: "row",
-  alignItems: "center",
-  marginBottom: 15,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.08,
-  shadowRadius: 5,
-  elevation: 3,
-  width: "100%",
-  minWidth: 0,
-  maxWidth: "100%",
-},
-eventDesc: {
-  fontSize: 13,
-  color: "#222",
-  marginTop: 2,
-  marginBottom: 2,
-  flexShrink: 1,
-  flexWrap: "wrap",
-  overflow: "hidden",
-  width: "100%",    
-  maxWidth: "100%", 
-},
+  eventCard: {
+    backgroundColor: "#E8F0FE",
+    borderRadius: 18,
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 15,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
+    elevation: 3,
+    width: "100%",
+    minWidth: 0,
+    maxWidth: "100%",
+  },
+  eventDesc: {
+    fontSize: 13,
+    color: "#222",
+    marginTop: 2,
+    marginBottom: 2,
+    flexShrink: 1,
+    flexWrap: "wrap",
+    overflow: "hidden",
+    width: "100%",
+    maxWidth: "100%",
+  },
 
   eventIcon: {
     width: 50,
