@@ -127,6 +127,13 @@ namespace backend_obe_ap.Controllers
             if (!ok) return NotFound();
             return Ok();
         }
+
+        [HttpGet("by-subevent/{subeventId}")]
+        public async Task<IActionResult> GetBySubevent(string subeventId)
+        {
+            var res = await _reservationService.GetReservationViewsBySubeventId(subeventId);
+            return Ok(res ?? new List<ResourceReservationView>());
+        }
     }
 
 }
