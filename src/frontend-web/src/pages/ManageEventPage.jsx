@@ -12,6 +12,7 @@ import AddSubeventModal from "./AddSubeventModal";
 import EditSubeventModal from "./EditSubeventModal";
 import EditReservationModal from "./EditReservationModal";
 import ConfirmSubeventDeleteModal from "./ConfirmSubeventDeleteModal";
+import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -504,89 +505,16 @@ export default function ManageEventPage() {
               setPendingSubeventId(null);
             }}
           />
-      {confirmDeleteReservation && (
-          <div className="modal-bg">
-            <div className="modal">
-              <h3 style={{ marginBottom: "16px" }}>Confirm Deletion</h3>
+      <ConfirmReservationDeleteModal
+            reservation={confirmDeleteReservation}
+            userReservationCount={userReservationCount}
+            onCancel={() => setConfirmDeleteReservation(null)}
+            onConfirm={() => {
+              handleDeleteReservation(confirmDeleteReservation);
+              setConfirmDeleteReservation(null);
+            }}
+          />
 
-              <p style={{ marginBottom: "12px" }}>
-                Are you sure you want to delete this reservation?
-              </p>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px",
-                  marginBottom: "20px",
-                  lineHeight: "1.6"
-                }}
-              >
-                <div>
-                  <b>{confirmDeleteReservation.resourceType}</b> – {confirmDeleteReservation.resourceDescription}
-                </div>
-
-                {confirmDeleteReservation.location && (
-                  <div>
-                    <span style={{ fontWeight: "bold" }}>Location:</span><br />
-                    <span style={{ whiteSpace: "pre-wrap" }}>
-                      {confirmDeleteReservation.location}
-                    </span>
-                  </div>
-                )}
-
-                <div>
-                  <span style={{ fontWeight: "bold" }}>From:</span>{" "}
-                  {formatDate(confirmDeleteReservation.dateFrom)} –{" "}
-                  {confirmDeleteReservation.timeFrom || "-"}h
-                </div>
-
-                <div>
-                  <span style={{ fontWeight: "bold" }}>To:</span>{" "}
-                  {formatDate(confirmDeleteReservation.dateTo)} –{" "}
-                  {confirmDeleteReservation.timeTo || "-"}h
-                </div>
-
-                {confirmDeleteReservation.isForPurchase && (
-                  <div style={{ marginTop: "12px", fontWeight: "bold" }}>
-                    {userReservationCount === 0 ? (
-                      <span style={{ color: "#15803d" }}>
-                        No user reserved this resource.
-                      </span>
-                    ) : confirmDeleteReservation.isFree ? (
-                      <span style={{ color: "#b91c1c" }}>
-                        There {userReservationCount === 1 ? "is" : "are"} {userReservationCount} user reservation{userReservationCount !== 1 && "s"} for this free resource.<br />
-                        {userReservationCount === 1 ? "This reservation" : "These reservations"} will be canceled.
-                      </span>
-                    ) : (
-                      <span style={{ color: "#b91c1c" }}>
-                        There are {userReservationCount} unit{userReservationCount !== 1 && "s"} purchased by users.
-                        <br />
-                        Refund will be processed for a total of{" "}
-                        <span style={{ fontWeight: "bold" }}>
-                          {(userReservationCount * confirmDeleteReservation.price).toFixed(2)}€
-                        </span>.
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="modal-actions">
-                <button onClick={() => setConfirmDeleteReservation(null)}>Cancel</button>
-                <button
-                  className="delete-btn"
-                  onClick={() => {
-                    handleDeleteReservation(confirmDeleteReservation);
-                    setConfirmDeleteReservation(null);
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
 
 
