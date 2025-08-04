@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../api";
 import { FaArrowLeft, FaTrash, FaEdit, FaBox, FaLightbulb, FaTruck } from "react-icons/fa";
 import Loader from "./Loader";
+import EditResourceModal from "./EditResourceModal";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -24,6 +25,7 @@ export default function ManageSubeventResourcePage() {
   const [subevent, setSubevent] = useState(null);
   const [suppliers, setSuppliers] = useState([]);
   const [resources, setResources] = useState([]);
+  const [editResource, setEditResource] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -44,6 +46,27 @@ export default function ManageSubeventResourcePage() {
     }
     fetchAll();
   }, [subeventId]);
+
+  async function handleUpdateResource(updated) {
+    await api.put(`/resourcereservation/reservation`, {
+      ReservationId: updated.reservationId,
+      Location: updated.location,
+      Latitude: updated.latitude,
+      Longitude: updated.longitude,
+      Amount: updated.amount,
+      DateFrom: updated.dateFrom,
+      DateTo: updated.dateTo,
+      TimeFrom: updated.timeFrom,
+      TimeTo: updated.timeTo,
+      SubeventId: updated.subeventId,
+    });
+    setEditResource(null);
+    const res = await api.get(`/resourcereservation/by-subevent/${subeventId}`);
+    setResources(res.data.map(r => ({
+      ...r,
+      reservationId: r.reservationId || r.ReservationId || r._id || r.id
+    })));
+  }
 
   async function handleDeleteResource(r) {
     await api.delete(`/resourcereservation/${r.reservationId}`);
@@ -95,14 +118,21 @@ export default function ManageSubeventResourcePage() {
                 <span>Start date: {formatDate(r.dateFrom)} - {r.timeFrom}h</span>
                 <span>End date: {formatDate(r.dateTo)} - {r.timeTo}h</span>
               </div>
-              <div className="resource-actions">
-                <button className="edit-btn"><FaEdit /></button>
-                <button className="delete-btn" onClick={() => handleDeleteResource(r)}><FaTrash /></button>
+              <div className="resource-actions2">
+                <button className="resource-edit-btn"  onClick={() => setEditResource(r)}><FaEdit /></button>
+                <button className="resource-delete-btn" onClick={() => handleDeleteResource(r)}><FaTrash /></button>
               </div>
             </div>
           ))
         )}
       </div>
+      <EditResourceModal
+        open={!!editResource}
+        onClose={() => setEditResource(null)}
+        resource={editResource}
+        subevent={subevent}
+        onUpdate={handleUpdateResource}
+      />
     </div>
   );
 }
