@@ -155,7 +155,12 @@ export default function EventDetailsScreen() {
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => navigation.navigate("Home")}
+            onPress={() =>
+              navigation.reset({
+                index: 0,
+                routes: [{ name: "Home" }],
+              })
+            }
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>

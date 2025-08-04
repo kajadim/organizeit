@@ -8,6 +8,10 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import axios from "axios";
+import { API_URL } from "@env";
+import { useNotification } from "../contexts/NotificationContext"; // <-- OVO DODAJ
 
 export default function GoToCartScreen() {
   const navigation = useNavigation();
@@ -17,7 +21,23 @@ export default function GoToCartScreen() {
 
   const [cart, setCart] = useState([...selectedResources]);
   const [cards, setCards] = useState([...selectedCards]);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
 
+  const { addNotification } = useNotification(); // <-- NOTIFIKACIJA
+
+  // TOTAL PRICE
+  const cardTotalPrice = cards.reduce(
+    (sum, c) => sum + c.price * (c.quantity || 0),
+    0
+  );
+  const resourcesTotal = cart.reduce(
+    (sum, r) => sum + r.price * r.quantity,
+    0
+  );
+  const totalPrice = cardTotalPrice + resourcesTotal;
+
+  // REMOVE
   const handleRemoveResource = (reservationId) => {
     setCart((prev) =>
       prev.filter((item) => item.reservationId !== reservationId)
@@ -28,32 +48,112 @@ export default function GoToCartScreen() {
     setCards((prev) => prev.filter((item) => item.id !== cardId));
   };
 
+  // CONFIRM (vraca nazad)
   const handleConfirm = () => {
-    navigation.navigate("SelectTicket", {
-      event,
-      selectedResources: cart,
-      selectedCards: cards,
-    });
+    navigation.goBack();
+  };
+
+  // HANDLUJ KUPI (KUPOVINA)
+  const handleBuy = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const userData = await AsyncStorage.getItem("user");
+      const user = JSON.parse(userData);
+      const userId = user.userId || user._id || user.id;
+
+      // Priprema podataka (može biti prazan niz)
+      const userTicketSelection = cards
+        .filter((c) => c.quantity > 0)
+        .map((c) => ({
+          ticketTypeId: c.id,
+          amountReserved: c.quantity,
+        }));
+
+      const userResourceSelection = cart
+        .filter((r) => r.quantity > 0)
+        .map((r) => ({
+          resourceReservationId: r.reservationId,
+          amountReserved: r.quantity,
+        }));
+
+      await axios.post(`${API_URL}/User/buy`, {
+        userId: userId,
+        eventId: event.id,
+        userTicketSelection,
+        userResourceSelection,
+      });
+
+      // Lep prikaz šta je kupljeno (notifikacija kao pre)
+      let details = `Event: ${event.name}\n`;
+
+      // KARTE
+      if (userTicketSelection.length > 0) {
+        details += "🎫 Tickets:\n";
+        details += cards
+          .filter((c) => c.quantity > 0)
+          .map(
+            (c) =>
+              `- ${c.type} x${c.quantity} = ${(c.price * c.quantity).toFixed(
+                2
+              )}$`
+          )
+          .join("\n");
+        details += "\n";
+      } else {
+        details += "No tickets purchased.\n";
+      }
+
+      // RESURSI
+      if (userResourceSelection.length > 0) {
+        details += "🔧 Resources:\n";
+        details += cart
+          .filter((r) => r.quantity > 0)
+          .map(
+            (r) =>
+              `- ${r.resourceType || r.name} x${r.quantity} = ${(
+                r.price * r.quantity
+              ).toFixed(2)}$`
+          )
+          .join("\n");
+        details += "\n";
+      } else {
+        details += "No resources purchased.\n";
+      }
+
+      addNotification(details);
+
+      navigation.navigate("TicketSuccess", {
+        eventName: event.name,
+        eventDate: event.startDate,
+        totalPrice,
+      });
+    } catch (err) {
+      setError(
+        err?.response?.data?.message || "An error occurred while purchasing!"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
         <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() =>
-              navigation.navigate("SelectTicket", {
-                event,
-                selectedResources: cart,
-                selectedCards: cards,
-              })
-            }
-          >
+          <TouchableOpacity onPress={handleConfirm}>
             <Ionicons name="arrow-back" size={24} color="#222" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Cart List</Text>
         </View>
 
+        {error && (
+          <Text style={{ color: "red", fontWeight: "bold", marginVertical: 10 }}>
+            {error}
+          </Text>
+        )}
+
+        {/* RESOURCE LIST */}
         <Text style={styles.section}>Resource List</Text>
         {cart.length === 0 ? (
           <View style={styles.emptyBox}>
@@ -100,64 +200,93 @@ export default function GoToCartScreen() {
           ))
         )}
 
-        <Text style={styles.section}>Ticket List</Text>
-        {cards.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>
-              There are no selected tickets, go back and select some!
-            </Text>
-            <TouchableOpacity
-              style={styles.chooseBtn}
-              onPress={() =>
-                navigation.navigate("ChooseCardType", {
-                  event,
-                  eventId,
-                  selectedCards: [],
-                  selectedResources: cart,
-                  onSelect: (newCards) => setCards(newCards),
-                })
-              }
-            >
-              <Text style={styles.chooseBtnText}>Choose Ticket Types</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          cards.map((card, index) => (
-            <View key={card.id || index} style={styles.card}>
-              <View style={styles.cardContent}>
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>{card.type}</Text>
-                  <Text style={styles.cardSubtitle}>
-                    Quantity: {card.quantity}
-                  </Text>
-                  <Text style={styles.cardSubtitle}>Price: {card.price}$</Text>
-                </View>
+        {/* TICKET LIST - prikazuj samo ako nije besplatan događaj */}
+        {!event.isFree && (
+          <>
+            <Text style={styles.section}>Ticket List</Text>
+            {cards.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyText}>
+                  There are no selected tickets, go back and select some!
+                </Text>
                 <TouchableOpacity
-                  onPress={() => handleRemoveCard(card.id)}
-                  style={styles.removeIcon}
+                  style={styles.chooseBtn}
+                  onPress={() =>
+                    navigation.navigate("ChooseCardType", {
+                      event,
+                      eventId,
+                      selectedCards: [],
+                      selectedResources: cart,
+                      onSelect: (newCards) => setCards(newCards),
+                    })
+                  }
                 >
-                  <Ionicons
-                    name="close-circle-outline"
-                    size={26}
-                    color="#000"
-                  />
+                  <Text style={styles.chooseBtnText}>Choose Ticket Types</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          ))
+            ) : (
+              cards.map((card, index) => (
+                <View key={card.id || index} style={styles.card}>
+                  <View style={styles.cardContent}>
+                    <View style={styles.cardText}>
+                      <Text style={styles.cardTitle}>{card.type}</Text>
+                      <Text style={styles.cardSubtitle}>
+                        Quantity: {card.quantity}
+                      </Text>
+                      <Text style={styles.cardSubtitle}>Price: {card.price}$</Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleRemoveCard(card.id)}
+                      style={styles.removeIcon}
+                    >
+                      <Ionicons
+                        name="close-circle-outline"
+                        size={26}
+                        color="#000"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))
+            )}
+          </>
         )}
+
+        {/* SUMMARY */}
+        <View style={{ marginTop: 26, marginHorizontal: 10 }}>
+          <Text style={{ fontWeight: "bold", fontSize: 15, marginBottom: 8 }}>
+            Order summary:
+          </Text>
+          {!event.isFree && (
+            <View style={styles.summaryRow}>
+              <Text>Total ticket price:</Text>
+              <Text>{cardTotalPrice}$</Text>
+            </View>
+          )}
+          <View style={styles.summaryRow}>
+            <Text>Total resources price:</Text>
+            <Text>{resourcesTotal}$</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text>Total:</Text>
+            <Text style={{ fontWeight: "bold" }}>{totalPrice}$</Text>
+          </View>
+        </View>
       </ScrollView>
 
       <View style={styles.footer}>
         <TouchableOpacity
           style={[
             styles.continueBtn,
-            { opacity: !event.isFree && cards.length === 0 ? 0.4 : 1 },
+            {
+              opacity: !event.isFree && cards.length === 0 ? 0.4 : 1,
+              backgroundColor: loading ? "#aaa" : "#564DFE",
+            },
           ]}
-          disabled={!event.isFree && cards.length === 0}
-          onPress={handleConfirm}
+          disabled={(!event.isFree && cards.length === 0) || loading}
+          onPress={handleBuy}
         >
-          <Text style={styles.continueText}>CONTINUE</Text>
+          <Text style={styles.continueText}>BUY</Text>
           <Ionicons name="arrow-forward" size={18} color="#fff" />
         </TouchableOpacity>
       </View>
@@ -221,6 +350,11 @@ const styles = StyleSheet.create({
   },
   removeIcon: {
     marginLeft: 10,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 6,
   },
   footer: {
     padding: 16,
