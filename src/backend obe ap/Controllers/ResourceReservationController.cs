@@ -73,17 +73,13 @@ namespace backend_obe_ap.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReservation(string id)
         {
-            var reservation = await _reservationService.GetById(id);
+            var reservation = await _reservationService.GetMinimalViewById(id);
             if (reservation == null)
                 return NotFound();
 
             if (reservation.IsForPurchase)
             {
-                await _userService.HandleReservationDeletion(
-                    reservation.Id,
-                    reservation.IsFree,
-                    reservation.Price
-                );
+                await _userService.HandleReservationDeletion(reservation);
             }
 
             var success = await _reservationService.DeleteReservation(id);

@@ -12,14 +12,16 @@ namespace backend_obe_ap.Services
         private readonly IMongoCollection<ResourceReservation> _reservations;
         private readonly IMongoCollection<Resource> _resources;
         private readonly SupplierService _supplierService;
+        private readonly EventService _eventService;
 
-        public ResourceReservationService(IOptions<MongoDbSettings> settings, SupplierService supplierService)
+        public ResourceReservationService(IOptions<MongoDbSettings> settings, SupplierService supplierService, EventService eventService)
         {
             var client = new MongoClient(settings.Value.ConnectionString);
             var database = client.GetDatabase(settings.Value.DatabaseName);
             _reservations = database.GetCollection<ResourceReservation>("ResourceReservations");
             _resources = database.GetCollection<Resource>("Resources");
             _supplierService = supplierService;
+            _eventService = eventService;
           
         }
 
@@ -155,7 +157,33 @@ namespace backend_obe_ap.Services
 
             return result;
         }
+        public async Task<MinimalResourceReservationView?> GetMinimalViewById(string reservationId)
+        {
+            if (!ObjectId.TryParse(reservationId, out _))
+                return null;
 
+            var reservation = await _reservations.Find(r => r.Id == reservationId).FirstOrDefaultAsync();
+            if (reservation == null)
+                return null;
+
+            var resource = await _resources.Find(r => r.Id == reservation.ResourceId).FirstOrDefaultAsync();
+            if (resource == null)
+                return null;
+
+            var evt = await _eventService.GetById(reservation.EventId);
+            var eventName = evt?.Name ?? "(Unknown Event)";
+
+            return new MinimalResourceReservationView
+            {
+                ReservationId = reservation.Id,
+                ResourceDescription = resource.Description,
+                ResourceType = resource.Type,
+                IsFree = reservation.IsFree,
+                Price = reservation.Price,
+                IsForPurchase = reservation.IsForPurchase,
+                EventName = eventName
+            };
+        }
         public async Task<bool> ReserveResource(AddResourceReservationDto dto)
         {
             var resource = await _resources.Find(r => r.Id == dto.ResourceId).FirstOrDefaultAsync();
