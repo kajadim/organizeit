@@ -11,11 +11,13 @@ namespace backend_obe_ap.Controllers
     {
         private readonly SubeventService _service;
         private readonly ResourceReservationService _reservationService;
+        private readonly UserService _userService;
 
-        public SubeventController(SubeventService subeventService, ResourceReservationService reservationService)
+        public SubeventController(SubeventService subeventService, ResourceReservationService reservationService, UserService userService)
         {
             _service = subeventService;
             _reservationService = reservationService;
+            _userService = userService;
         }
 
         [HttpGet("by-event/{eventId}")]
@@ -45,7 +47,18 @@ namespace backend_obe_ap.Controllers
         public async Task<ActionResult> EditSubevent([FromBody] EditSubeventDto dto)
         {
             var ok = await _service.EditSubevent(dto);
-            if (!ok) return NotFound();
+            if (!ok) 
+                return NotFound();
+
+            var subevent = await _service.GetMinimalSubeventView(dto.Id);
+            if (subevent == null)
+                return NotFound();
+
+            var ok_user = await _userService.NotifyUsersAboutSubeventEdit(subevent);
+
+            if (!ok_user) 
+                return NotFound();
+
             return Ok();
         }
 

@@ -1,6 +1,7 @@
 ﻿using backend_obe_ap.DTOs;
 using backend_obe_ap.Models;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace backend_obe_ap.Services
@@ -9,13 +10,15 @@ namespace backend_obe_ap.Services
     {
         private readonly IMongoCollection<Subevent> _subevents;
         private readonly IMongoCollection<ResourceReservation> _reservations;
+        private readonly EventService _eventService;
 
-        public SubeventService(IOptions<MongoDbSettings> settings)
+        public SubeventService(IOptions<MongoDbSettings> settings, EventService eventService)
         {
             var client = new MongoClient(settings.Value.ConnectionString);
             var database = client.GetDatabase(settings.Value.DatabaseName);
             _subevents = database.GetCollection<Subevent>(settings.Value.SubeventsCollectionName);
             _reservations = database.GetCollection<ResourceReservation>("ResourceReservations");
+            _eventService = eventService;
         }
 
         public async Task<List<SubeventDto>> GetByEventId(string eventId)
@@ -59,8 +62,7 @@ namespace backend_obe_ap.Services
         public async Task<SubeventDto> AddSubevent(AddSubeventDto dto)
         {
             var db = _subevents.Database;
-            var eventsCollection = db.GetCollection<Event>("Events"); 
-            var parentEvent = await eventsCollection.Find(e => e.Id == dto.EventId).FirstOrDefaultAsync();
+            var parentEvent = await _eventService.GetById(dto.EventId); 
             if (parentEvent == null)
                 throw new Exception("Event not found!");
 
@@ -147,5 +149,26 @@ namespace backend_obe_ap.Services
             return result.DeletedCount > 0;
         }
 
+        public async Task<MinimalSubeventView> GetMinimalSubeventView(string subeventId)
+        {
+            var subevent = await _subevents.Find(s => s.Id == subeventId).FirstOrDefaultAsync();
+            if (subevent == null)
+                return null;
+            var eventName = _eventService.GetById(subevent.EventId).Result.Name;
+
+            var minimalSubevent = new MinimalSubeventView
+            {
+                EventId = subevent.EventId,
+                EventName = eventName,
+                Name = subevent.Name,
+                Location = subevent.Location,
+                DateFrom = subevent.DateFrom,
+                DateTo = subevent.DateTo,
+                TimeFrom = subevent.TimeFrom,
+                TimeTo = subevent.TimeTo
+            };
+
+            return minimalSubevent;
+        }
     }
 }

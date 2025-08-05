@@ -173,6 +173,7 @@ namespace backend_obe_ap.Services
             var evt = await _eventService.GetById(reservation.EventId);
             var eventName = evt?.Name ?? "(Unknown Event)";
 
+
             return new MinimalResourceReservationView
             {
                 ReservationId = reservation.Id,
@@ -181,7 +182,12 @@ namespace backend_obe_ap.Services
                 IsFree = reservation.IsFree,
                 Price = reservation.Price,
                 IsForPurchase = reservation.IsForPurchase,
-                EventName = eventName
+                EventName = eventName,
+                DateFrom = reservation.DateFrom,
+                DateTo = reservation.DateTo,
+                TimeFrom = reservation.TimeFrom,
+                TimeTo = reservation.TimeTo,
+                Location = reservation.Location
             };
         }
         public async Task<bool> ReserveResource(AddResourceReservationDto dto)

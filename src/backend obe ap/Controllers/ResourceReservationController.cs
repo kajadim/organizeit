@@ -66,6 +66,19 @@ namespace backend_obe_ap.Controllers
         {
             var ok = await _reservationService.EditReservation(dto);
             if (!ok) return NotFound();
+
+            var reservation = await _reservationService.GetMinimalViewById(dto.ReservationId);
+            if (reservation == null)
+                return NotFound();
+
+            bool ok_user = true;
+
+            if (reservation.IsForPurchase)
+            {
+                ok_user = await _userService.NotifyUsersAboutReservationEdit(reservation);
+            }
+
+            if (!ok_user) return NotFound();
             return Ok();
         }
 
@@ -77,10 +90,14 @@ namespace backend_obe_ap.Controllers
             if (reservation == null)
                 return NotFound();
 
+            bool successUser = true;
+
             if (reservation.IsForPurchase)
             {
-                await _userService.HandleReservationDeletion(reservation);
+                 successUser = await _userService.HandleReservationDeletion(reservation);
             }
+            if( !successUser)
+                return BadRequest("Failed to notify users.");
 
             var success = await _reservationService.DeleteReservation(id);
             if (!success)
