@@ -7,11 +7,11 @@ import {
   TouchableOpacity,
   Image,
   TextInput,
-  ActivityIndicator,
   Animated,
   Modal,
   Pressable,
   Dimensions,
+  RefreshControl,
 } from "react-native";
 import { API_URL } from "@env";
 import { Ionicons, Feather } from "@expo/vector-icons";
@@ -21,7 +21,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { RefreshControl } from "react-native";
+
 const API_URL_EVENTS = `${API_URL}/Events`;
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
@@ -29,8 +29,8 @@ const HomeScreen = () => {
   const navigation = useNavigation();
   const { setLoading } = useLoader();
   const [events, setEvents] = useState([]);
-  //const [loading, setLoading] = useState(true);
   const { unreadCount } = useNotification();
+
   // FILTER STATE
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedCity, setSelectedCity] = useState("All");
@@ -164,8 +164,6 @@ const HomeScreen = () => {
   };
 
   // --- DRAWER LOGIKA ---
-  const [pendingLogout, setPendingLogout] = useState(false);
-
   const handleSignOut = async () => {
     setMenuVisible(false); // Zatvori meni
     await AsyncStorage.removeItem("user"); // Obriši user podatke iz AsyncStorage
@@ -202,54 +200,22 @@ const HomeScreen = () => {
             <View />
           </Pressable>
           <Animated.View style={[styles.menuDrawer, { left: drawerAnim }]}>
-            <View
-              style={{ alignItems: "center", marginBottom: 32, marginTop: 26 }}
-            >
-              <Ionicons
-                name="person-circle-outline"
-                size={64}
-                color="#564DFE"
-              />
-              <Text
-                style={{
-                  fontWeight: "bold",
-                  fontSize: 17,
-                  marginTop: 4,
-                  color: "#222",
-                }}
-              >
+            <View style={{ alignItems: "center", marginBottom: 32, marginTop: 26 }}>
+              <Ionicons name="person-circle-outline" size={64} color="#564DFE" />
+              <Text style={{ fontWeight: "bold", fontSize: 17, marginTop: 4, color: "#222" }}>
                 {userName}
               </Text>
             </View>
             <TouchableOpacity style={styles.menuItem} onPress={handleMyProfile}>
-              <Feather
-                name="user"
-                size={22}
-                color="#444"
-                style={styles.menuIcon}
-              />
+              <Feather name="user" size={22} color="#444" style={styles.menuIcon} />
               <Text style={styles.menuText}>My Profile</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => navigation.navigate("Calendar")}
-            >
-              <Feather
-                name="calendar"
-                size={22}
-                color="#444"
-                style={styles.menuIcon}
-              />
+            <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate("Calendar")}>
+              <Feather name="calendar" size={22} color="#444" style={styles.menuIcon} />
               <Text style={styles.menuText}>Calendar</Text>
             </TouchableOpacity>
-
             <TouchableOpacity style={styles.menuItem} onPress={handleSignOut}>
-              <Feather
-                name="log-out"
-                size={22}
-                color="#444"
-                style={styles.menuIcon}
-              />
+              <Feather name="log-out" size={22} color="#444" style={styles.menuIcon} />
               <Text style={styles.menuText}>Sign Out</Text>
             </TouchableOpacity>
           </Animated.View>
@@ -270,15 +236,12 @@ const HomeScreen = () => {
                   marginTop: 7,
                 }}
               />
-              <Text
-                style={{
+              <Text style={{
                   fontWeight: "bold",
                   fontSize: 21,
                   marginTop: 8,
                   color: "#1d1e20",
-                }}
-              >
-                Filter
+                }}>Filter
               </Text>
             </View>
 
@@ -291,18 +254,11 @@ const HomeScreen = () => {
                 setShowCityList(false);
               }}
             >
-              <Feather
-                name="type"
-                size={18}
-                color="#564DFE"
-                style={{ marginRight: 12 }}
-              />
-              <Text
-                style={{
+              <Feather name="type" size={18} color="#564DFE" style={{ marginRight: 12 }} />
+              <Text style={{
                   color: selectedTypes.length > 0 ? "#222" : "#888",
                   fontSize: 15,
-                }}
-              >
+                }}>
                 {formatSelectedTypes()}
               </Text>
               <Feather
@@ -328,9 +284,7 @@ const HomeScreen = () => {
                       }}
                       style={[
                         styles.inlineListItem,
-                        selectedTypes.includes(type) && {
-                          backgroundColor: "#eef1ff",
-                        },
+                        selectedTypes.includes(type) && { backgroundColor: "#eef1ff" },
                       ]}
                     >
                       <View
@@ -352,9 +306,7 @@ const HomeScreen = () => {
                           <Feather name="check" size={13} color="#fff" />
                         )}
                       </View>
-                      <Text style={{ color: "#222", fontSize: 15 }}>
-                        {type}
-                      </Text>
+                      <Text style={{ color: "#222", fontSize: 15 }}>{type}</Text>
                     </TouchableOpacity>
                   ))}
                 <TouchableOpacity
@@ -375,18 +327,11 @@ const HomeScreen = () => {
                 setShowTypeList(false);
               }}
             >
-              <Feather
-                name="map-pin"
-                size={18}
-                color="#564DFE"
-                style={{ marginRight: 12 }}
-              />
-              <Text
-                style={{
+              <Feather name="map-pin" size={18} color="#564DFE" style={{ marginRight: 12 }} />
+              <Text style={{
                   color: selectedCity !== "All" ? "#222" : "#888",
                   fontSize: 15,
-                }}
-              >
+                }}>
                 {selectedCity !== "All" ? selectedCity : "Choose city"}
               </Text>
               <Feather
@@ -412,9 +357,7 @@ const HomeScreen = () => {
                         selectedCity === city && { backgroundColor: "#eef1ff" },
                       ]}
                     >
-                      <Text style={{ color: "#222", fontSize: 15 }}>
-                        {city}
-                      </Text>
+                      <Text style={{ color: "#222", fontSize: 15 }}>{city}</Text>
                     </TouchableOpacity>
                   ))}
                 <TouchableOpacity
@@ -438,12 +381,7 @@ const HomeScreen = () => {
                 setShowDatePicker(true);
               }}
             >
-              <Feather
-                name="calendar"
-                size={18}
-                color="#564DFE"
-                style={{ marginRight: 12 }}
-              />
+              <Feather name="calendar" size={18} color="#564DFE" style={{ marginRight: 12 }} />
               <Text style={{ color: dateFrom ? "#222" : "#888", fontSize: 15 }}>
                 {dateFrom ? dateFrom.toLocaleDateString() : "Choose start date"}
               </Text>
@@ -457,12 +395,7 @@ const HomeScreen = () => {
                 setShowDatePicker(true);
               }}
             >
-              <Feather
-                name="calendar"
-                size={18}
-                color="#564DFE"
-                style={{ marginRight: 12 }}
-              />
+              <Feather name="calendar" size={18} color="#564DFE" style={{ marginRight: 12 }} />
               <Text style={{ color: dateTo ? "#222" : "#888", fontSize: 15 }}>
                 {dateTo ? dateTo.toLocaleDateString() : "Choose end date"}
               </Text>
@@ -602,7 +535,7 @@ const HomeScreen = () => {
         </View>
       </View>
 
-      {/* Lista događaja */}
+      {/* Lista događaja NOVI DIZAJN */}
       <ScrollView
         contentContainerStyle={styles.scrollContainer}
         refreshControl={
@@ -620,40 +553,56 @@ const HomeScreen = () => {
           </Text>
         ) : (
           filteredEvents.map((event) => (
-            <TouchableOpacity
-              key={event.id}
-              style={styles.eventCard}
-              onPress={() =>
-                navigation.navigate("EventDetails", { id: event.id })
-              }
-              activeOpacity={0.8}
-            >
-              <Image
-                source={require("../assets/logo.png")}
-                style={styles.eventIcon}
-                resizeMode="contain"
-              />
+            <View key={event.id} style={styles.bigEventCard}>
+              {/* Cover slika */}
+              <TouchableOpacity
+                style={styles.cardImageWrap}
+                activeOpacity={0.88}
+                onPress={() => navigation.navigate("EventDetails", { id: event.id })}
+              >
+                <Image
+                  source={
+                    event.coverUrl
+                      ? { uri: event.coverUrl }
+                      : require("../assets/placeholder-event.jpg")
+                  }
+                  style={styles.cardImage}
+                  resizeMode="cover"
+                />
+                {/* TYPE LABEL (gore desno) */}
+                <View style={styles.cardTypeLabel}>
+                  <Text style={styles.cardTypeLabelText}>{event.type}</Text>
+                </View>
+              </TouchableOpacity>
 
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.eventDate}>
+              {/* Sadržaj kartice */}
+              <View style={styles.cardBody}>
+                <Text style={styles.cardDateLoc}>
+                  <Feather name="calendar" size={13} />{" "}
                   {event.startDate &&
-                    new Date(event.startDate).toLocaleDateString("sr-RS", {
+                    new Date(event.startDate).toLocaleDateString("en-US", {
+                      month: "short",
                       day: "2-digit",
-                      month: "2-digit",
                       year: "numeric",
                     })}
+                  {"   "}
+                  <Feather name="map-pin" size={12} /> {event.location}
                 </Text>
-                <Text style={styles.eventTitle}>{event.name}</Text>
-                <Text
-                  style={styles.eventDesc}
-                  numberOfLines={2}
-                  ellipsizeMode="tail"
-                >
+                <Text style={styles.cardTitle} numberOfLines={2}>
+                  {event.name}
+                </Text>
+                <Text style={styles.cardDesc} numberOfLines={2} ellipsizeMode="tail">
                   {event.description}
                 </Text>
-                <Text style={styles.eventLocation}>{event.location}</Text>
+                <TouchableOpacity
+                  style={styles.cardDetailsBtn}
+                  onPress={() => navigation.navigate("EventDetails", { id: event.id })}
+                >
+                  <Text style={styles.cardDetailsBtnText}>View Details</Text>
+                  <Feather name="arrow-right" size={15} color="#6C63FF" />
+                </TouchableOpacity>
               </View>
-            </TouchableOpacity>
+            </View>
           ))
         )}
       </ScrollView>
@@ -663,238 +612,126 @@ const HomeScreen = () => {
 
 export default HomeScreen;
 
+// ----------- STILOVI -----------
 const styles = StyleSheet.create({
+  // ... sve tvoje prethodne stilove ...
   container: { flex: 1, backgroundColor: "#fff" },
-  absoluteOverlay: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    left: 0,
-    top: 0,
-    zIndex: 1000,
-  },
-  modalOverlay: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    zIndex: 100,
-    backgroundColor: "rgba(0,0,0,0.15)",
-    left: 0,
-    top: 0,
-  },
-  menuDrawer: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: SCREEN_WIDTH * 0.62,
-    backgroundColor: "#fff",
-    borderTopRightRadius: 26,
-    zIndex: 200,
-    paddingTop: 24,
-    paddingHorizontal: 16,
-    elevation: 13,
-    shadowColor: "#111",
-    shadowOpacity: 0.17,
-    shadowRadius: 12,
-    shadowOffset: { width: 6, height: 2 },
-  },
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 30,
-    marginLeft: 3,
-  },
+  absoluteOverlay: { position: "absolute", width: "100%", height: "100%", left: 0, top: 0, zIndex: 1000 },
+  modalOverlay: { position: "absolute", width: "100%", height: "100%", zIndex: 100, backgroundColor: "rgba(0,0,0,0.15)", left: 0, top: 0 },
+  menuDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, width: SCREEN_WIDTH * 0.62, backgroundColor: "#fff", borderTopRightRadius: 26, zIndex: 200, paddingTop: 24, paddingHorizontal: 16, elevation: 13, shadowColor: "#111", shadowOpacity: 0.17, shadowRadius: 12, shadowOffset: { width: 6, height: 2 }, },
+  menuItem: { flexDirection: "row", alignItems: "center", marginBottom: 30, marginLeft: 3, },
   menuIcon: { marginRight: 15 },
   menuText: { fontSize: 15, color: "#111" },
-  filterOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.08)",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    paddingTop: 16,
-  },
-  filterModal: {
-    width: SCREEN_WIDTH - 30,
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 20,
-    marginTop: 99,
-    elevation: 7,
-    shadowColor: "#aaa",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-  },
-  bellDot: {
-    position: "absolute",
-    right: 5,
-    top: 5,
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: "#F44E4E",
-    borderWidth: 1.5,
-    borderColor: "#fff",
-    zIndex: 10,
-  },
-  filterLabel: {
-    color: "#1d1e20",
-    fontSize: 16,
-    fontWeight: "bold",
-    marginTop: 12,
-    marginBottom: 3,
-  },
-  filterOption: {
-    borderWidth: 1,
-    borderColor: "#eee",
-    borderRadius: 14,
-    backgroundColor: "#fafcff",
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    marginBottom: 5,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  filterButtonRow: {
-    flexDirection: "row",
-    marginTop: 20,
-    justifyContent: "space-between",
-  },
-  resetBtn: {
-    backgroundColor: "#F7F8FD",
-    borderRadius: 10,
-    paddingHorizontal: 27,
-    paddingVertical: 12,
-    marginRight: 12,
-  },
-  applyBtn: {
-    backgroundColor: "#4253F0",
-    borderRadius: 10,
-    paddingHorizontal: 40,
-    paddingVertical: 12,
-  },
-  inlineList: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    marginVertical: 2,
-    borderWidth: 1,
-    borderColor: "#eee",
-    overflow: "hidden",
-  },
-  inlineListItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f2f2f2",
-  },
-  headerWrap: {
-    backgroundColor: "#564DFE",
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    paddingBottom: 12,
-    position: "relative",
-    zIndex: 10,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    marginTop: 70,
-  },
-  searchWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(76, 61, 254, 0.92)",
-    borderRadius: 24,
-    paddingHorizontal: 12,
-    flex: 1,
-    marginHorizontal: 8,
-  },
-  bellWrap: {
-    padding: 6,
-  },
-  filterBtn: {
-    marginLeft: 12,
-    borderRadius: 100,
-    borderWidth: 2,
-    borderColor: "transparent",
-    padding: 3,
-    backgroundColor: "rgba(76, 61, 254, 0.92)",
-    alignItems: "center",
-    justifyContent: "center",
-    width: 35,
-    height: 35,
-  },
-  searchInput: {
-    flex: 1,
-    color: "#fff",
-    fontSize: 16,
-    marginLeft: 10,
-    padding: 0,
-  },
-  tabs: {
-    flexDirection: "row",
-    marginTop: 5,
-    marginBottom: 6,
-    gap: 12,
-    marginHorizontal: 8,
-  },
-  tab: {
-    paddingVertical: 7,
-    borderRadius: 20,
-    minWidth: 80,
-    alignItems: "center",
-    opacity: 0.7,
-    marginRight: 8,
-  },
+  filterOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.08)", justifyContent: "flex-start", alignItems: "center", paddingTop: 16, },
+  filterModal: { width: SCREEN_WIDTH - 30, backgroundColor: "#fff", borderRadius: 18, padding: 20, marginTop: 99, elevation: 7, shadowColor: "#aaa", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.16, shadowRadius: 10, },
+  bellDot: { position: "absolute", right: 5, top: 5, width: 11, height: 11, borderRadius: 6, backgroundColor: "#F44E4E", borderWidth: 1.5, borderColor: "#fff", zIndex: 10, },
+  filterLabel: { color: "#1d1e20", fontSize: 16, fontWeight: "bold", marginTop: 12, marginBottom: 3, },
+  filterOption: { borderWidth: 1, borderColor: "#eee", borderRadius: 14, backgroundColor: "#fafcff", paddingVertical: 13, paddingHorizontal: 16, marginBottom: 5, flexDirection: "row", alignItems: "center", },
+  filterButtonRow: { flexDirection: "row", marginTop: 20, justifyContent: "space-between", },
+  resetBtn: { backgroundColor: "#F7F8FD", borderRadius: 10, paddingHorizontal: 27, paddingVertical: 12, marginRight: 12, },
+  applyBtn: { backgroundColor: "#4253F0", borderRadius: 10, paddingHorizontal: 40, paddingVertical: 12, },
+  inlineList: { backgroundColor: "#fff", borderRadius: 10, marginVertical: 2, borderWidth: 1, borderColor: "#eee", overflow: "hidden", },
+  inlineListItem: { flexDirection: "row", alignItems: "center", paddingVertical: 13, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: "#f2f2f2", },
+  headerWrap: { backgroundColor: "#564DFE", borderBottomLeftRadius: 24, borderBottomRightRadius: 24, paddingBottom: 12, position: "relative", zIndex: 10, },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 10, marginTop: 70, },
+  searchWrap: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(76, 61, 254, 0.92)", borderRadius: 24, paddingHorizontal: 12, flex: 1, marginHorizontal: 8, },
+  bellWrap: { padding: 6, },
+  filterBtn: { marginLeft: 12, borderRadius: 100, borderWidth: 2, borderColor: "transparent", padding: 3, backgroundColor: "rgba(76, 61, 254, 0.92)", alignItems: "center", justifyContent: "center", width: 35, height: 35, },
+  searchInput: { flex: 1, color: "#fff", fontSize: 16, marginLeft: 10, padding: 0, },
+  tabs: { flexDirection: "row", marginTop: 5, marginBottom: 6, gap: 12, marginHorizontal: 8, },
+  tab: { paddingVertical: 7, borderRadius: 20, minWidth: 80, alignItems: "center", opacity: 0.7, marginRight: 8, },
   tabText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
   scrollContainer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },
-  eventCard: {
-    backgroundColor: "#E8F0FE",
-    borderRadius: 18,
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    elevation: 3,
-    width: "100%",
-    minWidth: 0,
-    maxWidth: "100%",
-  },
-  eventDesc: {
-    fontSize: 13,
-    color: "#222",
-    marginTop: 2,
-    marginBottom: 2,
-    flexShrink: 1,
-    flexWrap: "wrap",
-    overflow: "hidden",
-    width: "100%",
-    maxWidth: "100%",
-  },
 
-  eventIcon: {
-    width: 50,
-    height: 50,
-    marginRight: 15,
-    borderRadius: 25,
+  // NOVI DIZAJN DOGAĐAJA
+  bigEventCard: {
     backgroundColor: "#fff",
+    borderRadius: 18,
+    marginBottom: 22,
+    marginTop: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 11,
+    elevation: 4,
+    overflow: "hidden",
   },
-  eventDate: {
-    fontSize: 11,
-    color: "#4B3DFE",
-    marginBottom: 3,
+  cardImageWrap: {
+    width: "100%",
+    aspectRatio: 1.77, // 16:9
+    backgroundColor: "#e0e7ef",
+    position: "relative",
+    justifyContent: "flex-end",
+  },
+  cardImage: {
+    width: "100%",
+    height: "100%",
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    backgroundColor: "#f7f7ff",
+  },
+  cardTypeLabel: {
+    position: "absolute",
+    top: 12,
+    right: 13,
+    backgroundColor: "#6C63FF",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    zIndex: 10,
+    alignSelf: "flex-end",
+    shadowColor: "#222",
+    shadowOpacity: 0.09,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  cardTypeLabelText: {
+    color: "#fff",
     fontWeight: "bold",
+    fontSize: 13,
+    letterSpacing: 0.4,
     textTransform: "uppercase",
   },
-  eventTitle: { fontSize: 15, fontWeight: "bold", color: "#373a42" },
-  eventLocation: { fontSize: 12, color: "#777" },
+  cardBody: {
+    padding: 18,
+    paddingBottom: 16,
+    paddingTop: 13,
+  },
+  cardDateLoc: {
+    color: "#6C63FF",
+    fontSize: 12.5,
+    fontWeight: "bold",
+    marginBottom: 7,
+    letterSpacing: 0.7,
+  },
+  cardTitle: {
+    color: "#151515",
+    fontWeight: "bold",
+    fontSize: 18,
+    marginBottom: 4,
+    letterSpacing: 0.2,
+  },
+  cardDesc: {
+    color: "#606060",
+    fontSize: 14,
+    marginBottom: 13,
+    letterSpacing: 0.01,
+  },
+  cardDetailsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "#F2F3FE",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 9,
+    marginTop: 0,
+  },
+  cardDetailsBtnText: {
+    color: "#6C63FF",
+    fontWeight: "bold",
+    fontSize: 15,
+    marginRight: 7,
+    letterSpacing: 0.5,
+  },
 });
