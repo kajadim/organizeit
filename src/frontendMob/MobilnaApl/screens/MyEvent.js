@@ -205,12 +205,14 @@ export default function EventDetailsScreen() {
         />
 
         {/* DODATNA DVA KLIKABILNA INFOCARDA */}
-        <InfoCard
-          icon={<MaterialCommunityIcons name="ticket-confirmation-outline" size={28} color="#564DFE" />}
-          label="Ticket type"
-          subtitle="Click to see your ticket"
-          onPress={() => navigation.navigate("MyTicket", { eventId: event.id })}
-        />
+        {!event.isFree && (
+          <InfoCard
+            icon={<MaterialCommunityIcons name="ticket-confirmation-outline" size={28} color="#564DFE" />}
+            label="Ticket type"
+            subtitle="Click to see your ticket"
+            onPress={() => navigation.navigate("MyTicket", { eventId: event.id })}
+          />
+        )}
         <InfoCard
           icon={<Feather name="archive" size={28} color="#564DFE" />}
           label="Resource list"
