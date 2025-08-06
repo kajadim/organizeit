@@ -1,0 +1,38 @@
+.users-tab-container {
+  background: #e5e7eb;
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px #a8b6ff18;
+}
+
+.users-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #12124e;
+  margin-bottom: 15px;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.users-table th,
+.users-table td {
+  padding: 10px;
+  border-bottom: 1px solid #ccc;
+  text-align: left;
+}
+
+.users-table th {
+  background-color: #f3f4f6;
+  font-weight: 600;
+}
+
+.users-empty,
+.users-error,
+.users-loading {
+  padding: 20px;
+  text-align: center;
+  color: #555;
+}
