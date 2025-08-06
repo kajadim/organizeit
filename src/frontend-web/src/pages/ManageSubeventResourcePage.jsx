@@ -4,6 +4,7 @@ import api from "../api";
 import { FaArrowLeft, FaTrash, FaEdit, FaBox, FaLightbulb, FaTruck } from "react-icons/fa";
 import Loader from "./Loader";
 import EditResourceModal from "./EditResourceModal";
+import "./ManageSubeventResourcePage.css"
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
