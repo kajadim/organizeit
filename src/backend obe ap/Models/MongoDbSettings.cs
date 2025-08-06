@@ -12,5 +12,6 @@
         public string TicketTypesCollectionName { get; set; }
         public string SubeventsCollectionName { get; set; }
         public string ResourceReservationsCollectionName { get; set; }
+        public string NotificationCollectionName { get; set; }
     }
 }

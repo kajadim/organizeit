@@ -16,11 +16,13 @@ namespace backend_obe_ap.Controllers
     {
         private readonly ResourceReservationService _reservationService;
         private readonly UserService _userService;
+        private readonly SubeventService _subeventService;
 
-        public ResourceReservationController(ResourceReservationService reservationService, UserService userService)
+        public ResourceReservationController(ResourceReservationService reservationService, UserService userService, SubeventService subeventService)
         {
             _reservationService = reservationService;
             _userService = userService;
+            _subeventService = subeventService;
         }
 
         [HttpGet("by-event/purchasable/{eventId}")]
@@ -66,6 +68,19 @@ namespace backend_obe_ap.Controllers
         {
             var ok = await _reservationService.EditReservation(dto);
             if (!ok) return NotFound();
+
+            var reservation = await _reservationService.GetMinimalViewById(dto.ReservationId);
+            if (reservation == null)
+                return NotFound();
+
+            bool ok_user = true;
+
+            if (reservation.IsForPurchase)
+            {
+                ok_user = await _userService.NotifyUsersAboutReservationEdit(reservation);
+            }
+
+            if (!ok_user) return NotFound();
             return Ok();
         }
 
@@ -73,18 +88,18 @@ namespace backend_obe_ap.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReservation(string id)
         {
-            var reservation = await _reservationService.GetById(id);
+            var reservation = await _reservationService.GetMinimalViewById(id);
             if (reservation == null)
                 return NotFound();
 
+            bool successUser = true;
+
             if (reservation.IsForPurchase)
             {
-                await _userService.HandleReservationDeletion(
-                    reservation.Id,
-                    reservation.IsFree,
-                    reservation.Price
-                );
+                 successUser = await _userService.HandleReservationDeletion(reservation);
             }
+            if( !successUser)
+                return BadRequest("Failed to notify users.");
 
             var success = await _reservationService.DeleteReservation(id);
             if (!success)
@@ -123,8 +138,16 @@ namespace backend_obe_ap.Controllers
         [HttpPost("merge-and-delete-subevent")]
         public async Task<ActionResult> MergeAndDeleteSubevent([FromBody] MergeDeleteSubeventDto dto)
         {
+            var subevent = await _subeventService.GetMinimalSubeventView(dto.SubeventId);
+            if (subevent == null)
+            {
+                return NotFound();
+            }
             var ok = await _reservationService.MergeReservationsToMainEventAndDeleteSubevent(dto.EventId, dto.SubeventId);
             if (!ok) return NotFound();
+
+            var okUser = await _userService.NotifyUsersAboutSubeventDelete(subevent);
+            if (!okUser) return NotFound();
             return Ok();
         }
 

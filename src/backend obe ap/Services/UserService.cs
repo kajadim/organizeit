@@ -13,13 +13,15 @@ namespace backend_obe_ap.Services
         private readonly IMongoCollection<User> _users;
         private readonly TicketTypeService _ticketTypeService;
         private readonly ResourceReservationService _resourceReservationService;
-        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService)
+        private readonly NotificationService _notificationService;
+        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService, NotificationService notificationService)
         {
             _client = new MongoClient(settings.Value.ConnectionString);
             _db = _client.GetDatabase(settings.Value.DatabaseName);
             _users = _db.GetCollection<User>(settings.Value.UsersCollectionName);
             _ticketTypeService = ticketTypeService;
             _resourceReservationService = resourceReservationService;
+            _notificationService = notificationService;
         }
 
         public async Task<UserDto> GetById(string id)
@@ -102,8 +104,51 @@ namespace backend_obe_ap.Services
             return total;
         }
 
+        private async Task<decimal> CalculateTotalCost(TicketPurchaseDto dto)
+        {
+            decimal totalCost = 0m;
+
+            if (dto.UserTicketSelection != null)
+            {
+                foreach (var sel in dto.UserTicketSelection)
+                {
+                    var tt = await _ticketTypeService.GetById(sel.TicketTypeId);
+                    if (tt == null)
+                        throw new Exception("Invalid ticket type.");
+
+                    totalCost += tt.Price * sel.AmountReserved;
+                }
+            }
+
+            if (dto.UserResourceSelection != null)
+            {
+                foreach (var sel in dto.UserResourceSelection)
+                {
+                    var rr = await _resourceReservationService.GetById(sel.ResourceReservationId);
+                    if (rr == null)
+                        throw new Exception("Invalid resource reservation.");
+
+                    totalCost += rr.Price * sel.AmountReserved;
+                }
+            }
+
+            return totalCost;
+        }
+
         public async Task<bool> BuyTicket(TicketPurchaseDto dto)
         {
+            var userTotal = await _users.Find(u => u.Id == dto.UserId).FirstOrDefaultAsync();
+            if (userTotal == null)
+                return false;
+
+            var totalCost = await CalculateTotalCost(dto);
+
+            if (userTotal.Balance < totalCost)
+            {
+                Console.WriteLine("[BuyTicket] ERROR: Insufficient balance.");
+                return false;
+            }
+
             using var session = await _client.StartSessionAsync();
             session.StartTransaction();
 
@@ -278,56 +323,165 @@ namespace backend_obe_ap.Services
             return updatedUser?.Balance;
         }
 
-        public async Task HandleReservationDeletion(string reservationId, bool isFree, decimal price)
+        public async Task<bool> HandleReservationDeletion(MinimalResourceReservationView reservation)
         {
-            var users = await _users.Find(
-                Builders<User>.Filter.ElemMatch(
-                    u => u.UserTicket,
-                    Builders<UserTicket>.Filter.ElemMatch(
-                        t => t.UserResourceSelection,
-                        r => r.ResourceReservationId == reservationId
-                    )
-                )).ToListAsync();
-
-            foreach (var user in users)
+            try
             {
-                bool changed = false;
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.ElemMatch(
+                            t => t.UserResourceSelection,
+                            r => r.ResourceReservationId == reservation.ReservationId
+                        )
+                    )).ToListAsync();
 
-                foreach (var ticket in user.UserTicket ?? new List<UserTicket>())
+                var affectedUserIds = new List<string>();
+
+                foreach (var user in users)
                 {
-                    var toRemove = ticket.UserResourceSelection?
-                        .FirstOrDefault(r => r.ResourceReservationId == reservationId);
+                    bool changed = false;
 
-                    if (toRemove != null)
+                    foreach (var ticket in user.UserTicket ?? new List<UserTicket>())
                     {
-                        changed = true;
-                        ticket.UserResourceSelection.Remove(toRemove);
+                        var toRemove = ticket.UserResourceSelection?
+                            .FirstOrDefault(r => r.ResourceReservationId == reservation.ReservationId);
 
-                        if (!isFree)
+                        if (toRemove != null)
                         {
-                            user.Balance += price * toRemove.AmountReserved;
+                            changed = true;
+                            ticket.UserResourceSelection.Remove(toRemove);
+
+                            if (!reservation.IsFree)
+                            {
+                                user.Balance += reservation.Price * toRemove.AmountReserved;
+                            }
+
+                            affectedUserIds.Add(user.Id);
                         }
                     }
-                }
 
-                if (changed)
+                    if (changed)
+                    {
+                        var updateDef = new List<UpdateDefinition<User>>
                 {
-                    var updateDef = new List<UpdateDefinition<User>>
-                    {
-                        Builders<User>.Update.Set(u => u.UserTicket, user.UserTicket)
-                    };
+                    Builders<User>.Update.Set(u => u.UserTicket, user.UserTicket)
+                };
 
-                    if (!isFree)
-                    {
-                        updateDef.Add(Builders<User>.Update.Set(u => u.Balance, user.Balance));
+                        if (!reservation.IsFree)
+                        {
+                            updateDef.Add(Builders<User>.Update.Set(u => u.Balance, user.Balance));
+                        }
+
+                        var update = Builders<User>.Update.Combine(updateDef);
+                        await _users.UpdateOneAsync(u => u.Id == user.Id, update);
                     }
-
-                    var update = Builders<User>.Update.Combine(updateDef);
-
-                    await _users.UpdateOneAsync(u => u.Id == user.Id, update);
                 }
+
+                if (affectedUserIds.Any())
+                {
+                    string message = reservation.IsFree
+                        ? $"Resource {reservation.ResourceType} - {reservation.ResourceDescription} you reserved for event {reservation.EventName} from {reservation.DateFrom} ({reservation.TimeFrom}h) to {reservation.DateTo} ({reservation.TimeTo}h) at {reservation.Location} has been cancelled."
+                        : $"Resource {reservation.ResourceType} - {reservation.ResourceDescription} you reserved for event {reservation.EventName} from {reservation.DateFrom} ({reservation.TimeFrom}h) to {reservation.DateTo} ({reservation.TimeTo}h) at {reservation.Location} has been cancelled. A refund has been issued to your balance.";
+
+                    await _notificationService.AddNotifications(affectedUserIds.Distinct().ToList(), message);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+
+                return false;
             }
         }
+
+
+        public async Task<bool> NotifyUsersAboutReservationEdit(MinimalResourceReservationView reservation)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.ElemMatch(
+                            t => t.UserResourceSelection,
+                            r => r.ResourceReservationId == reservation.ReservationId
+                        )
+                    )).ToListAsync();
+
+                var affectedUserIds = users.Select(u => u.Id).Distinct().ToList();
+
+                if (affectedUserIds.Any())
+                {
+                    var message = $"Resource {reservation.ResourceType} - {reservation.ResourceDescription} in event {reservation.EventName} has been updated. New schedule: {reservation.DateFrom} ({reservation.TimeFrom}h) to {reservation.DateTo} ({reservation.TimeTo}h) at {reservation.Location}.";
+
+                    await _notificationService.AddNotifications(affectedUserIds, message);
+                }
+
+                return true; 
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+        public async Task<bool> NotifyUsersAboutSubeventEdit(MinimalSubeventView subevent)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.Eq(t => t.EventId, subevent.EventId)
+                    )
+                ).ToListAsync();
+
+                var affectedUserIds = users.Select(u => u.Id).Distinct().ToList();
+
+                if (affectedUserIds.Any())
+                {
+                    var message = $"Subevent {subevent.Name} has been updated. New schedule: {subevent.DateFrom} ({subevent.TimeFrom}h) to {subevent.DateTo} ({subevent.TimeTo}h) at {subevent.Location}.";
+
+                    await _notificationService.AddNotifications(affectedUserIds, message);
+                }
+
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> NotifyUsersAboutSubeventDelete(MinimalSubeventView subevent)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.Eq(t => t.EventId, subevent.EventId)
+                    )
+                ).ToListAsync();
+
+                var affectedUserIds = users.Select(u => u.Id).Distinct().ToList();
+
+                if (affectedUserIds.Any())
+                {
+                    var message = $"Subevent {subevent.Name}: {subevent.DateFrom} ({subevent.TimeFrom}h) to {subevent.DateTo} ({subevent.TimeTo}h) at {subevent.Location} has been deleted. In case there were any associated resources, they have been reassigned to the main event.";
+
+                    await _notificationService.AddNotifications(affectedUserIds, message);
+                }
+
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+        
 
     }
 }
