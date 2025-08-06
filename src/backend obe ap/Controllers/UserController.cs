@@ -15,7 +15,7 @@ namespace backend_obe_ap.Controllers
         {
             _userService = userService;
         }
-     
+
         [HttpGet("{id}")]
         public async Task<ActionResult<UserDto>> GetUserById(string id)
         {
@@ -39,7 +39,7 @@ namespace backend_obe_ap.Controllers
         public async Task<IActionResult> CountFreeEventUsers(string eventId)
         {
             if (!ObjectId.TryParse(eventId, out _))
-                return BadRequest(new { message = "Nevažeći format eventId." });
+                return BadRequest(new { message = "False eventId." });
 
             var count = await _userService.CountUsersOnFreeEvent(eventId);
             return Ok(new { eventId, attendees = count });
@@ -79,6 +79,18 @@ namespace backend_obe_ap.Controllers
                 return NotFound("User not found.");
 
             return Ok(new { balance = newBalance });
+        }
+
+        [HttpGet("by-event/{eventId}")]
+        public async Task<ActionResult<List<UserByEventView>>> GetUsersByEvent(string eventId)
+        {
+            if (!ObjectId.TryParse(eventId, out _))
+                return BadRequest(new { message = "False eventId." });
+
+            var users = await _userService.GetUsersByEvent(eventId);
+
+
+            return Ok(users);
         }
     }
 }
