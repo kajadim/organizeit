@@ -16,11 +16,13 @@ namespace backend_obe_ap.Controllers
     {
         private readonly ResourceReservationService _reservationService;
         private readonly UserService _userService;
+        private readonly SubeventService _subeventService;
 
-        public ResourceReservationController(ResourceReservationService reservationService, UserService userService)
+        public ResourceReservationController(ResourceReservationService reservationService, UserService userService, SubeventService subeventService)
         {
             _reservationService = reservationService;
             _userService = userService;
+            _subeventService = subeventService;
         }
 
         [HttpGet("by-event/purchasable/{eventId}")]
@@ -136,8 +138,16 @@ namespace backend_obe_ap.Controllers
         [HttpPost("merge-and-delete-subevent")]
         public async Task<ActionResult> MergeAndDeleteSubevent([FromBody] MergeDeleteSubeventDto dto)
         {
+            var subevent = await _subeventService.GetMinimalSubeventView(dto.SubeventId);
+            if (subevent == null)
+            {
+                return NotFound();
+            }
             var ok = await _reservationService.MergeReservationsToMainEventAndDeleteSubevent(dto.EventId, dto.SubeventId);
             if (!ok) return NotFound();
+
+            var okUser = await _userService.NotifyUsersAboutSubeventDelete(subevent);
+            if (!okUser) return NotFound();
             return Ok();
         }
 

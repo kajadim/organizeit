@@ -11,6 +11,7 @@ namespace backend_obe_ap.Services
     {
         private readonly IMongoCollection<ResourceReservation> _reservations;
         private readonly IMongoCollection<Resource> _resources;
+        private readonly IMongoCollection<Subevent> _subevents;
         private readonly SupplierService _supplierService;
         private readonly EventService _eventService;
 
@@ -20,6 +21,7 @@ namespace backend_obe_ap.Services
             var database = client.GetDatabase(settings.Value.DatabaseName);
             _reservations = database.GetCollection<ResourceReservation>("ResourceReservations");
             _resources = database.GetCollection<Resource>("Resources");
+            _subevents = database.GetCollection<Subevent>("Subevents");
             _supplierService = supplierService;
             _eventService = eventService;
           
@@ -434,9 +436,7 @@ namespace backend_obe_ap.Services
                 }
             }
 
-            var db = _reservations.Database;
-            var subevents = db.GetCollection<Subevent>("Subevents");
-            await subevents.DeleteOneAsync(s => s.Id == subeventId);
+            await _subevents.DeleteOneAsync(s => s.Id == subeventId);
 
             return true;
         }
