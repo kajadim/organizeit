@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../api";
+import "./ManageEventPageUsers.css";
 
 const ManageEventPageUsers = ({ eventId, isFreeEvent }) => {
   const [users, setUsers] = useState([]);
@@ -7,81 +8,88 @@ const ManageEventPageUsers = ({ eventId, isFreeEvent }) => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    console.log("📌 Primljen eventId:", eventId);
-    console.log("📌 Da li je event besplatan:", isFreeEvent);
-
     if (!eventId) {
-      setError("Nije prosleđen event ID.");
-      setLoading(false);
-      return;
+        setError("Event ID is missing.");
+        setLoading(false);
+        return;
     }
 
     setLoading(true);
     setError("");
 
     api
-      .get(`/user/by-event/${eventId}`)
-      .then((res) => {
-        console.log("📌 API response:", res.data);
+        .get(`/user/by-event/${eventId}`)
+        .then((res) => {
         if (Array.isArray(res.data)) {
-          setUsers(res.data);
+            setUsers(res.data);
         } else {
-          setUsers([]);
+            setUsers([]);
         }
-      })
-      .catch((err) => {
-        console.error("❌ Greška prilikom učitavanja korisnika:", err);
-        setError("Greška prilikom učitavanja korisnika.");
-      })
-      .finally(() => {
+        })
+        .catch(() => {
+        setError("Error loading users.");
+        })
+        .finally(() => {
         setLoading(false);
-      });
-  }, [eventId]);
+        });
+    }, [eventId]);
 
-  if (loading) return <p>Učitavanje korisnika...</p>;
-  if (error) return <p style={{ color: "red" }}>{error}</p>;
-  if (users.length === 0) return <p>Nema prijavljenih korisnika za ovaj događaj.</p>;
+
 
   return (
-    <div>
-      <h3>Korisnici prijavljeni na događaj</h3>
-      <ul>
-        {users.map((user) => (
-          <li key={user.userId} style={{ marginBottom: "16px" }}>
-            <strong>{user.name} {user.surname}</strong> ({user.email})
+    <div className="users-tab-wrapper">
+      <div className="event-resources-title-row">
+        <div>
+          <h3 className="event-resources-title">Users registered for this event</h3>
+          <p className="event-resources-sub">All users who registered and their reservations</p>
+        </div>
+      </div>
 
-            {user.tickets && user.tickets.length > 0 && (
-              <div style={{ marginLeft: "10px" }}>
-                <p><u>Karte:</u></p>
-                <ul>
-                  {user.tickets.map((ticket, idx) => (
-                    <li key={idx}>
-                      {ticket.ticketName} - {ticket.amountReserved} kom
-                    </li>
-                  ))}
-                </ul>
+      {loading ? (
+        <p className="info-message">Loading users...</p>
+      ) : error ? (
+        <p className="info-message error-message">{error}</p>
+      ) : users.length === 0 ? (
+        <p className="info-message">No users for this event.</p>
+      ) : (
+        <ul className="user-list">
+          {users.map((user) => (
+            <li key={user.userId} className="user-card">
+              <div className="user-left">
+                <div className="user-name">{user.name} {user.surname}</div>
+                <div className="user-email">{user.email}</div>
+                {user.resources && user.resources.length > 0 && (
+                  <div className="user-resources">
+                    <span>Using:</span>&nbsp;
+                    {user.resources.map((res, idx) => (
+                        <span key={idx}>
+                        {res.resourceName} - {res.amountReserved}
+                        {idx < user.resources.length - 1 ? ', ' : ''}
+                        </span>
+                    ))}
+                    </div>
+
+                )}
               </div>
-            )}
+              {user.tickets && user.tickets.length > 0 && (
+                <div className="user-tickets">
+                  <ul>
+                    {user.tickets.map((ticket, idx) => (
+                      <li key={idx}>
+                        {ticket.ticketName} - {ticket.amountReserved}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
-            {user.resources && user.resources.length > 0 && (
-              <div style={{ marginLeft: "10px" }}>
-                <p><u>Resursi:</u></p>
-                <ul>
-                  {user.resources.map((res, idx) => (
-                    <li key={idx}>
-                      {res.resourceName} - {res.amountReserved} kom
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {isFreeEvent && (
-        <p style={{ marginTop: "20px", color: "green" }}>
-          ⚠️ Ovaj događaj je besplatan – korisnici nisu morali da kupe karte.
+      {isFreeEvent && !loading && users.length > 0 && (
+        <p className="info-message free-event-msg">
+          This is a free event – users didn't need to buy tickets.
         </p>
       )}
     </div>
