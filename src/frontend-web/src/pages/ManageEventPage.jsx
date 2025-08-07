@@ -13,6 +13,8 @@ import EditSubeventModal from "./EditSubeventModal";
 import EditReservationModal from "./EditReservationModal";
 import ConfirmSubeventDeleteModal from "./ConfirmSubeventDeleteModal";
 import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
+import ManageEventPageUsers from "./ManageEventPageUsers";
+
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -454,8 +456,14 @@ export default function ManageEventPage() {
             </div>
           )}
           {tab === "users" && (
-            <div style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>Coming soon...</div>
+            <ManageEventPageUsers 
+              eventId={eventId} 
+              isFree={event?.isFree} 
+            />
           )}
+
+
+
         </div>
           {editModalOpen && (
             <EditReservationModal
