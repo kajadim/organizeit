@@ -48,7 +48,9 @@ export default function AddSubeventModal({
   eventZoneCenter,
   eventZoneRadius,
   eventStartDate,
-  eventEndDate
+  eventEndDate,
+  eventStartTime,
+  eventEndTime
 }) {
   const [name, setName] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -79,6 +81,13 @@ export default function AddSubeventModal({
 
     if (dateFrom < eventStartDate || dateTo > eventEndDate)
       return setError(`Subevent must be within event date range: ${eventStartDate} - ${eventEndDate}`);
+
+    if (dateFrom === eventStartDate && timeFrom < eventStartTime)
+      return setError(`Start time must be after ${eventStartTime} on the first day.`);
+    if (dateTo === eventEndDate && timeTo > eventEndTime)
+      return setError(`End time must be before ${eventEndTime} on the last day.`);
+    if (dateFrom === dateTo && timeFrom >= timeTo)
+      return setError("End time must be after start time on the same day.");
 
     let address = "";
     try {

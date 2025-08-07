@@ -224,6 +224,7 @@
   border-radius: 7px;
   padding: 3px 16px 3px 0px;
   font-size: 0.97rem;
+  margin: 0px !important;
 }
 
 .resource-info {

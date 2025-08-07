@@ -5,6 +5,7 @@ import { FaArrowLeft, FaTrash, FaEdit, FaBox, FaLightbulb, FaTruck } from "react
 import Loader from "./Loader";
 import EditResourceModal from "./EditResourceModal";
 import "./ManageSubeventResourcePage.css"
+import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -28,6 +29,9 @@ export default function ManageSubeventResourcePage() {
   const [resources, setResources] = useState([]);
   const [editResource, setEditResource] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [userReservationCount, setUserReservationCount] = useState(0);
 
   useEffect(() => {
     async function fetchAll() {
@@ -68,6 +72,16 @@ export default function ManageSubeventResourcePage() {
       reservationId: r.reservationId || r.ReservationId || r._id || r.id
     })));
   }
+
+  const handleAskDelete = async (r) => {
+    setPendingDelete(r);
+    try {
+      const res = await api.get(`/user/user-reservation-count/${r.reservationId}`);
+      setUserReservationCount(res.data || 0);
+    } catch {
+      setUserReservationCount(0);
+    }
+  };
 
   async function handleDeleteResource(r) {
     await api.delete(`/resourcereservation/${r.reservationId}`);
@@ -121,7 +135,7 @@ export default function ManageSubeventResourcePage() {
               </div>
               <div className="resource-actions2">
                 <button className="resource-edit-btn"  onClick={() => setEditResource(r)}><FaEdit /></button>
-                <button className="resource-delete-btn" onClick={() => handleDeleteResource(r)}><FaTrash /></button>
+                <button className="resource-delete-btn" onClick={() => handleAskDelete(r)}><FaTrash /></button>
               </div>
             </div>
           ))
@@ -133,6 +147,16 @@ export default function ManageSubeventResourcePage() {
         resource={editResource}
         subevent={subevent}
         onUpdate={handleUpdateResource}
+      />
+      <ConfirmReservationDeleteModal
+        reservation={pendingDelete}
+        userReservationCount={userReservationCount}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={async () => {
+          await handleDeleteResource(pendingDelete);
+          setPendingDelete(null);
+          setUserReservationCount(0);
+        }}
       />
     </div>
   );

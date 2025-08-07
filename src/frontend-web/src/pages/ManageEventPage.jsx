@@ -247,6 +247,8 @@ export default function ManageEventPage() {
         eventName={event?.name || "This event"}
         eventStartDate={event?.startDate}
         eventEndDate={event?.endDate}
+        eventStartTime={event?.startTime}
+        eventEndTime={event?.endTime}  
         eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
         eventZoneRadius={event?.zoneRadius}
       />
@@ -429,6 +431,8 @@ export default function ManageEventPage() {
                 eventZoneRadius={event.zoneRadius}
                 eventStartDate={event.startDate}
                 eventEndDate={event.endDate}
+                eventStartTime={event.startTime}
+                eventEndTime={event.endTime}
               />
               <EditSubeventModal
                 open={editSubeventModalOpen}

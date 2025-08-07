@@ -53,6 +53,16 @@ function ReadOnlyPinMap({ center }) {
   );
 }
 
+function toAmPm(time) {
+  if (!time) return "";
+  let [h, m] = time.split(":");
+  h = Number(h);
+  const ampm = h >= 12 ? "PM" : "AM";
+  let h12 = h % 12 || 12;
+  return `${h12}:${m} ${ampm}`;
+}
+
+
 export default function ResourceReservationPage({
   open,
   onClose,
@@ -64,6 +74,8 @@ export default function ResourceReservationPage({
   eventName,
   eventStartDate,
   eventEndDate,
+  eventStartTime,
+  eventEndTime,
   eventZoneCenter,
   eventZoneRadius,
 }) {
@@ -109,6 +121,8 @@ export default function ResourceReservationPage({
   );
   const dateMin = selectedSubevent ? selectedSubevent.dateFrom : eventStartDate;
   const dateMax = selectedSubevent ? selectedSubevent.dateTo : eventEndDate;
+  const timeMin = selectedSubevent ? selectedSubevent.timeFrom : eventStartTime;
+  const timeMax = selectedSubevent ? selectedSubevent.timeTo : eventEndTime;
 
   const filteredSuppliers = useMemo(() => {
     if (!type) return [];
@@ -171,6 +185,22 @@ export default function ResourceReservationPage({
     if (dateFrom < dateMin || dateTo > dateMax)
       return setError(`Date range must be within ${formatDate(dateMin)} - ${formatDate(dateMax)}.`);
     if (!timeFrom || !timeTo) return setError("Select time from and to.");
+
+    if (dateFrom === dateTo && timeFrom && timeTo) {
+      const start = Number(timeFrom.replace(':', ''));
+      const end = Number(timeTo.replace(':', ''));
+      if (end <= start) {
+        return setError("Time to must be after time from.");
+      }
+    }
+
+    if (dateFrom === dateMin && timeFrom && timeMin && timeFrom < timeMin) {
+      return setError(`Time from cannot be before ${toAmPm(timeMin)} (${timeMin}) on the first day.`);
+    }
+
+    if (dateTo === dateMax && timeTo && timeMax && timeTo > timeMax) {
+      return setError(`Time to cannot be after ${toAmPm(timeMax)} (${timeMax}) on the last day.`);
+    }
 
     if (!subeventId && !pin)
       return setError("You must pick a location on the event zone map.");
