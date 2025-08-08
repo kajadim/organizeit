@@ -483,7 +483,35 @@ namespace backend_obe_ap.Services
                 return false;
             }
         }
-        
+
+        public async Task<bool> NotifyUsersAboutEmptySubeventDelete(MinimalSubeventView subevent)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.Eq(t => t.EventId, subevent.EventId)
+                    )
+                ).ToListAsync();
+
+                var affectedUserIds = users.Select(u => u.Id).Distinct().ToList();
+
+                if (affectedUserIds.Any())
+                {
+                    var message = $"Subevent {subevent.Name}: {subevent.DateFrom} ({subevent.TimeFrom}h) to {subevent.DateTo} ({subevent.TimeTo}h) at {subevent.Location} has been deleted.";
+
+                    await _notificationService.AddNotifications(affectedUserIds, message);
+                }
+
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
 
         public async Task<List<UserByEventView>> GetUsersByEvent(string eventId)
         {
