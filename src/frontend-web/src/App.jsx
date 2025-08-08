@@ -9,6 +9,7 @@ import SupplierPage from './pages/SupplierPage';
 import CreateEvent from './pages/CreateEvent';
 import ManageEventPage from './pages/ManageEventPage';
 import ManageSubeventResourcePage from './pages/ManageSubeventResourcePage';
+import EventMapPage from './pages/EventMapPage';
 
 function App() {
   return (
@@ -58,6 +59,15 @@ function App() {
             element={
               <PrivateRoute>
                 <ManageSubeventResourcePage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/organizer/:orgId/event/:eventId/map"
+            element={
+              <PrivateRoute>
+                <EventMapPage />
               </PrivateRoute>
             }
           />

@@ -270,7 +270,14 @@ export default function ManageEventPage() {
         <div className="event-main-info">
           <div>
             <div className="event-title-row">
-              <div className="event-name">{event?.name || "Loading..."}</div>
+              <div className="event-name">{event?.name || <Loader />}
+                 <button
+                  className="map-btn"
+                  onClick={() => navigate(`/organizer/${orgId}/event/${eventId}/map`)}
+                >
+                  🧭 Event map
+                </button>
+              </div>
               <div>
                 <button className="cancel-btn">Cancel event</button>
                 <button className="event-trash-btn"><FaTrash /></button>

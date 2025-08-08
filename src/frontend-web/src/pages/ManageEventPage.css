@@ -78,7 +78,7 @@
   font-weight: bold;
 }
 
-.cancel-btn {
+.cancel-btn, .map-btn {
   background: #1659fc;
   color: #fff;
   border: none;
@@ -91,7 +91,12 @@
   transition: background 0.13s;
 }
 
-.cancel-btn:hover {
+.map-btn {
+  margin-left: 15px;
+  margin-right: 0;
+}
+
+.cancel-btn:hover, .map-btn:hover {
   background: #2340d3;
 }
 
