@@ -247,6 +247,8 @@ export default function ManageEventPage() {
         eventName={event?.name || "This event"}
         eventStartDate={event?.startDate}
         eventEndDate={event?.endDate}
+        eventStartTime={event?.startTime}
+        eventEndTime={event?.endTime}  
         eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
         eventZoneRadius={event?.zoneRadius}
       />
@@ -268,7 +270,14 @@ export default function ManageEventPage() {
         <div className="event-main-info">
           <div>
             <div className="event-title-row">
-              <div className="event-name">{event?.name || "Loading..."}</div>
+              <div className="event-name">{event?.name || <Loader />}
+                 <button
+                  className="map-btn"
+                  onClick={() => navigate(`/organizer/${orgId}/event/${eventId}/map`)}
+                >
+                  🧭 Event map
+                </button>
+              </div>
               <div>
                 <button className="cancel-btn">Cancel event</button>
                 <button className="event-trash-btn"><FaTrash /></button>
@@ -429,6 +438,8 @@ export default function ManageEventPage() {
                 eventZoneRadius={event.zoneRadius}
                 eventStartDate={event.startDate}
                 eventEndDate={event.endDate}
+                eventStartTime={event.startTime}
+                eventEndTime={event.endTime}
               />
               <EditSubeventModal
                 open={editSubeventModalOpen}

@@ -1,0 +1,68 @@
+.eventmap-main {
+  width: 100%;
+  min-height: 100vh;
+  background: #f6f7fb;
+}
+
+.eventmap-legend-bar {
+  width: 100%;
+  background: #e8ecfc;
+  border-bottom: 1px solid #d1d7ee;
+  padding: 12px 0 10px 0;
+  position: relative;  
+  height: 68px;        
+  display: flex;
+  align-items: center;
+}
+
+.eventmap-legend-center {
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eventmap-legend-title {
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: #2859cc;
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+  text-align: center;
+}
+
+.eventmap-legend {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 500;
+  color: #2859cc;
+  justify-content: center;
+}
+
+.legend-pin {
+  height: 28px;
+  vertical-align: middle;
+  margin-right: 7px;
+  border: none;
+  box-shadow: none;
+}
+
+.eventmap-back-btn {
+  position: absolute;
+  left: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.13rem;
+  padding: 7px 18px;
+  background: #e5e8fa;
+  color: #2a33b8;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+  z-index: 10;
+}
