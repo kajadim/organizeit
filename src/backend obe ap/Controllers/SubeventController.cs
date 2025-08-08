@@ -69,10 +69,21 @@ namespace backend_obe_ap.Controllers
             if (isUsed)
                 return BadRequest("Cannot delete subevent with assigned resources.");
 
+            var subevent = await _service.GetMinimalSubeventView(id);
+            if (subevent == null)
+            {
+                return NotFound();
+            }
+
             var result = await _service.DeleteSubevent(id);
             if (!result)
                 return NotFound();
+
+            var okUser = await _userService.NotifyUsersAboutEmptySubeventDelete(subevent);
+            if (!okUser) return NotFound();
+
             return NoContent();
+
         }
     }
 }
