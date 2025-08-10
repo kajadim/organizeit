@@ -325,7 +325,7 @@ namespace backend_obe_ap.Services
             return updatedUser?.Balance;
         }
 
-        public async Task<bool> HandleReservationDeletion(MinimalResourceReservationView reservation)
+        public async Task<bool> NotifyUsersAboutReservationDelete(MinimalResourceReservationView reservation)
         {
             try
             {
@@ -385,8 +385,8 @@ namespace backend_obe_ap.Services
                     string message = reservation.IsFree
                         ? $"Resource {reservation.ResourceType} - {reservation.ResourceDescription} you reserved for event {reservation.EventName} from {reservation.DateFrom} ({reservation.TimeFrom}h) to {reservation.DateTo} ({reservation.TimeTo}h) at {reservation.Location} has been cancelled."
                         : $"Resource {reservation.ResourceType} - {reservation.ResourceDescription} you reserved for event {reservation.EventName} from {reservation.DateFrom} ({reservation.TimeFrom}h) to {reservation.DateTo} ({reservation.TimeTo}h) at {reservation.Location} has been cancelled. A refund has been issued to your balance.";
-
-                    await _notificationService.AddNotifications(affectedUserIds.Distinct().ToList(), message);
+                    var type = "resource_delete";
+                    await _notificationService.AddNotifications(affectedUserIds.Distinct().ToList(), message, type, reservation.EventId );
                 }
 
                 return true;
@@ -417,8 +417,8 @@ namespace backend_obe_ap.Services
                 if (affectedUserIds.Any())
                 {
                     var message = $"Resource {reservation.ResourceType} - {reservation.ResourceDescription} in event {reservation.EventName} has been updated. New schedule: {reservation.DateFrom} ({reservation.TimeFrom}h) to {reservation.DateTo} ({reservation.TimeTo}h) at {reservation.Location}.";
-
-                    await _notificationService.AddNotifications(affectedUserIds, message);
+                    var type = "resource_edit";
+                    await _notificationService.AddNotifications(affectedUserIds, message, type, reservation.EventId);
                 }
 
                 return true; 
@@ -444,8 +444,8 @@ namespace backend_obe_ap.Services
                 if (affectedUserIds.Any())
                 {
                     var message = $"Subevent {subevent.Name} has been updated. New schedule: {subevent.DateFrom} ({subevent.TimeFrom}h) to {subevent.DateTo} ({subevent.TimeTo}h) at {subevent.Location}.";
-
-                    await _notificationService.AddNotifications(affectedUserIds, message);
+                    var type = "subevent_edit";
+                    await _notificationService.AddNotifications(affectedUserIds, message, type, subevent.EventId);
                 }
 
                 return true;
@@ -472,8 +472,8 @@ namespace backend_obe_ap.Services
                 if (affectedUserIds.Any())
                 {
                     var message = $"Subevent {subevent.Name}: {subevent.DateFrom} ({subevent.TimeFrom}h) to {subevent.DateTo} ({subevent.TimeTo}h) at {subevent.Location} has been deleted. In case there were any associated resources, they have been reassigned to the main event.";
-
-                    await _notificationService.AddNotifications(affectedUserIds, message);
+                    var type = "subevent_delete";
+                    await _notificationService.AddNotifications(affectedUserIds, message, type, subevent.EventId); 
                 }
 
                 return true;
@@ -500,8 +500,8 @@ namespace backend_obe_ap.Services
                 if (affectedUserIds.Any())
                 {
                     var message = $"Subevent {subevent.Name}: {subevent.DateFrom} ({subevent.TimeFrom}h) to {subevent.DateTo} ({subevent.TimeTo}h) at {subevent.Location} has been deleted.";
-
-                    await _notificationService.AddNotifications(affectedUserIds, message);
+                    var type = "subevent_delete";
+                    await _notificationService.AddNotifications(affectedUserIds, message, type, subevent.EventId);
                 }
 
                 return true;
