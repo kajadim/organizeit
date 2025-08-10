@@ -185,6 +185,7 @@ namespace backend_obe_ap.Services
                 Price = reservation.Price,
                 IsForPurchase = reservation.IsForPurchase,
                 EventName = eventName,
+                EventId = reservation.EventId,
                 DateFrom = reservation.DateFrom,
                 DateTo = reservation.DateTo,
                 TimeFrom = reservation.TimeFrom,

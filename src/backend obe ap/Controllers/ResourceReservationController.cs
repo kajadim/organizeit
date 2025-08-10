@@ -92,18 +92,18 @@ namespace backend_obe_ap.Controllers
             if (reservation == null)
                 return NotFound();
 
+            var success = await _reservationService.DeleteReservation(id);
+            if (!success)
+                return BadRequest("Failed to delete reservation.");
+
             bool successUser = true;
 
             if (reservation.IsForPurchase)
             {
-                 successUser = await _userService.HandleReservationDeletion(reservation);
+                 successUser = await _userService.NotifyUsersAboutReservationDelete(reservation);
             }
-            if( !successUser)
+            if (!successUser)
                 return BadRequest("Failed to notify users.");
-
-            var success = await _reservationService.DeleteReservation(id);
-            if (!success)
-                return BadRequest("Failed to delete reservation.");
 
             return NoContent(); // 204
         }
