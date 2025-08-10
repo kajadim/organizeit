@@ -211,15 +211,22 @@ export default function ChooseResourcesScreen() {
         <TouchableOpacity
           style={styles.cartBtn}
           onPress={() => {
-            navigation.navigate("GoToCart", {
-              event,
-              selectedResources: cart,
-              selectedCards,
-            });
-          }}
+              navigation.reset({
+                index: 1,
+                routes: [
+                  { name: "EventDetails", params: { id: event.id } },
+                  { name: "SelectTicket", params: {
+                      event,
+                      selectedResources: cart,
+                      selectedCards,
+                    },
+                  },
+                ],
+              });
+            }}
           disabled={cart.length === 0}
         >
-          <Text style={styles.cartText}>GO TO CART ({cart.length})</Text>
+          <Text style={styles.cartText}>CONTINUE ({cart.length})</Text>
           <Ionicons
             name="arrow-forward"
             size={19}

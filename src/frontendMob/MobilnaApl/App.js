@@ -17,8 +17,8 @@ import ChooseResources from "./screens/ChooseResources";
 import MyEvent from "./screens/MyEvent";
 import MyTicket from "./screens/MyTicket";
 import Calendar from "./screens/CalendarScreen";
-
 import GoToCart from "./screens/GoToCartScreen";
+import ResourceListScreen from "./screens/ResourceListScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -45,6 +45,7 @@ export default function App() {
             <Stack.Screen name="MyTicket" component={MyTicket} />
             <Stack.Screen name="GoToCart" component={GoToCart} />
             <Stack.Screen name="Calendar" component={Calendar} />
+            <Stack.Screen name="ResourceListScreen" component={ResourceListScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </NotificationProvider>

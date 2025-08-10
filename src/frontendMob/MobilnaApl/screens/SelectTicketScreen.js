@@ -16,8 +16,6 @@ import MapView, {
   PROVIDER_DEFAULT,
   Circle,
 } from "react-native-maps";
-import { useLoader } from "../contexts/LoaderContext";
-import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
@@ -27,8 +25,6 @@ const MAP_HEIGHT = 256;
 export default function BuyTicketScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { setLoading } = useLoader();
-  const { addNotification } = useNotification();
   const { event, selectedCards = [], selectedResources = [] } = route.params;
   const [userBalance, setUserBalance] = useState(null);
   const [cards, setCards] = useState(selectedCards || []);
@@ -76,91 +72,6 @@ export default function BuyTicketScreen() {
     };
     fetchBalance();
   }, []);
-
-  // Handluj KUPI
-  const handleBuy = async () => {
-    setError(null);
-    try {
-      setLoading(true);
-      const userData = await AsyncStorage.getItem("user");
-      const user = JSON.parse(userData);
-      const userId = user.userId || user._id || user.id;
-
-      // Priprema podataka (može biti prazan niz)
-      const userTicketSelection = cards
-        .filter((c) => c.quantity > 0)
-        .map((c) => ({
-          ticketTypeId: c.id,
-          amountReserved: c.quantity,
-        }));
-
-      const userResourceSelection = resources
-        .filter((r) => r.quantity > 0)
-        .map((r) => ({
-          resourceReservationId: r.reservationId,
-          amountReserved: r.quantity,
-        }));
-
-      // Pošalji zahtev BEZ OBZIRA da li su prazni nizovi
-      await axios.post(`${API_URL}/User/buy`, {
-        userId: userId,
-        eventId: event.id,
-        userTicketSelection,
-        userResourceSelection,
-      });
-
-      // Notifikacija - lep prikaz sta je kupljeno
-      let details = `Event: ${event.name}\n`;
-
-      // KARTE
-      if (userTicketSelection.length > 0) {
-        details += "🎫 Tickets:\n";
-        details += cards
-          .filter((c) => c.quantity > 0)
-          .map(
-            (c) =>
-              `- ${c.type} x${c.quantity} = ${(c.price * c.quantity).toFixed(
-                2
-              )}$`
-          )
-          .join("\n");
-        details += "\n";
-      } else {
-        details += "No tickets purchased.\n";
-      }
-
-      // RESURSI
-      if (userResourceSelection.length > 0) {
-        details += "🔧 Resources:\n";
-        details += resources
-          .filter((r) => r.quantity > 0)
-          .map(
-            (r) =>
-              `- ${r.resourceType} x${r.quantity} = ${(
-                r.price * r.quantity
-              ).toFixed(2)}$`
-          )
-          .join("\n");
-        details += "\n";
-      } else {
-        details += "No resources purchased.\n";
-      }
-
-      addNotification(details);
-
-      navigation.navigate("TicketSuccess", {
-        eventName: event.name,
-        eventDate: event.startDate,
-        totalPrice,
-      });
-    } catch (err) {
-      setError(
-        err?.response?.data?.message || "An error occurred while purchasing!"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <ScrollView style={styles.container}>
@@ -244,7 +155,7 @@ export default function BuyTicketScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() =>
-              navigation.navigate("EventDetails", { eventId: event.id })
+              navigation.goBack()
             }
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -359,9 +270,18 @@ export default function BuyTicketScreen() {
         </View>
       </View>
 
-      {/* BUY BUTTON */}
-      <TouchableOpacity style={styles.buyButton} onPress={handleBuy}>
-        <Text style={styles.buyText}>BUY</Text>
+      {/* GO TO CART BUTTON */}
+      <TouchableOpacity
+        style={styles.buyButton}
+        onPress={() => {
+          navigation.navigate("GoToCart", {
+            event,
+            selectedCards: cards,
+            selectedResources: resources,
+          });
+        }}
+      >
+        <Text style={styles.buyText}>GO TO CART</Text>
         <Ionicons
           name="arrow-forward"
           size={20}

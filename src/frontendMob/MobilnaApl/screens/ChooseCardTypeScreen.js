@@ -121,29 +121,36 @@ export default function ChooseCardTypeScreen() {
 
       {/* GO TO CART DUGME */}
       <View style={styles.cartBtnWrap}>
-        <TouchableOpacity
-          style={[styles.cartBtn]}
-          onPress={() => {
-            navigation.navigate("GoToCart", {
-              event,
-              selectedResources,
-              selectedCards: ticketTypes
-                .map((t) => ({
-                  ...t,
-                  quantity: quantities[t.id] || 0,
-                }))
-                .filter((t) => t.quantity > 0),
-            });
-          }}
-        >
-          <Text style={styles.cartText}>GO TO CART ({totalSelected})</Text>
-          <Ionicons
-            name="arrow-forward"
-            size={20}
-            color="#fff"
-            style={{ marginLeft: 6 }}
-          />
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.cartBtn]}
+            onPress={() => {
+              navigation.reset({
+                index: 1,
+                routes: [
+                  { name: "EventDetails", params: { id: event.id } },
+                  { name: "SelectTicket", params: {
+                      event,
+                      selectedResources,
+                      selectedCards: ticketTypes
+                        .map((t) => ({
+                          ...t,
+                          quantity: quantities[t.id] || 0,
+                        }))
+                        .filter((t) => t.quantity > 0),
+                    },
+                  },
+                ],
+              });
+            }}
+          >
+            <Text style={styles.cartText}>CONTINUE ({totalSelected})</Text>
+            <Ionicons
+              name="arrow-forward"
+              size={20}
+              color="#fff"
+              style={{ marginLeft: 6 }}
+            />
+          </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
