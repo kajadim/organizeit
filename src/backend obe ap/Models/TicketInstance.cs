@@ -1,0 +1,13 @@
+﻿using MongoDB.Bson;
+
+namespace backend_obe_ap.Models
+{
+    public class TicketInstance
+    {
+        public string Id { get; set; } = ObjectId.GenerateNewId().ToString(); 
+        public string UserId { get; set; }           
+        public string EventId { get; set; }          
+        public string TicketTypeId { get; set; }     
+        public string Status { get; set; } = "Active";
+    }
+}
