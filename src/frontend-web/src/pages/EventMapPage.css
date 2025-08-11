@@ -66,3 +66,36 @@
   transition: background .15s;
   z-index: 10;
 }
+
+.eventmap-content {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;    
+  justify-content: stretch;
+  align-items: stretch;  
+  gap: 42px;
+  padding: 38px 0;
+  box-sizing: border-box;
+}
+
+.eventmap-map-wrap {
+  flex: 2 1 0%;
+  min-width: 400px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 4px 18px #a4b7ec28;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: 100%;
+}
+
+.map {
+  height: 460px;
+  width: 100%;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
