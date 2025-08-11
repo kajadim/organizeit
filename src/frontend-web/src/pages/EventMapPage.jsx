@@ -131,7 +131,21 @@ export default function EventMapPage()
                         </MapContainer>
                     )}
                 </div>
-            </div>        
+            </div> 
+            
+            <div className="eventmap-footer">
+              <div className="eventmap-footer-row">
+                <div className="eventmap-stats">
+                  <span className="eventmap-stat"><span style={{ fontSize: 28 }}>🟦</span> Main event: <b>{event?.name || "-"}</b></span>
+                  <span className="eventmap-stat"><span style={{ fontSize: 26 }}>🟩</span> Subevents: <b>{subevents.length}</b></span>
+                  <span className="eventmap-stat"><span style={{ fontSize: 26 }}>🟨</span> Resources: <b>{resources.length}</b></span>
+                </div>
+                <div className="eventmap-footer-tip">
+                  <span className="footer-span">💡</span>
+                  Tip: Click any marker to explore details. Use the legend above for marker meaning.
+                </div>
+              </div>
+            </div>       
 
         </div>
             
