@@ -7,34 +7,28 @@ namespace backend_obe_ap.Services
 {
     public class SmtpEmailService : IEmailService
     {
-        private readonly EmailSettings _cfg;
-        public SmtpEmailService(IOptions<EmailSettings> cfg) => _cfg = cfg.Value;
-
-        public async Task SendAsync(
-            string to, string subject, string body,
-            List<(string FileName, byte[] Bytes, string ContentType)> attachments)
+        private readonly EmailSettings _settings;
+        public SmtpEmailService(IOptions<EmailSettings> settings)
         {
-            if (!_cfg.Enabled) return;
+            _settings = settings.Value;
+        }
 
-            using var msg = new MailMessage
+        public async Task SendEmailAsync(string to, string subject, string body, byte[] attachment = null, string attachmentName = null)
+        {
+            using var smtp = new SmtpClient(_settings.Host, _settings.Port)
             {
-                From = new MailAddress(_cfg.From),
-                Subject = subject,
-                Body = body,
-                IsBodyHtml = false
-            };
-            msg.To.Add(to);
-
-            foreach (var (fileName, bytes, contentType) in attachments ?? new())
-                msg.Attachments.Add(new Attachment(new MemoryStream(bytes), fileName, contentType));
-
-            using var client = new SmtpClient(_cfg.Host, _cfg.Port)
-            {
-                EnableSsl = _cfg.EnableSsl,
-                Credentials = new NetworkCredential(_cfg.User, _cfg.Password)
+                Credentials = new NetworkCredential(_settings.User, _settings.Password),
+                EnableSsl = _settings.EnableSsl
             };
 
-            await client.SendMailAsync(msg);
+            using var message = new MailMessage(_settings.From, to, subject, body);
+
+            if (attachment != null && attachmentName != null)
+            {
+                message.Attachments.Add(new Attachment(new MemoryStream(attachment), attachmentName));
+            }
+
+            await smtp.SendMailAsync(message);
         }
     }
 }

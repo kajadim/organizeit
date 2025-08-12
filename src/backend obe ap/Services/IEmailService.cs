@@ -2,10 +2,6 @@
 {
     public interface IEmailService
     {
-        Task SendAsync(
-            string to,
-            string subject,
-            string body,
-            List<(string FileName, byte[] Bytes, string ContentType)> attachments);
+        Task SendEmailAsync(string to, string subject, string body, byte[] attachment = null, string attachmentName = null);
     }
 }

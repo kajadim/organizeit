@@ -105,8 +105,7 @@ builder.Services.AddScoped<ResourceReservationService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<TicketInstanceService>();
-
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings")); 
 builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
 
 var app = builder.Build();

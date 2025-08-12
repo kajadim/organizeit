@@ -8,6 +8,5 @@
         public string Password { get; set; } = "";
         public string From { get; set; } = "";
         public bool EnableSsl { get; set; } = true;
-        public bool Enabled { get; set; } = true;
     }
 }
