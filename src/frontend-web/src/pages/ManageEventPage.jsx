@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import api from "../api";
 import logo from "../photos/logo.png";
@@ -27,13 +27,18 @@ export default function ManageEventPage() {
   const { orgId, eventId } = useParams();
   const navigate = useNavigate();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get("tab");
+  const savedTab = typeof window !== "undefined" ? localStorage.getItem(`eventTab:${eventId}`) : null;
+  const initialTab = urlTab || savedTab || "resources";
+
   const [event, setEvent] = useState(null);
   const [resources, setResources] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [subevents, setSubevents] = useState([]);
   const [showResourcePage, setShowResourcePage] = useState(false);
   const [showAddSubeventModal, setShowAddSubeventModal] = useState(false);
-  const [tab, setTab] = useState("resources");
+  const [tab, setTab] = useState(initialTab);
   const [apiError, setApiError] = useState("");
   const [ticketTypes, setTicketTypes] = useState([]);
   const [ticketStats, setTicketStats] = useState({
@@ -106,9 +111,9 @@ export default function ManageEventPage() {
 
   useEffect(() => {
     if (event?.isFree && tab === "tickets") {
-      setTab("resources");
+      switchTab("resources");
     }
-    }, [event, tab]);
+  }, [event, tab]);
 
   useEffect(() => {
     console.log("confirmDeleteReservation:", confirmDeleteReservation);
@@ -232,10 +237,22 @@ export default function ManageEventPage() {
     );
   }
 
+  function switchTab(next) {
+    setTab(next);
+    const current = new URLSearchParams(searchParams);
+    current.set("tab", next);
+    setSearchParams(current);
+    localStorage.setItem(`eventTab:${eventId}`, next);
+  }
+
   if (loading) return <Loader />;
 
   if (showResourcePage) {
+
+    if (!event) return <Loader />;
+
     return (
+      
       <ResourceReservationPage
         open={true}
         onClose={() => setShowResourcePage(false)}
@@ -258,7 +275,7 @@ export default function ManageEventPage() {
   return (
     <>
       <div className="manageevent-header">
-        <button className="back-btn" onClick={() => navigate(-1)}>
+        <button className="back-btn" onClick={() => navigate(`/organizer/${orgId}`)}>
           <FaArrowLeft />
         </button>
         <img src={logo} className="main-logo2" alt="logo" />
@@ -279,8 +296,8 @@ export default function ManageEventPage() {
                 </button>
               </div>
               <div>
-                <button className="cancel-btn">Cancel event</button>
-                <button className="event-trash-btn"><FaTrash /></button>
+                 <button className="cancel-btn">Cancel event</button>
+                 <button className="event-trash-btn"><FaTrash /></button>
               </div>
             </div>
 
@@ -294,10 +311,10 @@ export default function ManageEventPage() {
         </div>
 
         <div className="tab-bar">
-          <button className={tab === "resources" ? "tab-active" : ""} onClick={() => setTab("resources")}>Resources</button>
-          {!event?.isFree && (<button className={tab === "tickets" ? "tab-active" : ""} onClick={() => setTab("tickets")}>Tickets</button>)}
-          <button className={tab === "schedule" ? "tab-active" : ""} onClick={() => setTab("schedule")}>Schedule</button>
-          <button className={tab === "users" ? "tab-active" : ""} onClick={() => setTab("users")}>Users</button>
+          <button className={tab === "resources" ? "tab-active" : ""} onClick={() => switchTab("resources")}>Resources</button>
+          {!event?.isFree && (<button className={tab === "tickets" ? "tab-active" : ""} onClick={() => switchTab("tickets")}>Tickets</button>)}
+          <button className={tab === "schedule" ? "tab-active" : ""} onClick={() => switchTab("schedule")}>Schedule</button>
+          <button className={tab === "users" ? "tab-active" : ""} onClick={() => switchTab("users")}>Users</button>
         </div>
 
         {apiError && <div style={{ color: "red", margin: 10 }}>{apiError}</div>}
@@ -429,7 +446,7 @@ export default function ManageEventPage() {
                   })
                 )}
               </div>
-              <AddSubeventModal
+              {event && (<AddSubeventModal
                 open={showAddSubeventModal}
                 onClose={() => setShowAddSubeventModal(false)}
                 eventId={eventId}
@@ -441,29 +458,33 @@ export default function ManageEventPage() {
                 eventStartTime={event.startTime}
                 eventEndTime={event.endTime}
               />
-              <EditSubeventModal
-                open={editSubeventModalOpen}
-                onClose={() => setEditSubeventModalOpen(false)}
-                subevent={editSubevent}
-                onUpdate={async (updated) => {
-                  try {
-                    await api.put("/subevent", updated);
-                    setEditSubeventModalOpen(false);
-                    await fetchSubevents();
-                    const res = await api.get(`/resourcereservation/event/${eventId}`);
-                    setResources(res.data);
-                  } catch {
-                    alert("Failed to edit subevent.");
-                  }
-                }}
-                eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
-                eventZoneRadius={event?.zoneRadius}
-                eventStartDate={event?.startDate}
-                eventEndDate={event?.endDate}
-                eventStartTime={event?.startTime}
-                eventEndTime={event?.endTime}
-                resources={resources.filter(r => r.subeventId === editSubevent?.id || r.subeventId === editSubevent?._id)}
-              />
+              )}
+
+              {event && (
+                <EditSubeventModal
+                  open={editSubeventModalOpen}
+                  onClose={() => setEditSubeventModalOpen(false)}
+                  subevent={editSubevent}
+                  onUpdate={async (updated) => {
+                    try {
+                      await api.put("/subevent", updated);
+                      setEditSubeventModalOpen(false);
+                      await fetchSubevents();
+                      const res = await api.get(`/resourcereservation/event/${eventId}`);
+                      setResources(res.data);
+                    } catch {
+                      alert("Failed to edit subevent.");
+                    }
+                  }}
+                  eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
+                  eventZoneRadius={event?.zoneRadius}
+                  eventStartDate={event?.startDate}
+                  eventEndDate={event?.endDate}
+                  eventStartTime={event?.startTime}
+                  eventEndTime={event?.endTime}
+                  resources={resources.filter(r => r.subeventId === editSubevent?.id || r.subeventId === editSubevent?._id)}
+                />
+              )}
             </div>
           )}
           {tab === "users" && (
@@ -533,9 +554,6 @@ export default function ManageEventPage() {
               setConfirmDeleteReservation(null);
             }}
           />
-
-
-
 
       </div>
     </>
