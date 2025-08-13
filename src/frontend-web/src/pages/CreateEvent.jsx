@@ -293,7 +293,16 @@ export default function CreateEvent() {
                 <div className="date-row" style={{ marginTop: 10, marginBottom: 0 }}>
                   <div className="date-time-col">
                     <label className="input-label">Start date</label>
-                    <input name="startDate" className="date-input" type="date" value={form.startDate} onChange={handleChange} />
+                    <input name="startDate" className="date-input" type="date" min={new Date().toISOString().split("T")[0]} value={form.startDate}
+                      onInput={(e) => {
+                        let parts = e.target.value.split("-");
+                        if (parts[0] && parts[0].length > 4) {
+                          parts[0] = parts[0].slice(0, 4);
+                          e.target.value = parts.join("-");
+                        }
+                      }}
+                      onChange={handleChange}
+                    />
                     {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
                   </div>
                   <div className="date-time-col">
@@ -303,7 +312,16 @@ export default function CreateEvent() {
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End date</label>
-                    <input name="endDate" className="date-input" type="date" value={form.endDate} onChange={handleChange} />
+                    <input name="endDate" className="date-input" type="date" min={new Date().toISOString().split("T")[0]} value={form.endDate}
+                      onInput={(e) => {
+                        let parts = e.target.value.split("-");
+                        if (parts[0] && parts[0].length > 4) {
+                          parts[0] = parts[0].slice(0, 4);
+                          e.target.value = parts.join("-");
+                        }
+                      }}
+                      onChange={handleChange}
+                    />
                     {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
                   </div>
                   <div className="date-time-col">

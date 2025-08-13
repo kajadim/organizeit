@@ -1,3 +1,7 @@
+.parent-wrapper {
+  padding-bottom: 28px;
+}
+
 .subevent-resource-header {
   display: flex;
   align-items: center;
@@ -48,7 +52,8 @@
 
 .subevent-resources-container {
   max-width: 900px;
-  margin: 0 auto;
+  margin-right: auto;
+  margin-left: auto;
   padding: 18px 20px 48px 20px;
   background: #e5e7eb;
   border-radius: 14px;
