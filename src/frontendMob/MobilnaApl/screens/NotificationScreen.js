@@ -17,7 +17,7 @@ export default function NotificationScreen() {
     <View style={{ flex: 1, padding: 10, marginTop: 50 }}>
       
       <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 18 }}>
-        <TouchableOpacity onPress={() => navigation.navigate("Home")}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={32} color="#222" style={{ marginRight: 10 }} />
         </TouchableOpacity>
         <Text style={{ fontWeight: "bold", fontSize: 32, marginLeft: 4 }}>

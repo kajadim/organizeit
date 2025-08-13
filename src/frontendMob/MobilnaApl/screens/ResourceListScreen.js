@@ -135,6 +135,25 @@ export default function ResourceListScreen() {
     return undefined;
   }, [event, resources]);
 
+  const goToAddResource = () => {
+    // preferiraj ekran sa punim imenom
+    if (event) {
+      // ako koristiš drugačiji naziv rute, slobodno promijeni ovdje
+      try {
+        navigation.navigate("SelectTicket", { event });
+      } catch {
+        navigation.navigate("SelectTicket", { event });
+      }
+    } else {
+      // fallback bez eventa
+      try {
+        navigation.navigate("SelectTicket");
+      } catch {
+        navigation.navigate("SelectTicket");
+      }
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -189,9 +208,7 @@ export default function ResourceListScreen() {
                     size={30}
                     color={res.color}
                   />
-                  <View style={styles.pinBadge}>
-                    
-                  </View>
+                  <View style={styles.pinBadge} />
                 </View>
 
                 <Callout tooltip>
@@ -236,10 +253,17 @@ export default function ResourceListScreen() {
         )}
       </View>
 
+      {/* CTA: Add new resource */}
+      <TouchableOpacity style={styles.addBtn} activeOpacity={0.9} onPress={goToAddResource}>
+        <MaterialCommunityIcons name="plus-circle" size={20} color="#fff" />
+        <Text style={styles.addBtnTxt}>Add new resource</Text>
+        <Ionicons name="chevron-forward" size={18} color="#fff" />
+      </TouchableOpacity>
+
       {/* LISTA */}
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ padding: 16 }}
+        contentContainerStyle={{ padding: 16, paddingTop: 8 }}
       >
         {resources.length === 0 ? (
           <View style={styles.empty}>
@@ -251,15 +275,9 @@ export default function ResourceListScreen() {
             <View key={String(res.reservationId)} style={styles.card}>
               <Text style={styles.title}>{res.resourceType}</Text>
               <Text style={styles.desc}>{res.resourceDescription}</Text>
-              <Text style={styles.detail}>
-                📅 {res.dateFrom} → {res.dateTo}
-              </Text>
-              <Text style={styles.detail}>
-                ⏰ {res.timeFrom} - {res.timeTo}
-              </Text>
-              <Text style={styles.detailBold}>
-                Amount reserved: {res.amountReserved}
-              </Text>
+              <Text style={styles.detail}>📅 {res.dateFrom} → {res.dateTo}</Text>
+              <Text style={styles.detail}>⏰ {res.timeFrom} - {res.timeTo}</Text>
+              <Text style={styles.detailBold}>Amount reserved: {res.amountReserved}</Text>
             </View>
           ))
         )}
@@ -305,6 +323,26 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   map: { width: "100%", height: MAP_HEIGHT },
+
+  // CTA dugme
+  addBtn: {
+    marginHorizontal: 16,
+    marginBottom: 6,
+    marginTop: 2,
+    backgroundColor: "#564DFE",
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    shadowColor: "#564DFE",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  addBtnTxt: { color: "#fff", fontWeight: "700", fontSize: 15, flex: 1, marginLeft: 8 },
 
   pinWrap: { alignItems: "center", justifyContent: "center" },
   pinBadge: {

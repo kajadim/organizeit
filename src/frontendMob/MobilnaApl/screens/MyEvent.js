@@ -199,9 +199,14 @@ export default function EventDetailsScreen() {
           subtitle="Organizer"
         />
         <InfoCard
-          icon={<Feather name="calendar" size={28} color="#564DFE" />}
-          label="Time table"
-          subtitle="Click to see details"
+        icon={<Feather name="calendar" size={28} color="#564DFE" />}
+        label="Time table"
+        subtitle="Click to see details"
+        onPress={() =>
+          navigation.navigate("TimeTable", {
+            eventId: event.id ?? event._id, // samo ID
+          })
+        }
         />
 
         {/* DODATNA DVA KLIKABILNA INFOCARDA */}
