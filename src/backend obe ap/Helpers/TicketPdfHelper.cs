@@ -23,8 +23,6 @@ namespace backend_obe_ap.Helpers
                         col.Item().Text("Ticket").FontSize(20).SemiBold();
                         col.Item().Text($"Event: {eventName}");
                         col.Item().Text($"Type: {ticketTypeName}");
-                        col.Item().Text($"Code: {payload}");
-
                         col.Item().PaddingVertical(10);
                         col.Item().Image(png);
                     });

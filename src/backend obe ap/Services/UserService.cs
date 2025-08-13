@@ -3,6 +3,7 @@ using backend_obe_ap.Models;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using backend_obe_ap.Helpers;
 
 namespace backend_obe_ap.Services
 {
@@ -15,7 +16,12 @@ namespace backend_obe_ap.Services
         private readonly ResourceReservationService _resourceReservationService;
         private readonly ResourceService _resourceService; 
         private readonly NotificationService _notificationService;
-        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService,  ResourceService resourceService, NotificationService notificationService)
+
+        private readonly TicketInstanceService _ticketInstanceService;
+        private readonly EventService _eventService;
+        private readonly IEmailService _emailService;
+
+        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService,  ResourceService resourceService, NotificationService notificationService, TicketInstanceService ticketInstanceService,  EventService eventService,IEmailService emailService)
         {
             _client = new MongoClient(settings.Value.ConnectionString);
             _db = _client.GetDatabase(settings.Value.DatabaseName);
@@ -24,6 +30,9 @@ namespace backend_obe_ap.Services
             _resourceReservationService = resourceReservationService;
             _notificationService = notificationService;
             _resourceService = resourceService;
+            _ticketInstanceService = ticketInstanceService;
+            _eventService = eventService;
+            _emailService = emailService;
         }
 
         public async Task<UserDto> GetById(string id)
@@ -151,8 +160,14 @@ namespace backend_obe_ap.Services
                 return false;
             }
 
+            var evt = await _eventService.GetById(dto.EventId);
+            var eventName = evt?.Name ?? "(Event)";
+
             using var session = await _client.StartSessionAsync();
             session.StartTransaction();
+
+            var instancesToInsert = new List<TicketInstance>();
+            var emailAttachments = new List<EmailAttachment>();
 
             try
             {
@@ -171,11 +186,11 @@ namespace backend_obe_ap.Services
                 bool ok;
                 if (existing == null)
                 {
-                    ok = await CreateTicketInternal(session, user, dto);
+                    ok = await CreateTicketInternal(session, user, dto, eventName, instancesToInsert, emailAttachments);
                 }
                 else
                 {
-                    ok = await TopUpTicketInternal(session, user, existing, dto);
+                    ok = await TopUpTicketInternal(session, user, existing, dto, eventName, instancesToInsert, emailAttachments);
                 }
 
                 if (!ok)
@@ -184,7 +199,34 @@ namespace backend_obe_ap.Services
                     return false;
                 }
 
+                // Ako ima karata (ne samo resursi), upiši TicketInstance dokumenta u transakciji
+                if (instancesToInsert.Count > 0)
+                {
+                    await _ticketInstanceService.InsertManyTrans(session, instancesToInsert);
+                }
+
                 await session.CommitTransactionAsync();
+
+
+                if (instancesToInsert.Count > 0)
+                {
+                    var subject = $"Your tickets for {eventName}";
+                    var body = $"Hi,\n\n" +
+                               $"Thank you for your purchase. Attached are your tickets for \"{eventName}\".\n" +
+                               $"Each PDF contains a unique QR code. Please have it ready at the entrance.\n\n" +
+                               $"Best regards,\nOrganizeIt Team";
+
+                    try
+                    {
+                        await _emailService.SendEmailAsync(user.Email, subject, body, emailAttachments);
+                    }
+                    catch (Exception mailEx)
+                    {
+                        // Kupovina je uspešna; loguj ali nemoj rušiti tok
+                        Console.WriteLine($"[BuyTicket][MAIL] WARN: {mailEx.Message}");
+                    }
+                }
+
                 return true;
             }
             catch (Exception ex)
@@ -196,7 +238,7 @@ namespace backend_obe_ap.Services
         }
 
         // Prvi put: uvek kreira novi UserTicket, čak i ako su liste prazne
-        private async Task<bool> CreateTicketInternal(IClientSessionHandle session, User user, TicketPurchaseDto dto)
+        private async Task<bool> CreateTicketInternal(IClientSessionHandle session, User user, TicketPurchaseDto dto, string eventName, List<TicketInstance> instancesToInsert,List<EmailAttachment> emailAttachments)
         {
             // priprema novog tiketa
             var newTicket = new UserTicket
@@ -209,7 +251,8 @@ namespace backend_obe_ap.Services
             };
 
             // validacija + rezervacije (karte i resursi) i obračun cene
-            var totalCost = await ValidateAndReserveAsync(session, dto, newTicket);
+            var totalCost = await ValidateAndReserveAsync(
+        session, dto, newTicket, eventName, instancesToInsert, emailAttachments);
 
             // oduzima balans
             user.Balance -= totalCost;
@@ -223,10 +266,10 @@ namespace backend_obe_ap.Services
         }
 
         // Sledeći put: merge-uje iz DTO u postojeći tiket
-        private async Task<bool> TopUpTicketInternal(IClientSessionHandle session, User user, UserTicket existing, TicketPurchaseDto dto)
+        private async Task<bool> TopUpTicketInternal(IClientSessionHandle session, User user, UserTicket existing, TicketPurchaseDto dto, string eventName, List<TicketInstance> instancesToInsert,List<EmailAttachment> emailAttachments)
         {
             // validacija + rezervacije (karte i resursi) i obračun cene
-            var totalCost = await ValidateAndReserveAsync(session, dto, existing);
+            var totalCost = await ValidateAndReserveAsync(session, dto, existing, eventName, instancesToInsert, emailAttachments);
 
             // oduzima balans
             user.Balance -= totalCost;
@@ -244,7 +287,7 @@ namespace backend_obe_ap.Services
         }
 
         // Zajednička logika: validacija, increment karata i resursa, merge u tiket, vraća totalCost
-        private async Task<decimal> ValidateAndReserveAsync(IClientSessionHandle session, TicketPurchaseDto dto, UserTicket ticket)
+        private async Task<decimal> ValidateAndReserveAsync(IClientSessionHandle session, TicketPurchaseDto dto, UserTicket ticket, string eventName, List<TicketInstance> instancesToInsert,List<EmailAttachment> emailAttachments)
         {
             decimal totalCost = 0m;
 
@@ -273,6 +316,25 @@ namespace backend_obe_ap.Services
                             TicketTypeId = sel.TicketTypeId,
                             AmountReserved = sel.AmountReserved
                         });
+                    for (int i = 0; i < sel.AmountReserved; i++)
+                    {
+                        var instance = new TicketInstance
+                        {
+                            Id = ObjectId.GenerateNewId().ToString(),
+                            UserId = ticket.UserId,
+                            EventId = ticket.EventId,
+                            TicketTypeId = sel.TicketTypeId,
+                            Status = "Active"
+                        };
+                        instancesToInsert.Add(instance);
+
+                        // payload = InstanceId
+                        var pdfBytes = TicketPdfHelper.MakeTicketPdf(tt.Type, eventName, instance.Id);
+                        var safeType = string.IsNullOrWhiteSpace(tt.Type) ? "Ticket" : tt.Type.Replace(' ', '_');
+                        var fileName = $"{safeType}_{instance.Id}.pdf";
+
+                        emailAttachments.Add(new EmailAttachment(fileName, pdfBytes));
+                    }
                 }
             }
 

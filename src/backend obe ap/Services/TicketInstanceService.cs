@@ -5,6 +5,13 @@ using MongoDB.Driver;
 
 namespace backend_obe_ap.Services
 {
+    public enum TicketScanResult
+    {
+        NotFound,
+        MarkedUsed,   // prvo skeniranje – upravo obeleženo kao Used
+        AlreadyUsed   // već ranije skenirano
+    }
+
     public class TicketInstanceService
     {
         private readonly IMongoCollection<TicketInstance> _instances;
@@ -36,6 +43,27 @@ namespace backend_obe_ap.Services
             );
 
             return result.ModifiedCount;
+        }
+
+        public async Task<TicketScanResult> TryScanAsync(string ticketInstanceId)
+        {
+            if (string.IsNullOrWhiteSpace(ticketInstanceId) || !ObjectId.TryParse(ticketInstanceId, out _))
+                return TicketScanResult.NotFound;
+
+            //  Active -> Used 
+            var filter = Builders<TicketInstance>.Filter.Where(t => t.Id == ticketInstanceId && t.Status == "Active");
+            var update = Builders<TicketInstance>.Update.Set(t => t.Status, "Used");
+
+            var res = await _instances.UpdateOneAsync(filter, update);
+            if (res.ModifiedCount == 1)
+                return TicketScanResult.MarkedUsed; // prvo skeniranje
+
+            // 2) Nije modifikovano – proveri da li postoji i da li je već Used
+            var doc = await _instances.Find(t => t.Id == ticketInstanceId).FirstOrDefaultAsync();
+            if (doc == null) return TicketScanResult.NotFound;
+            if (doc.Status == "Used") return TicketScanResult.AlreadyUsed;
+
+            return TicketScanResult.NotFound;
         }
     }
 }
