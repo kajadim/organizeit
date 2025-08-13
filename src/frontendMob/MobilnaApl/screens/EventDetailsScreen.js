@@ -156,10 +156,7 @@ export default function EventDetailsScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() =>
-              navigation.reset({
-                index: 0,
-                routes: [{ name: "Home" }],
-              })
+              navigation.goBack()
             }
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -210,6 +207,11 @@ export default function EventDetailsScreen() {
           icon={<Feather name="calendar" size={28} color="#564DFE" />}
           label="Time table"
           subtitle="Click to see details"
+          onPress={() =>
+          navigation.navigate("TimeTable", {
+           eventId: event.id ?? event._id, // samo ID
+          })
+        }
         />
       </View>
       <View style={{ paddingHorizontal: 24 }}>
@@ -236,8 +238,8 @@ export default function EventDetailsScreen() {
   );
 }
 
-function InfoCard({ icon, label, subtitle }) {
-  return (
+function InfoCard({ icon, label, subtitle, onPress }) {
+  const content = (
     <View style={styles.infoCard}>
       <View style={styles.infoIcon}>{icon}</View>
       <View>
@@ -245,6 +247,14 @@ function InfoCard({ icon, label, subtitle }) {
         {subtitle ? <Text style={styles.infoSubtitle}>{subtitle}</Text> : null}
       </View>
     </View>
+  );
+
+  return onPress ? (
+    <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
+      {content}
+    </TouchableOpacity>
+  ) : (
+    content
   );
 }
 const styles = StyleSheet.create({
