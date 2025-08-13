@@ -24,17 +24,14 @@ export default function GoToCartScreen() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const { addNotification } = useNotification(); // <-- NOTIFIKACIJA
+  const { addLocalNotification } = useNotification(); // <-- NOTIFIKACIJA
 
   // TOTAL PRICE
   const cardTotalPrice = cards.reduce(
     (sum, c) => sum + c.price * (c.quantity || 0),
     0
   );
-  const resourcesTotal = cart.reduce(
-    (sum, r) => sum + r.price * r.quantity,
-    0
-  );
+  const resourcesTotal = cart.reduce((sum, r) => sum + r.price * r.quantity, 0);
   const totalPrice = cardTotalPrice + resourcesTotal;
 
   // REMOVE
@@ -121,7 +118,7 @@ export default function GoToCartScreen() {
         details += "No resources purchased.\n";
       }
 
-      addNotification(details);
+      addLocalNotification(details);
 
       navigation.navigate("TicketSuccess", {
         eventName: event.name,
@@ -148,7 +145,9 @@ export default function GoToCartScreen() {
         </View>
 
         {error && (
-          <Text style={{ color: "red", fontWeight: "bold", marginVertical: 10 }}>
+          <Text
+            style={{ color: "red", fontWeight: "bold", marginVertical: 10 }}
+          >
             {error}
           </Text>
         )}
@@ -233,7 +232,9 @@ export default function GoToCartScreen() {
                       <Text style={styles.cardSubtitle}>
                         Quantity: {card.quantity}
                       </Text>
-                      <Text style={styles.cardSubtitle}>Price: {card.price}$</Text>
+                      <Text style={styles.cardSubtitle}>
+                        Price: {card.price}$
+                      </Text>
                     </View>
                     <TouchableOpacity
                       onPress={() => handleRemoveCard(card.id)}
