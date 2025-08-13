@@ -6,6 +6,7 @@ import Loader from "./Loader";
 import EditResourceModal from "./EditResourceModal";
 import "./ManageSubeventResourcePage.css"
 import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
+import ResourceReservationPage from "./ResourceReservationPage";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -33,6 +34,12 @@ export default function ManageSubeventResourcePage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [userReservationCount, setUserReservationCount] = useState(0);
 
+  const [showAddResource, setShowAddResource] = useState(false);
+
+  const resourceTypes = Array.from(
+    new Set((suppliers || []).flatMap(s => (s.resources || []).map(r => r.type)))
+  );
+
   useEffect(() => {
     async function fetchAll() {
       setLoading(true);
@@ -51,6 +58,43 @@ export default function ManageSubeventResourcePage() {
     }
     fetchAll();
   }, [subeventId]);
+
+  async function handleAddResource({
+    resourceId, amount, location, latitude, longitude,
+    timeFrom, timeTo, subeventId: fixedSubId, dateFrom, dateTo,
+    isForPurchase, isFree, price
+  }) {
+    try {
+      await api.post("/resourcereservation/reserve", {
+        eventId,
+        resourceId,
+        amount,
+        location,
+        latitude,
+        longitude,
+        timeFrom,
+        timeTo,
+        subeventId: fixedSubId || null,
+        dateFrom,
+        dateTo,
+        isForPurchase,
+        isFree,
+        price
+      });
+      setShowAddResource(false);
+      const [supplierRes, resRes] = await Promise.all([
+        api.get(`/resourcereservation/suppliers-with-available-resources`),
+        api.get(`/resourcereservation/by-subevent/${subeventId}`)
+      ]);
+      setSuppliers(supplierRes.data);
+      setResources(resRes.data.map(r => ({
+        ...r,
+        reservationId: r.reservationId || r.ReservationId || r._id || r.id
+      })));
+    } catch (err) {
+      alert(err.response?.data?.title || "Failed to reserve resource.");
+    }
+  }
 
   async function handleUpdateResource(updated) {
     await api.put(`/resourcereservation/reservation`, {
@@ -96,8 +140,45 @@ export default function ManageSubeventResourcePage() {
 
   if (!subevent) return <div style={{ padding: 48, color: "red" }}>Subevent not found</div>;
 
+  if (showAddResource && subevent) {
+
+    return (
+      <ResourceReservationPage
+        open={true}
+        onClose={() => setShowAddResource(false)}
+        onAdd={handleAddResource}
+        resourceTypes={resourceTypes}
+        suppliers={suppliers}
+        eventId={eventId}
+        subevents={[]}
+
+        eventName={subevent.name}
+        eventStartDate={subevent.dateFrom}
+        eventEndDate={subevent.dateTo}
+        eventStartTime={subevent.timeFrom}
+        eventEndTime={subevent.timeTo}
+
+        eventZoneCenter={{ lat: subevent.latitude, lng: subevent.longitude }}
+        eventZoneRadius={0}
+
+        lockedSubeventId={subevent.id || subevent._id}
+        lockedSubevent={{
+          id: subevent.id || subevent._id,
+          name: subevent.name,
+          latitude: subevent.latitude,
+          longitude: subevent.longitude,
+          location: subevent.location,
+          dateFrom: subevent.dateFrom,
+          dateTo: subevent.dateTo,
+          timeFrom: subevent.timeFrom,
+          timeTo: subevent.timeTo
+        }}
+      />
+    );
+}
+
   return (
-    <div>
+    <div className="parent-wrapper">
       <div className="subevent-resource-header">
         <button
           className="subevent-back-btn"
@@ -110,6 +191,13 @@ export default function ManageSubeventResourcePage() {
           <span className="subevent-name-title">Subevent: {subevent.name}</span>
           <span className="subevent-header-location">Location: {subevent.location}</span>
         </div>
+        <button
+          className="add-resource-btn"
+          style={{ marginLeft: "auto" }}
+          onClick={() => setShowAddResource(true)}
+        >
+          Add resource
+        </button>
       </div>
       <div className="subevent-resources-container">
         <div className="event-resources-title">Resources on subevent</div>
@@ -159,5 +247,6 @@ export default function ManageSubeventResourcePage() {
         }}
       />
     </div>
+    
   );
 }

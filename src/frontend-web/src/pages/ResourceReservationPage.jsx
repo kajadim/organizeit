@@ -78,6 +78,8 @@ export default function ResourceReservationPage({
   eventEndTime,
   eventZoneCenter,
   eventZoneRadius,
+  lockedSubeventId = null,
+  lockedSubevent = null,
 }) {
   const [type, setType] = useState("");
   const [description, setDescription] = useState("");
@@ -85,7 +87,7 @@ export default function ResourceReservationPage({
   const [amount, setAmount] = useState("");
   const [timeFrom, setTimeFrom] = useState("");
   const [timeTo, setTimeTo] = useState("");
-  const [subeventId, setSubeventId] = useState("");
+  const [subeventId, setSubeventId] = useState(lockedSubeventId || "");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [error, setError] = useState("");
@@ -116,9 +118,16 @@ export default function ResourceReservationPage({
     } else setPin(null);
   }, [subeventId, subevents]);
 
-  const selectedSubevent = subevents.find(
-    s => s.id === subeventId || s._id === subeventId
-  );
+  useEffect(() => {
+    if (lockedSubevent) {
+      setSubeventId(lockedSubevent.id);
+      setPin({ lat: lockedSubevent.latitude, lng: lockedSubevent.longitude });
+    }
+  }, [lockedSubevent]);
+
+  const selectedSubevent = lockedSubevent
+  ? lockedSubevent
+  : subevents.find(s => s.id === subeventId || s._id === subeventId);
   const dateMin = selectedSubevent ? selectedSubevent.dateFrom : eventStartDate;
   const dateMax = selectedSubevent ? selectedSubevent.dateTo : eventEndDate;
   const timeMin = selectedSubevent ? selectedSubevent.timeFrom : eventStartTime;
@@ -212,7 +221,12 @@ export default function ResourceReservationPage({
     let longitude = null;
     let location = "";
 
-    if (subeventId) {
+    if (lockedSubevent) {
+      latitude = lockedSubevent.latitude;
+      longitude = lockedSubevent.longitude;
+      location  = lockedSubevent.location;
+    }
+    else if (subeventId) {
       const sub = subevents.find(s => (s.id || s._id) === subeventId);
       if (!sub) return setError("Selected subevent not found!");
       latitude = sub.latitude;
@@ -235,7 +249,7 @@ export default function ResourceReservationPage({
       longitude,
       timeFrom,
       timeTo,
-      subeventId: subeventId || null,
+      subeventId: lockedSubevent ? lockedSubevent.id : (subeventId || null),
       dateFrom,
       dateTo,
       isForPurchase,
@@ -255,18 +269,18 @@ export default function ResourceReservationPage({
         </div>
 
         <div className="rrp-headerbox">
-  <div className="rrp-headericon">➕</div>
-  <div>
-    <div className="rrp-headertitle">Add Resource to Event</div>
-    <div className="rrp-headersub">
-      Select the resource type, supplier, and fill in the details to add a new resource reservation for <b>{eventName}</b>.
-    </div>
-  </div>
-</div>
-<div className="rrp-eventinfo">
-  <span><b>Event:</b> {eventName}</span>
-  <span><b>Date:</b> {formatDate(eventStartDate)} – {formatDate(eventEndDate)}</span>
-</div>
+          <div className="rrp-headericon">➕</div>
+          <div>
+            <div className="rrp-headertitle">Add Resource to Event</div>
+            <div className="rrp-headersub">
+              Select the resource type, supplier, and fill in the details to add a new resource reservation for <b>{eventName}</b>.
+            </div>
+          </div>
+        </div>
+        <div className="rrp-eventinfo">
+          <span><b>Event:</b> {eventName}</span>
+          <span><b>Date:</b> {formatDate(eventStartDate)} – {formatDate(eventEndDate)}</span>
+        </div>
 
         <div className="rrp-maincontent">
           <div className="rrp-mainrow">
@@ -300,9 +314,12 @@ export default function ResourceReservationPage({
             </div>
             <div className="rrp-section">
               <label>Assign to subevent</label>
-              <select value={subeventId} onChange={e => setSubeventId(e.target.value)}>
-                <option value="">Main event ({eventName})</option>
-                {subevents.map(s => <option key={s.id || s._id} value={s.id || s._id}>{s.name}</option>)}
+              <select value={subeventId} onChange={e => setSubeventId(e.target.value)} disabled={!!lockedSubevent}>
+                {!lockedSubevent && <option value="">Main event ({eventName})</option>}
+                {lockedSubevent
+                  ? <option value={lockedSubevent.id}>{lockedSubevent.name}</option>
+                  : subevents.map(s => <option key={s.id || s._id} value={s.id || s._id}>{s.name}</option>)
+                }
               </select>
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
@@ -328,8 +345,11 @@ export default function ResourceReservationPage({
           </div>
           <label>Resource location</label>
           <div className="rrp-mapcont">
-            {subeventId ? (
-              <ReadOnlyPinMap center={pin} />
+            {(lockedSubevent || subeventId) ? (
+              <ReadOnlyPinMap center={{
+                lat: (lockedSubevent?.latitude) ?? (selectedSubevent?.latitude),
+                lng: (lockedSubevent?.longitude) ?? (selectedSubevent?.longitude)
+              }} />
             ) : (
               <MapContainer
                 center={eventZoneCenter}
