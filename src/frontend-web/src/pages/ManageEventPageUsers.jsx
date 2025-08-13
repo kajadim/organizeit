@@ -9,30 +9,32 @@ const ManageEventPageUsers = ({ eventId, isFreeEvent }) => {
 
   useEffect(() => {
     if (!eventId) {
-        setError("Event ID is missing.");
-        setLoading(false);
-        return;
+      setError("Event ID is missing.");
+      setLoading(false);
+      return;
     }
 
     setLoading(true);
     setError("");
 
     api
-        .get(`/user/by-event/${eventId}`)
-        .then((res) => {
+      .get(`/user/by-event/${eventId}`)
+      .then((res) => {
         if (Array.isArray(res.data)) {
-            setUsers(res.data);
+          setUsers(res.data);
         } else {
-            setUsers([]);
+          setUsers([]);
         }
-        })
-        .catch(() => {
+      })
+      .catch(() => {
         setError("Error loading users.");
-        })
-        .finally(() => {
+      })
+      .finally(() => {
         setLoading(false);
-        });
-    }, [eventId]);
+      });
+  }, [eventId]);
+
+
 
 
 
@@ -59,29 +61,34 @@ const ManageEventPageUsers = ({ eventId, isFreeEvent }) => {
                 <div className="user-name">{user.name} {user.surname}</div>
                 <div className="user-email">{user.email}</div>
                 {user.resources && user.resources.length > 0 && (
-                  <div className="user-resources">
-                    <span>Using:</span>&nbsp;
-                    {user.resources.map((res, idx) => (
-                        <span key={idx}>
-                        {res.resourceName} - {res.amountReserved}
-                        {idx < user.resources.length - 1 ? ', ' : ''}
+                  <div className="user-reservation-row">
+                    <div className="user-resources">
+                      <span className="label-box">Using resources:</span>
+                      {user.resources.map((res, idx) => (
+                        <span key={idx} className="resource-box">
+                          {res.amountReserved}x {res.resourceName}
                         </span>
-                    ))}
+                      ))}
                     </div>
+                  </div>
+
 
                 )}
+
               </div>
-              {user.tickets && user.tickets.length > 0 && (
+              {!isFreeEvent && user.tickets && user.tickets.length > 0 && (
                 <div className="user-tickets">
                   <ul>
                     {user.tickets.map((ticket, idx) => (
-                      <li key={idx}>
-                        {ticket.ticketName} - {ticket.amountReserved}
+                      <li key={idx} className="ticket-box">
+                        {ticket.amountReserved}x {ticket.ticketName}
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
+
+
             </li>
           ))}
         </ul>
