@@ -5,8 +5,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
 using System.Text;
+using QuestPDF.Infrastructure;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDbSettings"));
 
@@ -100,6 +104,10 @@ builder.Services.AddScoped<SubeventService>();
 builder.Services.AddScoped<ResourceReservationService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<TicketInstanceService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings")); 
+builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
+
 var app = builder.Build();
 
 app.UseCors("AllowAll");
