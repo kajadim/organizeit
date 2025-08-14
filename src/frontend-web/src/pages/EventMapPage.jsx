@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import L from "leaflet";
 import "./EventMapPage.css";
-import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 
 const eventIcon = new L.Icon({
   iconUrl: "/photos/marker-icon.png",
@@ -29,6 +29,21 @@ const resourceIcon = new L.Icon({
   shadowSize: [41, 41]
 });
 
+function formatDate(dateStr) {
+  if (!dateStr) return "-";
+  let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
+  if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
+  return dateStr;
+}
+
+function ResizeWatcher({ trigger }) {
+  const map = useMap();
+  useEffect(() => {
+    map.invalidateSize();
+  }, [trigger, map]);
+  return null;
+}
+
 export default function EventMapPage()
 {
 
@@ -37,6 +52,7 @@ export default function EventMapPage()
     const [event, setEvent] = useState(null);
     const [subevents, setSubevents] = useState([]);
     const [resources, setResources] = useState([]);
+    const [selected, setSelected] = useState(null);
 
     useEffect(() => {
         async function fetchAll() {
@@ -53,6 +69,13 @@ export default function EventMapPage()
     }, [eventId]);
 
     const eventCenter = event ? [event.latitude, event.longitude] : [44.01, 20.91];
+    const eventRadius = event?.zoneRadius ?? 0;
+
+    const handleMarkerClick = (type, data) => setSelected({ type, data });
+
+    const getResourcesForSubevent = (subeventId) =>
+    resources.filter(r => r.subeventId === subeventId);
+
 
     function getResourcePin(r) {
         if (r.subeventId) {
@@ -96,6 +119,7 @@ export default function EventMapPage()
                             zoom={15}
                             className="map"
                         >
+                            <ResizeWatcher trigger={selected} />
                             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
                             {event.zoneRadius > 0 && (
@@ -109,6 +133,9 @@ export default function EventMapPage()
                             <Marker
                                 position={eventCenter}
                                 icon={eventIcon}
+                                eventHandlers={{
+                                    click: () => handleMarkerClick('event', event)
+                                }}
                             />
             
                             {subevents.map(s => (
@@ -116,6 +143,9 @@ export default function EventMapPage()
                                 key={s.id || s._id}
                                 position={[s.latitude, s.longitude]}
                                 icon={subeventIcon}
+                                eventHandlers={{
+                                    click: () => handleMarkerClick('subevent', s)
+                                }}
                             />
                             ))}
             
@@ -126,12 +156,69 @@ export default function EventMapPage()
                                     key={r.reservationId || r._id}
                                     position={getResourcePin(r)}
                                     icon={resourceIcon}
+                                    eventHandlers={{
+                                        click: () => handleMarkerClick('resource', r)
+                                    }}
                                 />
                             ))}
                         </MapContainer>
                     )}
+                </div>  
+
+
+
+                <div className="eventmap-info-card">
+                    {selected ? (
+                        selected.type === "event" ? (
+                        <div>
+                            <h2>Main Event</h2>
+                            <div className="eventmap-info-section"><b>Name:</b> {selected.data.name}</div>
+                            <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
+                            <div className="eventmap-info-section"><b>Date:</b> {formatDate(selected.data.startDate)} – {formatDate(selected.data.endDate)}</div>
+                            <div className="eventmap-info-section"><b>Zone radius:</b> {eventRadius}m</div>
+                        </div>
+                        ) : selected.type === "subevent" ? (
+                        <div>
+                            <h2>Subevent</h2>
+                            <div className="eventmap-info-section"><b>Name:</b> {selected.data.name}</div>
+                            <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
+                            <div className="eventmap-info-section"><b>Date:</b> {formatDate(selected.data.dateFrom)} – {formatDate(selected.data.dateTo)}</div>
+                            <div className="eventmap-info-section"><b>Time:</b> {selected.data.timeFrom} – {selected.data.timeTo}</div>
+
+                            {getResourcesForSubevent(selected.data.id || selected.data._id).length > 0 && (
+                            <>
+                                <div className="eventmap-info-section" style={{marginTop: 10}}><b>Resources:</b></div>
+                                <ul>
+                                {getResourcesForSubevent(selected.data.id || selected.data._id).map(r => (
+                                    <li key={r.reservationId || r._id}>
+                                    <b>{r.resourceType}:</b> {r.resourceDescription} (<b>{r.amount}</b>)
+                                    </li>
+                                ))}
+                                </ul>
+                            </>
+                            )}
+                        </div>
+                        ) : (
+                        <div>
+                            <h2>Resource</h2>
+                            <div className="eventmap-info-section"><b>Type:</b> {selected.data.resourceType}</div>
+                            <div className="eventmap-info-section"><b>Description:</b> {selected.data.resourceDescription}</div>
+                            <div className="eventmap-info-section"><b>Amount:</b> {selected.data.amount}</div>
+                            <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
+                            <div className="eventmap-info-section"><b>Date:</b> {formatDate(selected.data.dateFrom)} – {formatDate(selected.data.dateTo)}</div>
+                            <div className="eventmap-info-section"><b>Time:</b> {selected.data.timeFrom} – {selected.data.timeTo}</div>
+                        </div>
+                        )
+                    ) : (
+                        <div className="eventmap-empty-info-flex">
+                        <span className="eventmap-empty-big-emoji" role="img" aria-label="pin">📌</span>
+                        <span className="eventmap-empty-message">
+                            Select a pin on the map to see details
+                        </span>
+                        </div>
+                    )}
                 </div>
-            </div> 
+            </div>
             
             <div className="eventmap-footer">
               <div className="eventmap-footer-row">
