@@ -4,6 +4,13 @@ using System.Net.Sockets;
 
 namespace backend_obe_ap.Models
 {
+    public enum EventStatus
+    {
+        Upcoming,  
+        Active,    
+        Cancelled, 
+        Ended      
+    }
     public class Event
     {
         [BsonId]
@@ -51,6 +58,8 @@ namespace backend_obe_ap.Models
 
         [BsonElement("IsFree")]
         public bool IsFree { get; set; }
+        [BsonElement("Status")]
+        public EventStatus Status { get; set; } = EventStatus.Upcoming;
 
     }
 }

@@ -3,6 +3,7 @@ using backend_obe_ap.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using System.Globalization;
 
 namespace backend_obe_ap.Services
 {
@@ -66,5 +67,60 @@ namespace backend_obe_ap.Services
             var result = await _events.DeleteOneAsync(e => e.Id == id && e.OrganizerId == organizerId);
             return result.DeletedCount > 0;
         }
+
+        private static bool TryParseEventDateTime(string dateStr, string timeStr, out DateTime dt)
+        {
+            var okDate = DateTime.TryParseExact(dateStr, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var d);
+            var okTime = DateTime.TryParseExact(timeStr, "HH:mm", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var t);
+
+            if (okDate && okTime)
+            {
+                dt = new DateTime(d.Year, d.Month, d.Day, t.Hour, t.Minute, 0, DateTimeKind.Local);
+                return true;
+            }
+
+            dt = default;
+            return false;
+        }
+        private static EventStatus ComputeStatusIfNotCancelled(Event e, DateTime nowLocal)
+        {
+            if (e.Status == EventStatus.Cancelled)
+                return EventStatus.Cancelled;
+
+            if (!TryParseEventDateTime(e.StartDate, e.StartTime, out var starts) ||
+                !TryParseEventDateTime(e.EndDate, e.EndTime, out var ends))
+            {
+               
+                return e.Status;
+            }
+
+            if (nowLocal < starts) return EventStatus.Upcoming;
+            if (nowLocal >= starts && nowLocal <= ends) return EventStatus.Active;
+            return EventStatus.Ended;
+        }
+
+        private static Event WithComputedStatus(Event e)
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById("Central Europe Standard Time");
+            var nowLocal = TimeZoneInfo.ConvertTime(DateTime.UtcNow, tz);
+            var computed = ComputeStatusIfNotCancelled(e, nowLocal);
+            e.Status = computed;
+            return e;
+        }
+
+        public async Task<Event> GetByIdWithComputedStatus(string id)
+        {
+            var e = await GetById(id);
+            return e is null ? null : WithComputedStatus(e);
+        }
+
+        public async Task<List<Event>> GetAllWithComputedStatus()
+        {
+            var list = await GetAll();
+            return list.Select(WithComputedStatus).ToList();
+        }
+
     }
 }
