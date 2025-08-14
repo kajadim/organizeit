@@ -21,13 +21,8 @@ const iconMap = {
 
 export default function NotificationScreen() {
   const navigation = useNavigation();
-  const {
-    notifications,
-    fetchNotifications,
-    clearNotifications,
-    markAllRead,
-    unreadCount,
-  } = useNotification();
+  const { notifications, fetchNotifications, clearNotifications, unreadCount } =
+    useNotification();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -83,9 +78,6 @@ export default function NotificationScreen() {
               <Text style={styles.badgeText}>{unreadCount}</Text>
             </View>
           )}
-          <TouchableOpacity onPress={markAllRead} style={{ marginLeft: 8 }}>
-            <Ionicons name="checkmark-done-outline" size={24} color="#0f172a" />
-          </TouchableOpacity>
           <TouchableOpacity
             onPress={clearNotifications}
             style={{ marginLeft: 8 }}
