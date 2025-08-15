@@ -48,5 +48,11 @@ namespace backend_obe_ap.Controllers
             if (ev == null) return NotFound();
             return Ok(ev);
         }
+
+        [HttpPost("{id}/cancel")]
+        public async Task<IActionResult> Cancel(string id)
+        {
+            
+        }
     }
 }

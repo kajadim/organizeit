@@ -18,19 +18,28 @@ namespace backend_obe_ap.Services
             _events = db.GetCollection<Event>(settings.Value.EventsCollectionName);
         }
 
+        private static DateTime NowBelgrade()
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById("Central Europe Standard Time");
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+        }
+
         public async Task<List<Event>> GetByOrganizerId (string organizerId)
         {
-            return await _events.Find(e => e.OrganizerId == organizerId).ToListAsync();
+            var list = await _events.Find(e => e.OrganizerId == organizerId).ToListAsync();
+            return await EnsureFreshStatusList(list);
         }
 
         public async Task<Event> GetById(string id)
         {
-            return await _events.Find(e => e.Id == id).FirstOrDefaultAsync();
+            var e = await _events.Find(e => e.Id == id).FirstOrDefaultAsync();
+            return await EnsureFreshStatus(e);
         }
 
         public async Task<List<Event>> GetAll()
         {
-            return await _events.Find(_ => true).ToListAsync();
+            var list = await _events.Find(_ => true).ToListAsync();
+            return await EnsureFreshStatusList(list);
         }
 
         public async Task<Event> Create (CreateEventDto dto)
@@ -50,7 +59,8 @@ namespace backend_obe_ap.Services
                 EndDate = dto.EndDate,
                 EndTime = dto.EndTime,
                 IsFree = dto.IsFree,
-                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople
+                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople,
+                Status = EventStatus.Upcoming
             };
             await _events.InsertOneAsync(newEvent);
             return newEvent;
@@ -70,6 +80,7 @@ namespace backend_obe_ap.Services
 
         private static bool TryParseEventDateTime(string dateStr, string timeStr, out DateTime dt)
         {
+            
             var okDate = DateTime.TryParseExact(dateStr, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var d);
             var okTime = DateTime.TryParseExact(timeStr, "HH:mm", CultureInfo.InvariantCulture,
@@ -77,22 +88,25 @@ namespace backend_obe_ap.Services
 
             if (okDate && okTime)
             {
-                dt = new DateTime(d.Year, d.Month, d.Day, t.Hour, t.Minute, 0, DateTimeKind.Local);
+                
+                var tz = TimeZoneInfo.FindSystemTimeZoneById("Central Europe Standard Time");
+                var local = new DateTime(d.Year, d.Month, d.Day, t.Hour, t.Minute, 0, DateTimeKind.Unspecified);
+                dt = TimeZoneInfo.ConvertTimeToUtc(local, tz);
                 return true;
-            }
 
+            }
             dt = default;
             return false;
         }
-        private static EventStatus ComputeStatusIfNotCancelled(Event e, DateTime nowLocal)
+
+        private static EventStatus ComputeTemporalStatus(Event e, DateTime nowLocal)
         {
-            if (e.Status == EventStatus.Cancelled)
-                return EventStatus.Cancelled;
+            if (e.Status == EventStatus.Cancelled) return EventStatus.Cancelled;
 
             if (!TryParseEventDateTime(e.StartDate, e.StartTime, out var starts) ||
                 !TryParseEventDateTime(e.EndDate, e.EndTime, out var ends))
             {
-               
+                
                 return e.Status;
             }
 
@@ -101,26 +115,48 @@ namespace backend_obe_ap.Services
             return EventStatus.Ended;
         }
 
-        private static Event WithComputedStatus(Event e)
+        private async Task<Event> EnsureFreshStatus(Event e)
         {
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("Central Europe Standard Time");
-            var nowLocal = TimeZoneInfo.ConvertTime(DateTime.UtcNow, tz);
-            var computed = ComputeStatusIfNotCancelled(e, nowLocal);
-            e.Status = computed;
+            if (e == null) return null;
+
+
+            var nowLocal = NowBelgrade();
+            var computed = ComputeTemporalStatus(e, nowLocal);
+            if (computed != e.Status)
+            {
+                var update = Builders<Event>.Update.Set(x => x.Status, computed);
+                await _events.UpdateOneAsync(x => x.Id == e.Id, update);
+                e.Status = computed;
+            }
             return e;
         }
 
-        public async Task<Event> GetByIdWithComputedStatus(string id)
+        private async Task<List<Event>> EnsureFreshStatusList(List<Event> items)
         {
-            var e = await GetById(id);
-            return e is null ? null : WithComputedStatus(e);
+            if (items == null || items.Count == 0) return items;
+
+            var nowLocal = NowBelgrade();
+            var writes = new List<WriteModel<Event>>();
+
+            foreach (var e in items)
+            {
+                var computed = ComputeTemporalStatus(e, nowLocal);
+                if (computed != e.Status)
+                {
+                    e.Status = computed; // osveži i u vraćenom objektu
+                    writes.Add(new UpdateOneModel<Event>(
+                        Builders<Event>.Filter.Eq(x => x.Id, e.Id),
+                        Builders<Event>.Update.Set(x => x.Status, computed)
+                    ));
+                }
+            }
+
+            if (writes.Count > 0)
+                await _events.BulkWriteAsync(writes);
+
+            return items;
         }
 
-        public async Task<List<Event>> GetAllWithComputedStatus()
-        {
-            var list = await GetAll();
-            return list.Select(WithComputedStatus).ToList();
-        }
 
     }
 }

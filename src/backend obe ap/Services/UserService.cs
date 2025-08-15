@@ -574,6 +574,38 @@ namespace backend_obe_ap.Services
             }
         }
 
+        public async Task<bool> NotifyUsersAboutCancelEvent(MinimalEventView ev)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.Eq(t => t.EventId, ev.Id)
+                    )
+                ).ToListAsync();
+
+                var affectedUserIds = users.Select(u => u.Id).Distinct().ToList();
+                if (!affectedUserIds.Any())
+                    return true;
+
+                string schedule = $"{ev.StartDate} ({ev.StartTime}h) – {ev.EndDate} ({ev.EndTime}h) at {ev.Location}";
+
+                string message = ev.IsFree
+                    ? $"The event \"{ev.Name}\" has been cancelled. {schedule}. If you purchased any commercial resources, the amount has been refunded to your balance."
+                    : $"The event \"{ev.Name}\" has been cancelled. {schedule}. The amount for your purchased tickets and any commercial resources has been refunded to your balance.";
+
+                var type = "event_cancelled";
+                await _notificationService.AddNotifications(affectedUserIds, message, type, ev.Id);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
 
         public async Task<List<UserByEventView>> GetUsersByEvent(string eventId)
         {
