@@ -17,28 +17,9 @@ const NotificationContext = createContext();
 
 // ---------------- Helpers ----------------
 
-// Izvuci niz iz {data}/{result}/{items} ili direktnog niza
-function unwrapList(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.data)) return payload.data;
-  if (Array.isArray(payload?.result)) return payload.result;
-  if (Array.isArray(payload?.items)) return payload.items;
-  return [];
-}
-
-function pick(obj, ...keys) {
-  for (const k of keys) {
-    if (obj?.[k] !== undefined && obj?.[k] !== null) return obj[k];
-  }
-  return undefined;
-}
-
 const KEY_USER = "user";
-const KEY_USERID = "userId";
-const KEY_TOKEN = "token";
-const KEY_ACCESS = "accessToken";
 
-async function resolveUserObj() {
+async function getUser() {
   const raw = await AsyncStorage.getItem(KEY_USER);
   if (!raw) return null;
   try {
@@ -48,32 +29,17 @@ async function resolveUserObj() {
   }
 }
 
-async function resolveUserId(stateId) {
-  if (stateId) return stateId;
-  // 1) iz user objekta
-  const u = await resolveUserObj();
-  const fromUser =
-    u?.userId || u?._id || u?.id || u?.sub || u?.UserId || u?.Id || null;
-  if (fromUser) return String(fromUser);
-  // 2) fallback kljucevi iz starijih verzija
-  const uid = (await AsyncStorage.getItem(KEY_USERID)) || null;
-  return uid ? String(uid) : null;
+async function getUserId() {
+  const u = await getUser();
+  return u?.id ?? u?.userId ?? u?._id ?? null;
 }
 
-async function resolveToken() {
-  // 1) iz user objekta
-  const u = await resolveUserObj();
-  const fromUser = u?.token || u?.accessToken || u?.Token || null;
-  if (fromUser) return String(fromUser);
-  // 2) fallback kljucevi
-  const t =
-    (await AsyncStorage.getItem(KEY_TOKEN)) ||
-    (await AsyncStorage.getItem(KEY_ACCESS)) ||
-    null;
-  return t ? String(t) : null;
+async function getToken() {
+  const u = await getUser();
+  return u?.token ?? u?.accessToken ?? null;
 }
 
-// Tipovi → naslov, boja, ikonica (UI meta)
+// UI meta
 const TYPE_META = {
   resource_delete: {
     title: "Resource removed",
@@ -107,53 +73,52 @@ const TYPE_META = {
   },
 };
 
-// Skrati poruke
 function shortenMessage(full) {
   if (!full) return "";
   if (/reserved for event/i.test(full)) return full.split(" for event")[0];
   return full.length > 80 ? full.slice(0, 80) + "…" : full;
 }
 
-// Normalizacija + meta po tipu
-const normalize = (n) => {
-  const type = pick(n, "type", "Type", "notificationType");
-  const msgRaw = pick(n, "message", "Message", "msg", "Text");
-  const evtId = pick(n, "eventId", "EventId");
-  const uid = pick(n, "userId", "UserId", "userID");
-  const ts = pick(n, "timestamp", "Timestamp", "createdAt", "CreatedAt");
+function normalize(n) {
+  const type = n.type ?? null;
   const meta = TYPE_META[type] || TYPE_META.default;
 
   return {
-    id:
-      pick(n, "id", "_id", "Id", "notificationId") ||
-      `tmp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
-    userId: uid || null,
-    type: type || null,
-    eventId: evtId || null,
+    id: n.id ?? `tmp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    userId: n.userId ?? null,
+    type,
+    eventId: n.eventId ?? null,
     title: meta.title,
-    msg: msgRaw ? shortenMessage(msgRaw) : meta.title,
-    color: meta.color,
+    msg: n.message ? shortenMessage(n.message) : meta.title,
+    color: n.color ?? meta.color,
     icon: meta.icon,
-    timestamp: ts ? new Date(ts) : new Date(),
-    read: Boolean(n.read) || false,
-    local: Boolean(n.local) || false,
+    timestamp: n.timestamp ? new Date(n.timestamp) : new Date(),
+    read: Boolean(n.read),
+    local: Boolean(n.local),
   };
-};
+}
 
-function mergeByServerAndLocals(prev, serverList) {
+// merge local notifikacije
+function mergeById(prev, serverList) {
   const locals = prev.filter((n) => n.local === true);
-  const dedupedLocals = locals.filter(
-    (l) =>
-      !serverList.some(
-        (s) =>
-          (s.id && l.id && s.id === l.id) ||
-          ((s.type || null) === (l.type || null) &&
-            (s.eventId || null) === (l.eventId || null) &&
-            ((s.msg || "").trim() === (l.msg || "").trim() ||
-              (l.msg || "") === (TYPE_META[l.type || ""]?.title || "")))
-      )
+
+  // napravi kljuc za prepoznavanje duplikata
+  const makeKey = (n) =>
+    `${n.type || ""}|${n.eventId || ""}|${(n.msg || "").slice(0, 50)}`;
+
+  const serverKeys = new Set(serverList.map(makeKey));
+
+  // zadrzi samo lokalne koje nisu stigle sa servera
+  const keepLocals = locals.filter((l) => !serverKeys.has(makeKey(l)));
+
+  const map = new Map();
+  [...serverList, ...keepLocals, ...prev.filter((n) => !n.local)].forEach((n) =>
+    map.set(n.id, n)
   );
-  return [...dedupedLocals, ...serverList];
+
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+  );
 }
 
 // ---------------- Provider ----------------
@@ -161,42 +126,35 @@ function mergeByServerAndLocals(prev, serverList) {
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [userId, setUserId] = useState(null);
   const hubRef = useRef(null);
-  const backupRef = useRef(null); // optimistic clear backup
+  const backupRef = useRef(null);
 
   const recalcUnread = (list) =>
     setUnreadCount(list.filter((x) => !x.read).length);
 
-  const fetchNotifications = async (uidParam) => {
+  const fetchNotifications = async () => {
     try {
-      const uid = uidParam || (await resolveUserId(userId));
-      const token = await resolveToken();
+      const uid = await getUserId();
+      const token = await getToken();
       if (!uid) {
         console.log("[NOTIF] fetch skipped: no UID");
         return;
       }
 
       const url = `${API_URL}/notification/user/${uid}`;
-      console.log("[NOTIF] GET", url, "token?", Boolean(token));
-
       const res = await axios.get(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      console.log(
-        "[NOTIF] status:",
-        res.status,
-        "| head:",
-        JSON.stringify(res.data).slice(0, 200)
-      );
 
-      const rawList = unwrapList(res.data);
+      const rawList = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.data)
+        ? res.data.data
+        : [];
       const serverList = rawList.map(normalize);
 
-      if (!Array.isArray(serverList)) return;
-
       setNotifications((prev) => {
-        const merged = mergeByServerAndLocals(prev, serverList);
+        const merged = mergeById(prev, serverList);
         recalcUnread(merged);
         return merged;
       });
@@ -211,14 +169,13 @@ export function NotificationProvider({ children }) {
 
   const clearNotifications = async () => {
     try {
-      const uid = await resolveUserId(userId);
-      const token = await resolveToken();
+      const uid = await getUserId();
+      const token = await getToken();
       if (!uid) {
         Alert.alert("Notifications", "User not identified.");
         return;
       }
 
-      // optimistic UI
       setNotifications((prev) => {
         backupRef.current = prev;
         return [];
@@ -266,21 +223,28 @@ export function NotificationProvider({ children }) {
   };
 
   // Signalr konekcija
-  const startHub = async (uid, token) => {
-    if (!uid || !token) return;
+  const startHub = async () => {
+    const uid = await getUserId();
+    const token = await getToken();
+    if (!uid) {
+      console.log("[NOTIF] startHub: no UID → skip");
+      return;
+    }
+
+    //sklanjanje /api
+    const baseUrl = API_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
+    const hubUrl = `${baseUrl}/hubs/notifications`;
+
+    // LOGOVI pre konekcije
+    //console.log("[NOTIF] hub url:", hubUrl);
+    //console.log("[NOTIF] token?", Boolean(token));
+
     try {
       const connection = new SignalR.HubConnectionBuilder()
-        .withUrl(
-          `${API_URL.replace(
-            /\/$/,
-            ""
-          )}/hubs/notifications?access_token=${encodeURIComponent(token)}`,
-          {
-            transport: SignalR.HttpTransportType.WebSockets,
-            skipNegotiation: true,
-          }
-        )
-        .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 3000 })
+        .withUrl(hubUrl, {
+          accessTokenFactory: () => token || "",
+        })
+        .withAutomaticReconnect()
         .build();
 
       connection.on("NotificationCreated", (payload) => {
@@ -288,12 +252,18 @@ export function NotificationProvider({ children }) {
       });
 
       connection.onreconnected(() => {
-        fetchNotifications(uid);
+        console.log("[NOTIF] reconnected → refetch");
+        fetchNotifications();
+      });
+
+      connection.onclose((err) => {
+        console.warn("[NOTIF] hub closed:", err?.message || err);
       });
 
       await connection.start();
       hubRef.current = connection;
-      fetchNotifications(uid);
+      console.log("[NOTIF] hub started");
+      await fetchNotifications();
     } catch (err) {
       console.error("SignalR start error:", err?.message || err);
     }
@@ -313,14 +283,12 @@ export function NotificationProvider({ children }) {
   useEffect(() => {
     (async () => {
       try {
-        const u = await resolveUserObj();
-        const uid = await resolveUserId(null);
-        const token = await resolveToken();
-        console.log("[NOTIF] init uid/token?", uid, Boolean(token));
-        if (!uid) return; // login
-        setUserId(uid);
-        if (token) await startHub(uid, token);
-        else await fetchNotifications(uid); // bar rest
+        const uid = await getUserId();
+        const token = await getToken();
+        //console.log("[NOTIF] init uid/token?", uid, Boolean(token));
+        if (!uid) return;
+        if (token) await startHub();
+        else await fetchNotifications();
       } catch (err) {
         console.error("Init notification error", err?.message || err);
       }

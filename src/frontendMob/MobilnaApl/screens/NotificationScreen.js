@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -19,10 +19,21 @@ const iconMap = {
   "notifications-outline": "notifications-outline",
 };
 
+// helper za prikaz vremena
+function formatDate(d) {
+  if (!d) return "";
+  const date = d instanceof Date ? d : new Date(d);
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(date);
+}
+
 export default function NotificationScreen() {
   const navigation = useNavigation();
   const { notifications, fetchNotifications, clearNotifications, unreadCount } =
     useNotification();
+
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -34,45 +45,35 @@ export default function NotificationScreen() {
     }
   }, [fetchNotifications]);
 
+  const data = useMemo(() => notifications, [notifications]);
+
   const renderItem = ({ item }) => {
     const color = item.color || "#64748b";
     const iconName = iconMap[item.icon] || "notifications-outline";
+
     return (
       <View style={[styles.card, { borderLeftColor: color }]}>
         <Ionicons name={iconName} size={24} style={[styles.icon, { color }]} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{item.title || "Notification"}</Text>
-          {!!item.msg && <Text style={styles.msg}>{item.msg}</Text>}
-          {!!item.timestamp && (
-            <Text style={styles.time}>
-              {new Date(item.timestamp).toLocaleString?.() ||
-                String(item.timestamp)}
-            </Text>
-          )}
+          <Text style={styles.title}>{item.title}</Text>
+          {item.msg ? <Text style={styles.msg}>{item.msg}</Text> : null}
+          <Text style={styles.time}>{formatDate(item.timestamp)}</Text>
         </View>
-        {item.local ? (
-          <View style={styles.localBadge}>
-            <Text style={styles.localText}>pending</Text>
-          </View>
-        ) : null}
       </View>
     );
   };
 
   return (
     <View style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={28} color="#0f172a" />
         </TouchableOpacity>
+
         <Text style={styles.headerTitle}>Notifications</Text>
-        <View
-          style={{
-            marginLeft: "auto",
-            flexDirection: "row",
-            alignItems: "center",
-          }}
-        >
+
+        <View style={styles.headerRight}>
           {unreadCount > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{unreadCount}</Text>
@@ -87,8 +88,9 @@ export default function NotificationScreen() {
         </View>
       </View>
 
+      {/* List */}
       <FlatList
-        data={notifications}
+        data={data}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderItem}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -112,6 +114,7 @@ export default function NotificationScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#ffffff" },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -125,6 +128,12 @@ const styles = StyleSheet.create({
     marginLeft: 10,
     color: "#0f172a",
   },
+  headerRight: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
   badge: {
     backgroundColor: "#ef4444",
     minWidth: 22,
@@ -134,6 +143,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -153,8 +163,10 @@ const styles = StyleSheet.create({
   title: { fontWeight: "800", color: "#0f172a", fontSize: 15, marginBottom: 2 },
   msg: { color: "#334155", fontSize: 13 },
   time: { color: "#64748b", fontSize: 12, marginTop: 4 },
+
   emptyWrap: { alignItems: "center", marginTop: 60 },
   emptyText: { color: "#94a3b8", marginTop: 8 },
+
   localBadge: {
     backgroundColor: "#fde68a",
     paddingHorizontal: 8,

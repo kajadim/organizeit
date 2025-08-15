@@ -11,7 +11,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
-import { useNotification } from "../contexts/NotificationContext"; // <-- OVO DODAJ
+import { useNotification } from "../contexts/NotificationContext";
 
 export default function GoToCartScreen() {
   const navigation = useNavigation();
@@ -24,7 +24,13 @@ export default function GoToCartScreen() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const { addLocalNotification } = useNotification(); // <-- NOTIFIKACIJA
+  const { addLocalNotification, fetchNotifications } = useNotification() || {};
+
+  const pushLocalNotif = (payload) => {
+    if (addLocalNotification) {
+      addLocalNotification(payload);
+    }
+  };
 
   // TOTAL PRICE
   const cardTotalPrice = cards.reduce(
@@ -56,32 +62,40 @@ export default function GoToCartScreen() {
     setLoading(true);
     try {
       const userData = await AsyncStorage.getItem("user");
+      if (!userData) throw new Error("User not found in storage.");
       const user = JSON.parse(userData);
       const userId = user.userId || user._id || user.id;
+      const token = user.token;
 
-      // Priprema podataka (može biti prazan niz)
-      const userTicketSelection = cards
-        .filter((c) => c.quantity > 0)
+      if (!userId) throw new Error("Invalid user id.");
+
+      const userTicketSelection = (cards || [])
+        .filter((c) => (c.quantity || 0) > 0)
         .map((c) => ({
           ticketTypeId: c.id,
-          amountReserved: c.quantity,
+          amountReserved: Number(c.quantity) || 0,
         }));
 
-      const userResourceSelection = cart
-        .filter((r) => r.quantity > 0)
+      const userResourceSelection = (cart || [])
+        .filter((r) => (r.quantity || 0) > 0)
         .map((r) => ({
           resourceReservationId: r.reservationId,
-          amountReserved: r.quantity,
+          amountReserved: Number(r.quantity) || 0,
         }));
 
-      await axios.post(`${API_URL}/User/buy`, {
-        userId: userId,
-        eventId: event.id,
-        userTicketSelection,
-        userResourceSelection,
-      });
+      // kupovina
+      await axios.post(
+        `${API_URL}/User/buy`,
+        {
+          userId: userId,
+          eventId: event.id,
+          userTicketSelection,
+          userResourceSelection,
+        },
+        token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+      );
 
-      // Lep prikaz šta je kupljeno (notifikacija kao pre)
+      // Lep prikaz šta je kupljeno
       let details = `Event: ${event.name}\n`;
 
       // KARTE
@@ -118,7 +132,16 @@ export default function GoToCartScreen() {
         details += "No resources purchased.\n";
       }
 
-      addLocalNotification(details);
+      pushLocalNotif({
+        type: "ticket_purchase",
+        message: details,
+        eventId: event.id,
+        local: true,
+      });
+
+      if (typeof fetchNotifications === "function") {
+        await fetchNotifications();
+      }
 
       navigation.navigate("TicketSuccess", {
         eventName: event.name,
@@ -127,7 +150,10 @@ export default function GoToCartScreen() {
       });
     } catch (err) {
       setError(
-        err?.response?.data?.message || "An error occurred while purchasing!"
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          "An error occurred while purchasing!"
       );
     } finally {
       setLoading(false);
@@ -174,7 +200,7 @@ export default function GoToCartScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          cart.map((r, index) => (
+          cart.map((r) => (
             <View key={r.reservationId} style={styles.card}>
               <View style={styles.cardContent}>
                 <View style={styles.cardText}>
@@ -296,11 +322,7 @@ export default function GoToCartScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-    padding: 16,
-  },
+  container: { flex: 1, backgroundColor: "#fff", padding: 16 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -332,36 +354,17 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
-  cardContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-  },
-  cardText: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: "#111",
-  },
-  cardSubtitle: {
-    fontSize: 13,
-    color: "#555",
-  },
-  removeIcon: {
-    marginLeft: 10,
-  },
+  cardContent: { flexDirection: "row", alignItems: "center", padding: 14 },
+  cardText: { flex: 1 },
+  cardTitle: { fontSize: 15, fontWeight: "bold", color: "#111" },
+  cardSubtitle: { fontSize: 13, color: "#555" },
+  removeIcon: { marginLeft: 10 },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 6,
   },
-  footer: {
-    padding: 16,
-    backgroundColor: "#fff",
-    marginBottom: 16,
-  },
+  footer: { padding: 16, backgroundColor: "#fff", marginBottom: 16 },
   continueBtn: {
     flexDirection: "row",
     backgroundColor: "#564DFE",
@@ -386,11 +389,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 30,
   },
-  emptyBox: {
-    alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 14,
-  },
+  emptyBox: { alignItems: "center", paddingHorizontal: 20, marginBottom: 14 },
   chooseBtn: {
     marginTop: 10,
     paddingHorizontal: 20,
@@ -398,8 +397,5 @@ const styles = StyleSheet.create({
     backgroundColor: "#564DFE",
     borderRadius: 8,
   },
-  chooseBtnText: {
-    color: "#fff",
-    fontWeight: "600",
-  },
+  chooseBtnText: { color: "#fff", fontWeight: "600" },
 });

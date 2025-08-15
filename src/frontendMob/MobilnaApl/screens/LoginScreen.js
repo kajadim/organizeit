@@ -8,10 +8,10 @@ import {
   View,
   Switch,
 } from "react-native";
-import {API_URL} from '@env';
+import { API_URL } from "@env";
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
@@ -21,51 +21,51 @@ export default function LoginScreen({ navigation }) {
   const { setLoading } = useLoader();
 
   const handleLogin = async () => {
-  setMessage(""); // očisti staru poruku
-  if (!email || !pwd) {
-    setMessage("Unesite email i lozinku.");
-    setMsgColor("#ff3333");
-    return;
-  }
-
-  try {
-    setLoading(true);
-    const response = await fetch(`${API_URL}/Auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: email,
-        password: pwd,
-      }),
-    });
-
-    if (response.ok) {
-      const userObj = await response.json(); 
-      await AsyncStorage.setItem('user', JSON.stringify(userObj));
-
-      setMessage("Login successful!");
-      setMsgColor("#34c759");
-      setTimeout(() => {
-        setMessage("");
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "Home" }],
-        });
-      }, 1100);
-    } else {
-      const text = await response.text();
-      setMessage(text || "Incorrect email or password.");
+    setMessage(""); // očisti staru poruku
+    if (!email || !pwd) {
+      setMessage("Unesite email i lozinku.");
       setMsgColor("#ff3333");
+      return;
     }
-  } catch (error) {
-    setMessage("Server connection error.");
-    setMsgColor("#ff3333");
-  } finally {
-    setLoading(false);
-  }
-};
+
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_URL}/Auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email,
+          password: pwd,
+        }),
+      });
+
+      if (response.ok) {
+        const userObj = await response.json();
+        await AsyncStorage.setItem("user", JSON.stringify(userObj));
+
+        setMessage("Login successful!");
+        setMsgColor("#34c759");
+        setTimeout(() => {
+          setMessage("");
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Home" }],
+          });
+        }, 1100);
+      } else {
+        const text = await response.text();
+        setMessage(text || "Incorrect email or password.");
+        setMsgColor("#ff3333");
+      }
+    } catch (error) {
+      setMessage("Server connection error.");
+      setMsgColor("#ff3333");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -104,16 +104,6 @@ export default function LoginScreen({ navigation }) {
           }}
           placeholderTextColor="#666"
         />
-      </View>
-
-      {/* Remember me */}
-      <View style={styles.remember}>
-        <Switch
-          value={remember}
-          onValueChange={setRemember}
-          trackColor={{ false: "#ccc", true: "#3D56F0" }}
-        />
-        <Text style={styles.rememberText}>Remember Me</Text>
       </View>
 
       {/* Sign In button */}
