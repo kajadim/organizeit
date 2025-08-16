@@ -2,6 +2,7 @@
 using backend_obe_ap.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Globalization;
 
@@ -34,6 +35,30 @@ namespace backend_obe_ap.Services
         {
             var e = await _events.Find(e => e.Id == id).FirstOrDefaultAsync();
             return await EnsureFreshStatus(e);
+        }
+
+        public async Task<MinimalEventView?> GetMinimalViewById(string eventId)
+        {
+            if (string.IsNullOrEmpty(eventId) || !ObjectId.TryParse(eventId, out _))
+                return null;
+
+            var ev = await _events.Find(e => e.Id == eventId).FirstOrDefaultAsync();
+            if (ev == null) return null;
+
+            ev = await EnsureFreshStatus(ev);
+
+            return new MinimalEventView
+            {
+                Id = ev.Id,
+                Name = ev.Name,
+                Location = ev.Location,
+                StartDate = ev.StartDate,
+                StartTime = ev.StartTime,
+                EndDate = ev.EndDate,
+                EndTime = ev.EndTime,
+                IsFree = ev.IsFree,
+                Status = ev.Status
+            };
         }
 
         public async Task<List<Event>> GetAll()
@@ -157,6 +182,17 @@ namespace backend_obe_ap.Services
             return items;
         }
 
+        public async Task<bool> SetStatusToCancelled(string eventId)
+        {
+            if (string.IsNullOrEmpty(eventId))
+                return false;
+
+            var filter = Builders<Event>.Filter.Eq(e => e.Id, eventId);
+            var update = Builders<Event>.Update.Set(e => e.Status, EventStatus.Cancelled);
+
+            var result = await _events.UpdateOneAsync(filter, update);
+            return result.ModifiedCount > 0;
+        }
 
     }
 }

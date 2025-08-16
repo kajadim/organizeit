@@ -65,5 +65,17 @@ namespace backend_obe_ap.Services
 
             return TicketScanResult.NotFound;
         }
+
+        public async Task<long> InvalidateByEventIdAsync(string eventId)
+        {
+            if (string.IsNullOrWhiteSpace(eventId))
+                return 0;
+
+            var filter = Builders<TicketInstance>.Filter.Eq(t => t.EventId, eventId);
+            var update = Builders<TicketInstance>.Update.Set(t => t.Status, "Invalid");
+
+            var result = await _instances.UpdateManyAsync(filter, update);
+            return result.ModifiedCount;
+        }
     }
 }

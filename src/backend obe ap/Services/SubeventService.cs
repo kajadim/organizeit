@@ -170,5 +170,16 @@ namespace backend_obe_ap.Services
 
             return minimalSubevent;
         }
+
+        public async Task<bool> DeleteByEventId(string eventId)
+        {
+            if (string.IsNullOrEmpty(eventId))
+                return false;
+
+            var filter = Builders<Subevent>.Filter.Eq(s => s.EventId, eventId);
+            var result = await _subevents.DeleteManyAsync(filter);
+
+            return result.DeletedCount > 0;
+        }
     }
 }

@@ -93,6 +93,24 @@ namespace backend_obe_ap.Services
             return await _ticketTypes.Find(session, tt => tt.Id == id).FirstOrDefaultAsync();
         }
 
-       
+        public async Task<bool> DeleteByEventId(string eventId)
+        {
+            if (string.IsNullOrEmpty(eventId))
+                return false;
+
+            try
+            {
+                var filter = Builders<TicketType>.Filter.Eq(t => t.EventId, eventId);
+                var result = await _ticketTypes.DeleteManyAsync(filter);
+
+                return result.DeletedCount > 0;
+            }
+            catch (Exception ex)
+            {
+                
+                return false;
+            }
+        }
+
     }
 }
