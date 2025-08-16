@@ -5,6 +5,8 @@ import {
   FlatList,
   StyleSheet,
   TouchableOpacity,
+  ScrollView,
+  Modal,
   RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -35,6 +37,8 @@ export default function NotificationScreen() {
     useNotification();
 
   const [refreshing, setRefreshing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalContent, setModalContent] = useState({ title: "", text: "" });
 
   const onRefresh = useCallback(async () => {
     try {
@@ -51,15 +55,29 @@ export default function NotificationScreen() {
     const color = item.color || "#64748b";
     const iconName = iconMap[item.icon] || "notifications-outline";
 
+    const openModal = () => {
+      setModalContent({
+        title: item.title || "Notification",
+        text: item.fullMsg || item.msg || "",
+      });
+      setModalVisible(true);
+    };
+
     return (
-      <View style={[styles.card, { borderLeftColor: color }]}>
-        <Ionicons name={iconName} size={24} style={[styles.icon, { color }]} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{item.title}</Text>
-          {item.msg ? <Text style={styles.msg}>{item.msg}</Text> : null}
-          <Text style={styles.time}>{formatDate(item.timestamp)}</Text>
+      <TouchableOpacity onPress={openModal} activeOpacity={0.85}>
+        <View style={[styles.card, { borderLeftColor: color }]}>
+          <Ionicons
+            name={iconName}
+            size={24}
+            style={[styles.icon, { color }]}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{item.title}</Text>
+            {item.msg ? <Text style={styles.msg}>{item.msg}</Text> : null}
+            <Text style={styles.time}>{formatDate(item.timestamp)}</Text>
+          </View>
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -108,6 +126,35 @@ export default function NotificationScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       />
+
+      <Modal
+        visible={modalVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{modalContent.title}</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Ionicons name="close" size={24} color="#0f172a" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 360 }}>
+              <Text style={styles.modalText}>{modalContent.text}</Text>
+            </ScrollView>
+
+            <TouchableOpacity
+              style={styles.modalBtn}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalBtnText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -167,12 +214,37 @@ const styles = StyleSheet.create({
   emptyWrap: { alignItems: "center", marginTop: 60 },
   emptyText: { color: "#94a3b8", marginTop: 8 },
 
-  localBadge: {
-    backgroundColor: "#fde68a",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    marginLeft: 8,
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    padding: 20,
   },
-  localText: { color: "#92400e", fontSize: 10, fontWeight: "700" },
+  modalCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  modalTitle: { fontSize: 18, fontWeight: "800", color: "#0f172a" },
+  modalText: { fontSize: 14, color: "#334155", lineHeight: 20 },
+  modalBtn: {
+    alignSelf: "flex-end",
+    marginTop: 14,
+    backgroundColor: "#564DFE",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  modalBtnText: { color: "#fff", fontWeight: "700" },
 });

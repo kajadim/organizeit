@@ -1,4 +1,3 @@
-// NotificationContext.js
 import React, {
   createContext,
   useContext,
@@ -53,7 +52,7 @@ const TYPE_META = {
   },
   subevent_delete: {
     title: "Subevent removed",
-    color: "#ef4444",
+    color: "#40140A",
     icon: "calendar",
   },
   subevent_edit: {
@@ -80,8 +79,40 @@ function shortenMessage(full) {
 }
 
 function normalize(n) {
-  const type = n.type ?? null;
+  const type = n.type ?? n.Type ?? null;
   const meta = TYPE_META[type] || TYPE_META.default;
+
+  const rawMsg = (n.message ?? n.Message ?? "").toString().trim();
+  const baseMsg = rawMsg || meta.title;
+
+  const rawRefund =
+    n.refund ??
+    n.refundAmount ??
+    n.amountRefunded ??
+    n.Refund ??
+    n.RefundAmount ??
+    n.AmountRefunded ??
+    null;
+
+  let refundNote = "";
+  if (type === "resource_delete" || type === "subevent_delete") {
+    const hasRefundWord = /refund/i.test(baseMsg);
+    if (!hasRefundWord) {
+      if (
+        rawRefund !== null &&
+        rawRefund !== undefined &&
+        !isNaN(Number(rawRefund))
+      ) {
+        const amount = Number(rawRefund);
+        refundNote = ` Refund issued to your balance (${amount.toFixed(2)}$).`;
+      } else {
+        refundNote = " Refund issued to your balance.";
+      }
+    }
+  }
+
+  const finalShort = shortenMessage(baseMsg);
+  const finalFull = baseMsg;
 
   return {
     id: n.id ?? `tmp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
@@ -90,6 +121,7 @@ function normalize(n) {
     eventId: n.eventId ?? null,
     title: meta.title,
     msg: n.message ? shortenMessage(n.message) : meta.title,
+    fullMsg: n.message || meta.title,
     color: n.color ?? meta.color,
     icon: meta.icon,
     timestamp: n.timestamp ? new Date(n.timestamp) : new Date(),
