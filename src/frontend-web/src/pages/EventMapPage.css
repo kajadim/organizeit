@@ -203,3 +203,38 @@
 .footer-span {
   font-size: 22px;
 }
+
+.resource-list-item {
+  background: #ffffff;
+  border: 1px solid #e1e6fb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 2px 8px #0a1a5a10;
+}
+
+.res-line {
+  font-size: 16px;
+  color: #28306b;
+}
+
+.res-type {
+  font-weight: 700;
+  color: #243aa2;
+}
+
+.res-desc {
+  color: #3a4185;
+}
+
+.res-amt {
+  color: #263081;
+}
+
+.res-meta {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 14px;
+  color: #2a2d5e;
+}
