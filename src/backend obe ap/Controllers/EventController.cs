@@ -19,12 +19,30 @@ namespace backend_obe_ap.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateEventDto dto)
+        public async Task<IActionResult> Create([FromForm] CreateEventDto dto)
         {
             if (dto == null) return BadRequest();
 
-            var newEvent = await _eventService.Create(dto);
-            return Ok(new { message = "Event created successfully", eventId = newEvent.Id });
+            // Čuvanje slike ako postoji
+            string? imageUrl = null;
+            if (dto.Image != null && dto.Image.Length > 0)
+            {
+                var uploadsRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "events");
+                if (!Directory.Exists(uploadsRoot))
+                    Directory.CreateDirectory(uploadsRoot);
+
+                var ext = Path.GetExtension(dto.Image.FileName);
+                var fileName = $"{Guid.NewGuid()}{ext}";
+                var filePath = Path.Combine(uploadsRoot, fileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                    await dto.Image.CopyToAsync(stream);
+
+                imageUrl = $"/uploads/events/{fileName}";
+            }
+
+            var newEvent = await _eventService.Create(dto, imageUrl);
+            return Ok(new { message = "Event created successfully", eventId = newEvent.Id, imageUrl });
         }
 
         [HttpGet("organizer/{organizerId}")]
