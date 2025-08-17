@@ -19,21 +19,6 @@ namespace backend_obe_ap.Services
             _events = db.GetCollection<Event>(settings.Value.EventsCollectionName);
         }
 
-        public async Task<List<Event>> GetByOrganizerId (string organizerId)
-        {
-            return await _events.Find(e => e.OrganizerId == organizerId).ToListAsync();
-        }
-
-        public async Task<Event> GetById(string id)
-        {
-            return await _events.Find(e => e.Id == id).FirstOrDefaultAsync();
-        }
-
-        public async Task<List<Event>> GetAll()
-        {
-            return await _events.Find(_ => true).ToListAsync();
-        }
-
         public async Task<Event> Create (CreateEventDto dto, string? imageUrl)
         {
             var newEvent = new Event
@@ -52,7 +37,7 @@ namespace backend_obe_ap.Services
                 EndTime = dto.EndTime,
                 IsFree = dto.IsFree,
                 MaxPeople = dto.IsFree ? 0 : dto.MaxPeople,
-                ImageUrl = imageUrl
+                ImageUrl = imageUrl,
                 IsCanceled = false
             };
             await _events.InsertOneAsync(newEvent);
