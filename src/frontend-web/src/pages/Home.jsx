@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Home.css';
 import logo from "../photos/logo.png"
@@ -7,14 +7,28 @@ export default function Home() {
   
   const navigate = useNavigate();
 
+  // useEffect(() => {
+  //   const token = localStorage.getItem("token");
+  //   const userId = localStorage.getItem("userId");
+  //   const role = localStorage.getItem("role");
+  //   if (token && userId && role) {
+  //     if (role === "organizer") {
+  //       navigate(`/organizer/${userId}`, { replace: true });
+  //     } else if (role === "supplier") {
+  //       navigate(`/supplier/${userId}`, { replace: true });
+  //     }
+  //   }
+  // }, [navigate]);
+
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userId = localStorage.getItem("userId");
-    const role = localStorage.getItem("role");
-    if (token && userId && role) {
-      if (role === "organizer") navigate(`/organizer/${userId}`);
-      if (role === "supplier") navigate(`/supplier/${userId}`);
-    }
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+    if (!token || !userId) return;
+
+    const role = (localStorage.getItem('role') || 'organizer').toLowerCase();
+    navigate(role === 'supplier' ? `/supplier/${userId}` : `/organizer/${userId}`, {
+      replace: true,
+    });
   }, [navigate]);
 
   return (

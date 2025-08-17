@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import "./OrganizerPage.css";
+import "./Calendar.css"
 import logo from "../photos/logo.png"
 import Loader from "./Loader";
 
@@ -13,7 +14,6 @@ export default function OrganizerPage() {
 
   const [organizer, setOrganizer] = useState(null);
   const [events, setEvents] = useState([]);
-
   const [filtered, setFiltered] = useState([]);
 
   const [search, setSearch] = useState("");
@@ -21,22 +21,59 @@ export default function OrganizerPage() {
   const [selectedLocation, setSelectedLocation] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-
   const [sortOrder, setSortOrder] = useState("");
 
   const [loading, setLoading] = useState(false);
 
   const [ticketMap, setTicketMap] = useState({});
 
-  function formatEventDateTime(startDate, startTime, endDate, endTime) {
-    const formatDate = (date, time) => {
-      if (!date || !time) return "";
-      const [year, month, day] = date.split("-");
-      return `${day}.${month}.${year}. ${time}h`;
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  const [dayMap, setDayMap] = useState({});
+
+  const eventNameById = useMemo(() => {
+  const m = {};
+    for (const e of events) m[e.id] = e.name;
+    return m;
+  }, [events]);
+
+  function formatEventDateTime(sd, st, ed, et) {
+    const fmtOne = (date, time) => {
+      if (!date) return "";
+      const [y, m, d] = date.slice(0, 10).split("-");
+      const hhmm = (time || "").slice(0, 5);
+      return `${d}.${m}.${y}.${hhmm ? ` ${hhmm}h` : ""}`.trim();
     };
-    const start = formatDate(startDate, startTime);
-    const end = formatDate(endDate, endTime);
-    return `${start} - ${end}`;
+    const start = fmtOne(sd, st);
+    const end = fmtOne(ed, et);
+
+    if (!start && !end) return "";
+      if (!end || end === start) return start; 
+      return `${start} - ${end}`;
+  }
+
+  const dateKey = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const parseLocalDate = (s) => {
+    if (!s) return null;
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+
+  function* daysBetween(aStr, bStr) {
+    const a = parseLocalDate(aStr);
+    const b = parseLocalDate(bStr);
+    if (!a || !b) return;
+    const start = a <= b ? a : b;
+    const end = a <= b ? b : a;
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      yield dateKey(d);
+    }
   }
 
   function isDateOverlap(eventStart, eventEnd, filterStart, filterEnd) {
@@ -47,57 +84,68 @@ export default function OrganizerPage() {
   }
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchOrganizer() {
-      setLoading(true);
+      setLoading(true)
       try {
         const res = await api.get(`/organizers/${id}`);
-        setOrganizer(res.data);
+        if (!cancelled) setOrganizer(res.data);
       } catch (err) {
-        setOrganizer({ name: "Unknown" });
+        if (!cancelled) setOrganizer({ name: "Unknown" });
       }
       finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchOrganizer();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchEvents() {
       setLoading(true);
       try {
         const res = await api.get(`/events/organizer/${id}`);
-        setEvents(res.data);
+        if (!cancelled) setEvents(res.data);
       } catch (err) {
         alert("Failed to load events.");
       }
       finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchEvents();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   useEffect(() => {
-  async function fetchTickets() {
-    try {
-      const allTickets = await Promise.all(
-        events.map(event =>
-          api.get(`/ticket-types/event/${event.id}`).then(res => [event.id, res.data])
-        )
-      );
+    async function fetchTickets() {
+      try {
+        const allTickets = await Promise.all(
+          events.map(event =>
+            api.get(`/ticket-types/event/${event.id}`).then(res => [event.id, res.data])
+          )
+        );
 
-      const ticketMapObject = Object.fromEntries(allTickets);
-      setTicketMap(ticketMapObject);
-    } catch (err) {
-      console.error("Failed to load ticket types", err);
+        const ticketMapObject = Object.fromEntries(allTickets);
+        setTicketMap(ticketMapObject);
+      } catch (err) {
+        console.error("Failed to load ticket types", err);
+      }
     }
-  }
 
-  if (events.length > 0) {
-    fetchTickets();
-  }
-}, [events]);
+    if (events.length > 0) {
+      fetchTickets();
+    }
+    else {
+      setTicketMap({});
+    }
+  }, [events]);
 
   const types = useMemo(
     () => ["All types", ...Array.from(new Set(events.map(e => e.type)))],
@@ -127,17 +175,15 @@ export default function OrganizerPage() {
     if (dateFrom || dateTo) {
       result = result.filter(event => {
         const evStart = (event.startDate || "").slice(0, 10);
-        const evEnd = (event.endDate   || "").slice(0, 10);
+        const evEnd = ((event.endDate || event.startDate) || "").slice(0, 10);
         return isDateOverlap(evStart, evEnd, dateFrom, dateTo);
       });
     }
 
     if (sortOrder === "asc") {
-      result = result.sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    if (sortOrder === "desc") {
-      result = result.sort((a, b) => b.name.localeCompare(a.name));
+      result.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortOrder === "desc") {
+      result.sort((a, b) => b.name.localeCompare(a.name));
     }
 
     setFiltered(result);
@@ -156,8 +202,123 @@ export default function OrganizerPage() {
     localStorage.removeItem('token');
     localStorage.removeItem('role');
     localStorage.removeItem('userId');
-    window.location.href = '/login';
+    navigate("/login", { replace: true });
   };
+
+  useEffect(() => {
+    async function fetchAllSubevents() {
+      if (!events.length) {
+        setDayMap({});
+        return;
+      }
+      try {
+        const pairs = await Promise.all(
+          events.map(async (ev) => {
+            const res = await api.get(`/subevent/by-event/${ev.id}`);
+            return [ev.id, res.data || []];
+          })
+        );
+        const map = Object.fromEntries(pairs);
+      
+        const next = {};
+        const pushItem = (k, item) => {
+          if (!next[k]) next[k] = [];
+          next[k].push(item);
+        };
+
+        for (const ev of events) {
+          const start = ((ev.startDate || "")).slice(0, 10);
+          const end = ((ev.endDate || ev.startDate) || "").slice(0, 10);
+          for (const d of daysBetween(start, end)) {
+            pushItem(d, {
+              kind: "event",
+              id: ev.id,
+              title: ev.name,
+              location: ev.location,
+              type: ev.type,
+              startDate: ev.startDate,
+              startTime: ev.startTime,
+              endDate: ev.endDate,
+              endTime: ev.endTime,
+            });
+          }
+        }
+        
+        for (const ev of events) {
+          const subs = map[ev.id] || [];
+          for (const s of subs) {
+            const start = ((s.dateFrom || "")).slice(0, 10);
+            const end = ((s.dateTo || s.dateFrom) || "").slice(0, 10);
+            for (const d of daysBetween(start, end)) {
+              pushItem(d, {
+                kind: "subevent",
+                id: s.id || s._id,
+                parentId: ev.id,
+                title: s.name,
+                location: s.location,
+                startDate: s.dateFrom,
+                startTime: s.timeFrom,
+                endDate: s.dateTo,
+                endTime: s.timeTo,
+              });
+            }
+          }
+        }
+
+        setDayMap(next);
+      } 
+      catch (e) {
+        console.error("Failed to load subevents for calendar", e);
+      }
+    }
+    fetchAllSubevents();
+  }, [events]);
+
+  useEffect(() => {
+    document.body.style.overflow = showCalendar ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showCalendar]);
+
+  const [viewMonthEcp, setViewMonthEcp] = useState(() => {
+    const t = new Date();
+    return new Date(t.getFullYear(), t.getMonth(), 1);
+  });
+
+  const [selectedDateEcp, setSelectedDateEcp] = useState(() => new Date());
+
+  function sameDay(a, b) {
+    return dateKey(a) === dateKey(b);
+  }
+
+  const daysEcp = useMemo(() => {
+    const first = new Date(viewMonthEcp.getFullYear(), viewMonthEcp.getMonth(), 1);
+    const start = new Date(first);
+    start.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      cells.push(d);
+    }
+    return cells;
+  }, [viewMonthEcp]);
+
+  const itemsByDayEcp = useMemo(() => {
+    const map = new Map();
+    const push = (key, it) => {
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(it);
+    };
+    for (const [key, arr] of Object.entries(dayMap || {})) {
+      (arr || []).forEach(it => push(key, it));
+    }
+    return map;
+  }, [dayMap]);
+
+  const selectedKeyEcp = dateKey(selectedDateEcp);
+  const selectedItemsEcp = itemsByDayEcp.get(selectedKeyEcp) || [];
 
   if (loading) return <Loader />;
 
@@ -182,16 +343,24 @@ export default function OrganizerPage() {
       <div className="organizer-content">
 
         <div className="organizer-title-bar">
-
           <div>
-
             <h2>My events</h2>
-            <div style={{color: "#2340d3", fontWeight: 500, marginTop: 3}}>Manage your events</div>
-
+            <div style={{ color: "#2340d3", fontWeight: 500, marginTop: 3 }}>
+              Manage your events
+            </div>
           </div>
-
-          <button className="add-event-btn" onClick={() => navigate(`/organizer/${id}/create-event`)}>+ Add new event</button>
-
+          
+          <div className="title-actions">
+            <button className="calendar-btn" onClick={() => setShowCalendar(true)}>
+              📆 Calendar
+            </button>
+            <button
+              className="add-event-btn"
+              onClick={() => navigate(`/organizer/${id}/create-event`)}
+            >
+              + Add new event
+            </button>
+          </div>
         </div>
 
         <div className="stats-row">
@@ -303,6 +472,131 @@ export default function OrganizerPage() {
 
       </div>
 
+      {showCalendar && (
+        <div
+          className="cal-backdrop"
+          onClick={(e) => {
+            if (e.target.classList.contains("cal-backdrop")) setShowCalendar(false);
+          }}
+        >
+          <div className="cal-modal">
+            <div className="ecp-header">
+              <button className="ecp-back" onClick={() => setShowCalendar(false)}>✕ Close</button>
+              <div className="ecp-title">
+                <div className="ecp-title-line">
+                  <span className="ecp-name">{organizer?.name || "My events"}</span>
+                </div>
+                <div className="ecp-sub">
+                  {viewMonthEcp.toLocaleString(undefined, { month: "long", year: "numeric" })}
+                </div>
+              </div>
+              <div className="ecp-month-nav">
+                <button
+                  onClick={() =>
+                    setViewMonthEcp(new Date(viewMonthEcp.getFullYear(), viewMonthEcp.getMonth() - 1, 1))
+                  }
+                >
+                  ‹
+                </button>
+                <span>{viewMonthEcp.toLocaleString(undefined, { month: "long", year: "numeric" })}</span>
+                <button
+                  onClick={() =>
+                    setViewMonthEcp(new Date(viewMonthEcp.getFullYear(), viewMonthEcp.getMonth() + 1, 1))
+                  }
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+
+            <div className="ecp-grid-layout">
+              <div className="ecp-calendar">
+                <div className="ecp-weekdays">
+                  <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+                </div>
+
+                <div className="ecp-days">
+                  {daysEcp.map((d, i) => {
+                    const key = dateKey(d);
+                    const inThisMonth = d.getMonth() === viewMonthEcp.getMonth();
+                    const isSel = sameDay(d, selectedDateEcp);
+                    const items = itemsByDayEcp.get(key) || [];
+                    const evCount = items.filter(x => x.kind === "event").length;
+                    const subCount = items.filter(x => x.kind === "subevent").length;
+
+                    return (
+                      <button
+                        key={i}
+                        className={`ecp-day ${inThisMonth ? "" : "ecp-fade"} ${isSel ? "ecp-selected" : ""}`}
+                        onClick={() => setSelectedDateEcp(new Date(d))}
+                        title={`${evCount} events, ${subCount} subevents`}
+                      >
+                        <div className="ecp-day-num">{d.getDate()}</div>
+                        {(evCount > 0 || subCount > 0) && (
+                          <div className="ecp-badges">
+                            {evCount > 0 && <span className="b b-blue">{evCount}</span>}
+                            {subCount > 0 && <span className="b b-green">{subCount}</span>}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="ecp-legend">
+                  <span className="b b-blue" /> Events
+                  <span className="b b-green" style={{ marginLeft: 14 }} /> Subevents
+                </div>
+              </div>
+
+              <div className="ecp-side ecp-cap-3">
+                <div className="ecp-side-title">
+                  {selectedDateEcp.toLocaleDateString(undefined, {
+                    weekday: "long", day: "numeric", month: "long", year: "numeric",
+                  })}
+                </div>
+
+                {selectedItemsEcp.length === 0 ? (
+                  <div className="ecp-empty">No items for this day.</div>
+                ) : (
+                  <div className="ecp-list">
+                    {selectedItemsEcp.map((it, idx) => {
+                      const isEvent = it.kind === "event";
+
+                      return (
+                        <div key={idx} className={`ecp-card ${isEvent ? "ecp-event" : "ecp-subevent"}`}>
+                          <div className="ecp-card-title">
+                            {isEvent ? "Event" : "Subevent"}: <b>{it.title}</b>
+                          </div>
+
+                          {!isEvent && (
+                            <div className="ecp-card-row">
+                              🎫 Event: <b>{eventNameById[it.parentId] || "—"}</b>
+                            </div>
+                          )}
+
+                          <div className="ecp-card-row">📍 {it.location || "-"}</div>
+
+                          <button
+                            className="cal-open"
+                            onClick={() =>
+                              isEvent
+                                ? navigate(`/organizer/${id}/event/${it.id}`)
+                                : navigate(`/organizer/${id}/event/${it.parentId}/subevent/${it.id}`)
+                            }
+                          >
+                            {isEvent ? "Open event" : "Open subevent"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

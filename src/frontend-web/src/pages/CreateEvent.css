@@ -261,6 +261,7 @@ textarea {
   padding: 28px 36px 22px 36px;
   margin-bottom: 32px;
   max-width: 1150px;
+  overflow-x: auto;
 }
 
 .ticket-types-header {

@@ -7,7 +7,7 @@ body, html {
 }
 
 .organizer-header {
-  width: 100vw;
+  width: 100%;
   background: #e5e7eb;
   box-shadow: 0 2px 8px rgba(0,0,0,0.04);
   height: 72px;
@@ -48,7 +48,9 @@ body, html {
   cursor: pointer;
   transition: background .16s;
   box-shadow: 0 2px 8px rgba(40,60,220,0.04);
+  min-height: 44px;
 }
+
 .organizer-header .logout-btn:hover {
   background: #2340d3;
 }
@@ -56,7 +58,7 @@ body, html {
 .organizer-content {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 32px 0 60px 0;
+  padding: 32px 16px 60px;
 }
 
 .organizer-title-bar {
@@ -65,6 +67,8 @@ body, html {
   justify-content: space-between;
   margin-bottom: 12px;
   margin-top: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .organizer-title-bar h2 {
@@ -73,7 +77,13 @@ body, html {
   margin: 0;
 }
 
-.add-event-btn {
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-event-btn, .calendar-btn {
   background: #083cff;
   color: #fff;
   border: none;
@@ -86,8 +96,12 @@ body, html {
   transition: background .17s;
 }
 
-.add-event-btn:hover {
+.add-event-btn:hover, .calendar-btn:hover {
   background: #2340d3;
+}
+
+.calendar-btn {
+  padding: 16px 28px;
 }
 
 .stats-row {
@@ -95,6 +109,7 @@ body, html {
   gap: 22px;
   margin-bottom: 18px;
   margin-top: 20px;
+  flex-wrap: wrap;
 }
 
 .stat-card {
@@ -144,7 +159,8 @@ body, html {
   border: 1px solid #b3bfd1;
   background: #fff;
   font-size: 1rem;
-  width: 797px;
+  width: 100%;
+  min-height: 42px;
 }
 
 .sort-btn {
@@ -237,6 +253,7 @@ body, html {
   margin-top: 6px;
   font-size: 0.99rem;
   color: #3a3a67;
+  flex-wrap: wrap;
 }
 
 .event-list-card .event-meta span {
