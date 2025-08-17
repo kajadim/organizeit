@@ -3,6 +3,7 @@ using backend_obe_ap.Models;
 using backend_obe_ap.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Runtime.CompilerServices;
@@ -15,17 +16,19 @@ namespace backend_obe_ap.Controllers
     {
         private readonly EventService _eventService;
         private readonly UserService _userService;
+        private readonly TicketInstanceService _ticketInstanceService;
         private readonly ResourceReservationService _resourceReservationService;
+        private readonly TicketTypeService _ticketTypeService;
         private readonly SubeventService _subeventService;
-        private readonly TicketTypeService _ticketTypesService;
 
-        public EventsController(EventService eventService, UserService userService, ResourceReservationService resourceReservationService, SubeventService subeventService, TicketTypeService ticketTypesService)
+        public EventsController(EventService eventService, UserService userService, TicketInstanceService ticketInstanceService, ResourceReservationService resourceReservationService, TicketTypeService ticketTypeService, SubeventService subeventService)
         {
             _eventService = eventService;
             _userService = userService;
+            _ticketInstanceService = ticketInstanceService;
+            _ticketTypeService = ticketTypeService;
             _resourceReservationService = resourceReservationService;
             _subeventService = subeventService;
-            _ticketTypesService = ticketTypesService;
         }
 
         [HttpPost]
@@ -67,29 +70,46 @@ namespace backend_obe_ap.Controllers
             if (ev == null)
                 return NotFound();
 
-            if (ev.Status != EventStatus.Upcoming)
-                return BadRequest("Only upcoming event can be canceled.");
-
-            var successStatus = await _eventService.SetStatusToCancelled(id);
+            var successStatus = await _eventService.SetStatusToCancelled(id); 
             if (!successStatus)
                 return BadRequest("Failed to set status.");
 
-            var successUserRefund = await _userService.CancelEventAndRefundAsync(id, ev.IsFree);
+            var invalidated = await _ticketInstanceService.InvalidateByEventId(id);
+            if (!invalidated)
+                return BadRequest("Failed to set qr.");
 
-            //var successResourceReservationDelete = await _resourceReservationService.DeleteByEventId(id);
-
-            //var successSubeventDelete = await _subeventService.DeleteByEventId(id);
-
-            //var successTicketDelete = await _ticketTypesService.DeleteByEventId(id);
+            var successUserRefund = await _userService.CancelEventAndRefund(id, ev.IsFree);
+            if (!successUserRefund)
+                return BadRequest("Failed to refund.");
 
             bool successUser = await _userService.NotifyUsersAboutCancelEvent(ev);
-            
-            // doraditi qr
             if (!successUser)
                 return BadRequest("Failed to notify users.");
 
             return NoContent(); // 204
         }
 
+        [Authorize(Roles = "organizer")]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            var deleted = await _eventService.Delete(id);
+            if (!deleted)
+                return BadRequest("Event can be deleted only if it is cancelled or already ended.");
+
+            var deletedRes = await _resourceReservationService.DeleteByEventId(id);
+            if (!deletedRes)
+                return BadRequest("Failed to delete resource reservations.");
+
+            var deletedTic = await _ticketTypeService.DeleteByEventId(id);
+            if (!deletedTic)
+                return BadRequest("Failed to delete ticket types.");
+
+            var deletedSub = await _subeventService.DeleteByEventId(id);
+            if (!deletedSub)
+                return BadRequest("Failed to delete subevents.");
+
+            return NoContent(); // 204
+        }
     }
 }

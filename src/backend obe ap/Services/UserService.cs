@@ -666,7 +666,7 @@ namespace backend_obe_ap.Services
 
             return result;
         }
-        public async Task<bool> CancelEventAndRefundAsync(string eventId, bool isFreeEvent)
+        public async Task<bool> CancelEventAndRefund(string eventId, bool isFreeEvent)
         {
             try
             {

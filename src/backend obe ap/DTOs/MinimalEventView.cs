@@ -13,6 +13,5 @@ namespace backend_obe_ap.DTOs
         public string EndDate { get; set; }
         public string EndTime { get; set; }
         public bool IsFree { get; set; }
-        public EventStatus Status { get; set; }
     }
 }
