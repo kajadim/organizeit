@@ -76,10 +76,8 @@ export default function CreateEvent() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
-  const [coords, setCoords] = useState(null);
+  const todayISO = new Date().toISOString().split("T")[0];
   const [searchValue, setSearchValue] = useState("");
-
-  const [searchFocused, setSearchFocused] = useState(false);
 
    const handleMapClick = async ({ lat, lng }) => {
     setZoneCenter({ lat, lng });
@@ -276,8 +274,6 @@ export default function CreateEvent() {
                       setForm(f => ({ ...f, location: grad }));
                       setZoneCenter({ lat: Number(loc.lat), lng: Number(loc.lon) });
                     }}
-                    onFocus={() => setSearchFocused(true)}
-                    onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
                   />
                   <input
                     name="location"
@@ -293,7 +289,7 @@ export default function CreateEvent() {
                 <div className="date-row" style={{ marginTop: 10, marginBottom: 0 }}>
                   <div className="date-time-col">
                     <label className="input-label">Start date</label>
-                    <input name="startDate" className="date-input" type="date" min={new Date().toISOString().split("T")[0]} value={form.startDate}
+                    <input name="startDate" className="date-input" type="date" min={todayISO} value={form.startDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -312,7 +308,7 @@ export default function CreateEvent() {
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End date</label>
-                    <input name="endDate" className="date-input" type="date" min={new Date().toISOString().split("T")[0]} value={form.endDate}
+                    <input name="endDate" className="date-input" type="date" min={form.startDate || todayISO} value={form.endDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -340,6 +336,7 @@ export default function CreateEvent() {
                       min="1"
                       value={form.maxPeople}
                       onChange={handleChange}
+                      onWheel={(e) => e.currentTarget.blur()}
                       placeholder="Max number of people..."
                       disabled={form.freeEvent}
                       style={{
@@ -465,6 +462,7 @@ export default function CreateEvent() {
                           value={ticket.price}
                           className="input"
                           onChange={e => handleTicketChange(index, e)}
+                          onWheel={(e) => e.currentTarget.blur()}
                         />
                         {fieldErrors[`ticket-price-${index}`] && <div className="input-error">{fieldErrors[`ticket-price-${index}`]}</div>}
                       </td>
@@ -477,6 +475,7 @@ export default function CreateEvent() {
                           value={ticket.quantity}
                           className="input"
                           onChange={e => handleTicketChange(index, e)}
+                          onWheel={(e) => e.currentTarget.blur()}
                         />
                         {fieldErrors[`ticket-quantity-${index}`] && <div className="input-error">{fieldErrors[`ticket-quantity-${index}`]}</div>}
                       </td>

@@ -121,7 +121,6 @@ body, html {
   align-items: center;
   gap: 7px;
   transition: 0.2s;
-  margin-right: 7px;
 }
 
 .role-radio-group label.selected {
@@ -158,14 +157,6 @@ body, html {
   text-align: center;
   margin: 14px 0 5px 0;
   font-size: 15px;
-}
-
-.success-msg {
-  color: #17953d;
-  text-align: center;
-  margin: 14px 0 5px 0;
-  font-size: 15px;
-  font-weight: bold;
 }
 
 .login-link {

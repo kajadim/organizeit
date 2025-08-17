@@ -45,6 +45,7 @@ body, html {
   box-shadow: 0 4px 16px #daeaff42;
   transition: transform 0.1s, background 0.15s;
 }
+
 .login-button:hover {
   background: linear-gradient(90deg, #1951b7 0%, #012e7b 100%);
   transform: scale(1.05);

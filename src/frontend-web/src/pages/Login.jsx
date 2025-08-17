@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './Register.css'; // koristimo isti CSS kao za register
+import './Register.css';
 import api from '../api'; 
 import Loader from './Loader';
 
@@ -9,41 +9,67 @@ export default function Login() {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userId = localStorage.getItem("userId");
-    const role = localStorage.getItem("role");
-    if (token && userId && role) {
-      if (role === "organizer") navigate(`/organizer/${userId}`);
-      if (role === "supplier") navigate(`/supplier/${userId}`);
-    }
-  }, [navigate]);
-
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
 
+  // useEffect(() => {
+  //   const token = localStorage.getItem("token");
+  //   const userId = localStorage.getItem("userId");
+  //   const role = localStorage.getItem("role");
+  //   if (token && userId && role) {
+  //     if (role === "organizer") navigate(`/organizer/${userId}`);
+  //     if (role === "supplier") navigate(`/supplier/${userId}`);
+  //   }
+  // }, [navigate]);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+    if (!token || !userId) return;
+
+    const role = (localStorage.getItem('role') || 'organizer').toLowerCase();
+    navigate(role === 'supplier' ? `/supplier/${userId}` : `/organizer/${userId}`, {
+      replace: true,
+    });
+  }, [navigate]);
+
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  function validate() {
+  function validate(values) {
     const newErrors = {};
-    if (!emailRegex.test(form.email)) newErrors.email = "Enter a valid email address.";
-    if (!form.password) newErrors.password = "Password is required.";
+    if (!emailRegex.test(values.email)) newErrors.email = "Enter a valid email address.";
+    if (!values.password) newErrors.password = "Password is required.";
 
     return newErrors;
   }
 
-  const handleChange = e => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setErrors({});
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setForm((prev) => ({ ...prev, [name]: value }));
     setApiError('');
-}
+
+    // ukloni grešku samo za polje koje se menja
+    setErrors((prev) => {
+      if (!prev[name]) return prev;
+      const copy = { ...prev };
+      delete copy[name];
+      return copy;
+    });
+  };
 
   const handleSubmit = async e => {
     e.preventDefault();
 
-    const newErrors = validate();
+    if (loading) return;
+
+    const values = {
+      email: form.email.trim().toLowerCase(),
+      password: form.password,
+    };
+
+    const newErrors = validate(values);
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
@@ -52,28 +78,36 @@ export default function Login() {
     setLoading(true);
 
     try {
-        const payload = {
-          Email: form.email,
-          Password: form.password,
-        };
+      const payload = {
+        Email: values.email,
+        Password: values.password,
+      };
 
-      const response = await api.post('/auth/login', payload);
+      const res = await api.post('/auth/login', payload);
 
-      const role = response.data.role;
-      const userId = response.data.userId;
+      const token = res?.data?.token;
+      const role = (res?.data?.role || 'organizer').toLowerCase();
+      const userId = res?.data?.userId;
 
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('role', response.data.role);
-      localStorage.setItem('userId', response.data.userId);
+      if (!token || !userId) throw new Error('Invalid response from server.');
 
+      localStorage.setItem('token', token);
+      localStorage.setItem('role', role);
+      localStorage.setItem('userId', userId);
 
-      if (response.data.role === 'organizer') navigate(`/organizer/${response.data.userId}`);
-      else if (response.data.role === 'supplier') navigate(`/supplier/${response.data.userId}`);
+      navigate(role === 'supplier' ? `/supplier/${userId}` : `/organizer/${userId}`, {
+        replace: true,
+      });
 
     }
     catch (err) {
-      console.error("Registration error details:", err);
-      setApiError(err.response?.data || "Login error");
+      console.error("Login error details:", err);
+      const msg =
+        err?.response?.data?.message ||
+        err?.response?.data ||
+        err?.message ||
+        'Login error';
+      setApiError(String(msg));
     }
     finally
     {
@@ -107,8 +141,9 @@ export default function Login() {
           <form onSubmit={handleSubmit} noValidate>
 
             <div className="input-group">
-              <label>E-mail</label>
+              <label htmlFor="email">E-mail</label>
               <input
+                id="email"
                 type="email"
                 name="email"
                 placeholder="example@email.com"
@@ -116,13 +151,22 @@ export default function Login() {
                 onChange={handleChange}
                 className={errors.email ? 'error' : ''}
                 required
+                autoComplete="email"
+                disabled={loading}
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? 'err-email' : undefined}
               />
-              {errors.email && <span className="error-message">{errors.email}</span>}
+              {errors.email && (
+                <span id="err-email" className="error-message" aria-live="polite">
+                  {errors.email}
+                </span>
+              )}
             </div>
 
             <div className="input-group">
-              <label>Password</label>
+              <label htmlFor="password">Password</label>
               <input
+                id="password"
                 type="password"
                 name="password"
                 placeholder="Input password"
@@ -131,11 +175,18 @@ export default function Login() {
                 className={errors.password ? 'error' : ''}
                 required
                 autoComplete="current-password"
+                disabled={loading}
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'err-password' : undefined}
               />
-              {errors.password && <span className="error-message">{errors.password}</span>}
+              {errors.password && (
+                <span id="err-password" className="error-message" aria-live="polite">
+                  {errors.password}
+                </span>
+              )}
             </div>
 
-            <button type="submit" className="register-button">Login</button>
+            <button type="submit" className="register-button" disabled={loading}>Login</button>
 
           </form>
 
