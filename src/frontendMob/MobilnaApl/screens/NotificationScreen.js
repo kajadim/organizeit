@@ -1,62 +1,250 @@
-import React, { useEffect } from "react";
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from "react-native";
-import { useNotification } from "../contexts/NotificationContext";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Modal,
+  RefreshControl,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import {API_URL} from '@env';
-//Notifikacije
-export default function NotificationScreen() {
-  const { notifications, markAllAsRead } = useNotification();
-  const navigation = useNavigation();
+import { useNotification } from "../contexts/NotificationContext";
 
-  useEffect(() => {
-    markAllAsRead();
-  }, []);
+const iconMap = {
+  trash: "trash-outline",
+  create: "create-outline",
+  calendar: "calendar-outline",
+  ticket: "ticket-outline",
+  "notifications-outline": "notifications-outline",
+};
+
+// helper za prikaz vremena
+function formatDate(d) {
+  if (!d) return "";
+  const date = d instanceof Date ? d : new Date(d);
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(date);
+}
+
+export default function NotificationScreen() {
+  const navigation = useNavigation();
+  const { notifications, fetchNotifications, clearNotifications, unreadCount } =
+    useNotification();
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalContent, setModalContent] = useState({ title: "", text: "" });
+
+  const onRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true);
+      await fetchNotifications();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [fetchNotifications]);
+
+  const data = useMemo(() => notifications, [notifications]);
+
+  const renderItem = ({ item }) => {
+    const color = item.color || "#64748b";
+    const iconName = iconMap[item.icon] || "notifications-outline";
+
+    const openModal = () => {
+      setModalContent({
+        title: item.title || "Notification",
+        text: item.fullMsg || item.msg || "",
+      });
+      setModalVisible(true);
+    };
+
+    return (
+      <TouchableOpacity onPress={openModal} activeOpacity={0.85}>
+        <View style={[styles.card, { borderLeftColor: color }]}>
+          <Ionicons
+            name={iconName}
+            size={24}
+            style={[styles.icon, { color }]}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{item.title}</Text>
+            {item.msg ? <Text style={styles.msg}>{item.msg}</Text> : null}
+            <Text style={styles.time}>{formatDate(item.timestamp)}</Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <View style={{ flex: 1, padding: 10, marginTop: 50 }}>
-      
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 18 }}>
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={32} color="#222" style={{ marginRight: 10 }} />
+          <Ionicons name="arrow-back" size={28} color="#0f172a" />
         </TouchableOpacity>
-        <Text style={{ fontWeight: "bold", fontSize: 32, marginLeft: 4 }}>
-          Notification
-        </Text>
+
+        <Text style={styles.headerTitle}>Notifications</Text>
+
+        <View style={styles.headerRight}>
+          {unreadCount > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{unreadCount}</Text>
+            </View>
+          )}
+          <TouchableOpacity
+            onPress={clearNotifications}
+            style={{ marginLeft: 8 }}
+          >
+            <Ionicons name="trash-outline" size={24} color="#0f172a" />
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* List */}
       <FlatList
-        data={notifications}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.notifCard}>
-            <Ionicons name="person-circle-outline" size={72} color="#4566ff" style={{ marginRight: 16 }} />
-            <Text style={styles.notifText}>{item.msg}</Text>
+        data={data}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderItem}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        ListEmptyComponent={() => (
+          <View style={styles.emptyWrap}>
+            <Ionicons
+              name="notifications-off-outline"
+              size={48}
+              color="#94a3b8"
+            />
+            <Text style={styles.emptyText}>No notifications yet</Text>
           </View>
         )}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       />
+
+      <Modal
+        visible={modalVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{modalContent.title}</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Ionicons name="close" size={24} color="#0f172a" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 360 }}>
+              <Text style={styles.modalText}>{modalContent.text}</Text>
+            </ScrollView>
+
+            <TouchableOpacity
+              style={styles.modalBtn}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalBtnText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  notifCard: {
+  container: { flex: 1, backgroundColor: "#ffffff" },
+
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#e6efff",
-    borderRadius: 14,
+    paddingTop: 52,
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+  },
+  headerTitle: {
+    fontSize: 26,
+    fontWeight: "800",
+    marginLeft: 10,
+    color: "#0f172a",
+  },
+  headerRight: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  badge: {
+    backgroundColor: "#ef4444",
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
     marginVertical: 6,
     padding: 12,
-    shadowColor: "#7898e1",
+    backgroundColor: "#f8fafc",
+    borderRadius: 14,
+    borderLeftWidth: 6,
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
     elevation: 2,
-    marginTop: 15
   },
-  notifText: {
-    fontSize: 15,
-    color: "#252a32",
+  icon: { marginRight: 12 },
+  title: { fontWeight: "800", color: "#0f172a", fontSize: 15, marginBottom: 2 },
+  msg: { color: "#334155", fontSize: 13 },
+  time: { color: "#64748b", fontSize: 12, marginTop: 4 },
+
+  emptyWrap: { alignItems: "center", marginTop: 60 },
+  emptyText: { color: "#94a3b8", marginTop: 8 },
+
+  modalBackdrop: {
     flex: 1,
-    marginTop: 1
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    padding: 20,
   },
+  modalCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  modalTitle: { fontSize: 18, fontWeight: "800", color: "#0f172a" },
+  modalText: { fontSize: 14, color: "#334155", lineHeight: 20 },
+  modalBtn: {
+    alignSelf: "flex-end",
+    marginTop: 14,
+    backgroundColor: "#564DFE",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  modalBtnText: { color: "#fff", fontWeight: "700" },
 });
