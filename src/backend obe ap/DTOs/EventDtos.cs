@@ -38,6 +38,8 @@ namespace backend_obe_ap.DTOs
 
         public bool IsFree { get; set; }
 
+        public IFormFile? Image { get; set; }
+
     }
 
 

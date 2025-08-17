@@ -32,7 +32,7 @@ namespace backend_obe_ap.Services
             return await _events.Find(_ => true).ToListAsync();
         }
 
-        public async Task<Event> Create (CreateEventDto dto)
+        public async Task<Event> Create (CreateEventDto dto, string? imageUrl)
         {
             var newEvent = new Event
             {
@@ -49,7 +49,8 @@ namespace backend_obe_ap.Services
                 EndDate = dto.EndDate,
                 EndTime = dto.EndTime,
                 IsFree = dto.IsFree,
-                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople
+                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople,
+                ImageUrl = imageUrl
             };
             await _events.InsertOneAsync(newEvent);
             return newEvent;

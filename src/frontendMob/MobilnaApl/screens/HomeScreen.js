@@ -23,6 +23,7 @@ import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
+const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const HomeScreen = () => {
@@ -616,7 +617,11 @@ const HomeScreen = () => {
             Nema događaja za izabrani tip.
           </Text>
         ) : (
-          filteredEvents.map((event) => (
+          filteredEvents.map((event) => {
+                  const imgUri = event.imageUrl
+          ? `${API_ORIGIN}${event.imageUrl}`
+          : null;
+          return (
             <View key={event.id} style={styles.bigEventCard}>
               {/* Cover slika */}
               <TouchableOpacity
@@ -626,15 +631,15 @@ const HomeScreen = () => {
                   navigation.navigate("EventDetails", { id: event.id })
                 }
               >
-                <Image
-                  source={
-                    event.coverUrl
-                      ? { uri: event.coverUrl }
-                      : require("../assets/placeholder-event.jpg")
-                  }
-                  style={styles.cardImage}
-                  resizeMode="cover"
-                />
+              <Image
+                source={
+                  imgUri
+                    ? { uri: imgUri }
+                    : require("../assets/default-picture.jpg")
+                }
+                style={styles.cardImage}
+                resizeMode="cover"
+              />
                 {/* TYPE LABEL (gore desno) */}
                 <View style={styles.cardTypeLabel}>
                   <Text style={styles.cardTypeLabelText}>{event.type}</Text>
@@ -675,7 +680,8 @@ const HomeScreen = () => {
                 </TouchableOpacity>
               </View>
             </View>
-          ))
+            )
+          })
         )}
       </ScrollView>
     </View>

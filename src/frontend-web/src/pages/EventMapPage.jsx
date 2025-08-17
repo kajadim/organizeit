@@ -36,11 +36,23 @@ function formatDate(dateStr) {
   return dateStr;
 }
 
-function ResizeWatcher({ trigger }) {
+function MapAutoResize({ depsKey }) {
   const map = useMap();
+
+  useEffect(() => {
+    map.whenReady(() => setTimeout(() => map.invalidateSize(), 0));
+  }, [map]);
+
   useEffect(() => {
     map.invalidateSize();
-  }, [trigger, map]);
+  }, [map, depsKey]);
+
+  useEffect(() => {
+    const onResize = () => map.invalidateSize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [map]);
+
   return null;
 }
 
@@ -53,6 +65,21 @@ export default function EventMapPage()
     const [subevents, setSubevents] = useState([]);
     const [resources, setResources] = useState([]);
     const [selected, setSelected] = useState(null);
+    const [resIndex, setResIndex] = useState(0);
+
+    const formatDateTime = (dateStr, timeStr) => {
+        if (!dateStr) return "-";
+        const d = formatDate(dateStr);
+
+        if (!timeStr) return d;
+
+        const t = timeStr.length >= 5 ? timeStr.slice(0, 5) : timeStr;
+        return `${d} ${t}h`;
+    };
+
+    useEffect(() => {
+        if (selected?.type === "subevent") setResIndex(0);
+    }, [selected?.type, selected?.data?.id, selected?.data?._id]);
 
     useEffect(() => {
         async function fetchAll() {
@@ -119,7 +146,7 @@ export default function EventMapPage()
                             zoom={15}
                             className="map"
                         >
-                            <ResizeWatcher trigger={selected} />
+                            <MapAutoResize depsKey={`${selected?.type ?? ''}-${event?.id ?? ''}-${subevents.length}-${resources.length}`} />
                             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
                             {event.zoneRadius > 0 && (
@@ -174,39 +201,96 @@ export default function EventMapPage()
                             <h2>Main Event</h2>
                             <div className="eventmap-info-section"><b>Name:</b> {selected.data.name}</div>
                             <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
-                            <div className="eventmap-info-section"><b>Date:</b> {formatDate(selected.data.startDate)} – {formatDate(selected.data.endDate)}</div>
+                            <div className="eventmap-info-section"><b>Start:</b> {formatDateTime(selected.data.startDate, selected.data.startTime)}</div>
+                            <div className="eventmap-info-section"><b>End:</b> {formatDateTime(selected.data.endDate, selected.data.endTime)}</div>
                             <div className="eventmap-info-section"><b>Zone radius:</b> {eventRadius}m</div>
                         </div>
                         ) : selected.type === "subevent" ? (
-                        <div>
-                            <h2>Subevent</h2>
-                            <div className="eventmap-info-section"><b>Name:</b> {selected.data.name}</div>
-                            <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
-                            <div className="eventmap-info-section"><b>Date:</b> {formatDate(selected.data.dateFrom)} – {formatDate(selected.data.dateTo)}</div>
-                            <div className="eventmap-info-section"><b>Time:</b> {selected.data.timeFrom} – {selected.data.timeTo}</div>
+                            <div>
+                                <h2>Subevent</h2>
+                                <div className="eventmap-info-section"><b>Name:</b> {selected.data.name}</div>
+                                <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
+                                <div className="eventmap-info-section"><b>Start:</b> {formatDateTime(selected.data.dateFrom, selected.data.timeFrom)}</div>
+                                <div className="eventmap-info-section"><b>End:</b> {formatDateTime(selected.data.dateTo, selected.data.timeTo)}</div>
 
-                            {getResourcesForSubevent(selected.data.id || selected.data._id).length > 0 && (
-                            <>
-                                <div className="eventmap-info-section" style={{marginTop: 10}}><b>Resources:</b></div>
-                                <ul>
-                                {getResourcesForSubevent(selected.data.id || selected.data._id).map(r => (
-                                    <li key={r.reservationId || r._id}>
-                                    <b>{r.resourceType}:</b> {r.resourceDescription} (<b>{r.amount}</b>)
-                                    </li>
-                                ))}
-                                </ul>
-                            </>
-                            )}
-                        </div>
-                        ) : (
-                        <div>
+                                {(() => {
+                                const list = getResourcesForSubevent(selected.data.id || selected.data._id);
+                                if (!list.length) return null;
+
+                                const r = list[Math.min(resIndex, list.length - 1)];
+
+                                return (
+                                    <div>
+                                    <div className="eventmap-info-section" style={{ marginTop: 10, marginBottom: 8 }}>
+                                        <b>Resources:</b>
+                                    </div>
+
+                                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                                    <button
+                            type="button"
+                            onClick={() => setResIndex(i => (i > 0 ? i - 1 : list.length - 1))}
+                            style={{
+                                padding: "6px 10px",
+                                fontSize: 14,
+                                background: "#e5e8fa",
+                                color: "#2a33b8",
+                                border: "1px solid #d7def5",
+                                borderRadius: 8,
+                                fontWeight: 600,
+                                cursor: "pointer"
+                            }}
+                            >
+                            ‹ Prev
+                            </button>
+
+                            <div style={{ fontWeight: 700, color: "#294bbd" }}>
+                            {resIndex + 1} / {list.length}
+                            </div>
+
+                            <button
+                            type="button"
+                            onClick={() => setResIndex(i => (i + 1) % list.length)}
+                            style={{
+                                padding: "6px 10px",
+                                fontSize: 14,
+                                background: "#e5e8fa",
+                                color: "#2a33b8",
+                                border: "1px solid #d7def5",
+                                borderRadius: 8,
+                                fontWeight: 600,
+                                cursor: "pointer"
+                            }}
+                            >
+                            Next ›
+                            </button>
+                                    </div>
+
+                                    <div className="resource-list-item">
+                                        <div className="res-line">
+                                        <span className="res-type">{r.resourceType}</span>
+                                        <span className="res-desc"> — {r.resourceDescription}</span>
+                                        <span className="res-amt"> (<b>{r.amount}</b>)</span>
+                                        </div>
+                                        <div className="res-meta">
+                                        <span><b>Start:</b> {formatDateTime(r.dateFrom, r.timeFrom)}</span>
+                                        <span><b>End:</b> {formatDateTime(r.dateTo, r.timeTo)}</span>
+                                        </div>
+                                    </div>
+                                    </div>
+                                );
+                                })()}
+                            </div>
+                            ) : (
+                                                    <div>
+                                                        <div>
                             <h2>Resource</h2>
                             <div className="eventmap-info-section"><b>Type:</b> {selected.data.resourceType}</div>
                             <div className="eventmap-info-section"><b>Description:</b> {selected.data.resourceDescription}</div>
                             <div className="eventmap-info-section"><b>Amount:</b> {selected.data.amount}</div>
                             <div className="eventmap-info-section"><b>Location:</b> {selected.data.location}</div>
-                            <div className="eventmap-info-section"><b>Date:</b> {formatDate(selected.data.dateFrom)} – {formatDate(selected.data.dateTo)}</div>
-                            <div className="eventmap-info-section"><b>Time:</b> {selected.data.timeFrom} – {selected.data.timeTo}</div>
+                            <div className="eventmap-info-section"><b>Start:</b> {formatDateTime(selected.data.dateFrom, selected.data.timeFrom)}</div>
+                            <div className="eventmap-info-section"><b>End:</b> {formatDateTime(selected.data.dateTo, selected.data.timeTo)}</div>
+                            </div>
                         </div>
                         )
                     ) : (

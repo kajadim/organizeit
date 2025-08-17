@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import "./CreateEvent.css";
@@ -81,7 +81,65 @@ export default function CreateEvent() {
 
   const [searchFocused, setSearchFocused] = useState(false);
 
-   const handleMapClick = async ({ lat, lng }) => {
+  const [imageFile, setImageFile] = useState(null);
+  const fileInputRef = useRef(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [imageError, setImageError] = useState("");
+
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview?.startsWith("blob:")) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
+  const validateImage = (file) => {
+    if (!file) return "No file selected.";
+    if (!file.type.startsWith("image/")) return "File must be an image.";
+    const maxMB = 7;
+    if (file.size > maxMB * 1024 * 1024) return `Image must be ≤ ${maxMB} MB.`;
+    return "";
+  };
+
+  const applyImageFile = (file) => {
+    const err = validateImage(file);
+    if (err) {
+      setImageError(err);
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
+    setImageError("");
+    setImageFile(file);
+    const url = URL.createObjectURL(file);
+    setImagePreview(url);
+  };
+
+  const handlePrettyImageChange = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    applyImageFile(f);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer.files?.[0];
+    if (!f) return;
+    applyImageFile(f);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+  };
+
+  const clearImage = () => {
+    setImageFile(null);
+    if (imagePreview?.startsWith("blob:")) URL.revokeObjectURL(imagePreview);
+    setImagePreview(null);
+    setImageError("");
+  };
+
+  const handleMapClick = async ({ lat, lng }) => {
     setZoneCenter({ lat, lng });
     try {
       const result = await getAddressFromCoords(lat, lng);
@@ -192,23 +250,30 @@ export default function CreateEvent() {
     setError("");
     
     try {
-      const eventPayload = {
-        organizerId: id,
-        name: form.name,
-        type: form.type,
-        description: form.description,
-        location: form.location,
-        latitude: zoneCenter.lat,
-        longitude: zoneCenter.lng,
-        zoneRadius: zoneRadius,
-        maxPeople: form.freeEvent ? 0 : parseInt(form.maxPeople),
-        startDate: form.startDate,
-        startTime: form.startTime,
-        endDate: form.endDate,
-        endTime: form.endTime,
-        isFree: form.freeEvent,
-      };
-      const eventRes = await api.post("/events", eventPayload);
+      const fd = new FormData();
+
+      fd.append("OrganizerId", id);
+      fd.append("Name", form.name);
+      fd.append("Type", form.type);
+      fd.append("Description", form.description);
+      fd.append("Location", form.location);
+      fd.append("Latitude", String(zoneCenter.lat));
+      fd.append("Longitude", String(zoneCenter.lng));
+      fd.append("ZoneRadius", String(zoneRadius));
+      fd.append("MaxPeople", String(form.freeEvent ? 0 : parseInt(form.maxPeople || "0", 10)));
+      fd.append("StartDate", form.startDate);
+      fd.append("StartTime", form.startTime);
+      fd.append("EndDate", form.endDate);
+      fd.append("EndTime", form.endTime);
+      fd.append("IsFree", String(!!form.freeEvent));
+
+      if (imageFile) {
+        fd.append("Image", imageFile);
+      }
+
+      const eventRes = await api.post("/events", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       const newEventId = eventRes.data.eventId;
       if (!form.freeEvent) {
         const ticketPayloads = form.ticketTypes.map((t) => ({
@@ -262,6 +327,76 @@ export default function CreateEvent() {
               <label className="input-label">Event description</label>
               <textarea name="description" className="input" value={form.description} onChange={handleChange} maxLength={250} autoComplete="off" placeholder="Write event description..." />
               {fieldErrors.description && <div className="input-error">{fieldErrors.description}</div>}
+            </div>
+
+            <div className="input-group" style={{ marginTop: 10 }}>
+              <label className="input-label">Cover image (optional)</label>
+
+              <div
+                className={"image-uploader" + (imagePreview ? " has-image" : "")}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onClick={() => {
+                  if (!imagePreview) fileInputRef.current?.click();
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (!imagePreview && (e.key === "Enter" || e.key === " ")) {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                title={imagePreview ? "Cover preview" : "Drag & drop or click to upload"}
+              >
+                {!imagePreview ? (
+                  <div className="image-uploader__empty">
+                    <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2zM8 13l2.5 3 3.5-5 4 6H6l2-4z" fill="#295bec" opacity="0.75"/>
+                    </svg>
+                    <div className="image-uploader__title">Drop image here or click to upload</div>
+                    <div className="image-uploader__hint">JPG, PNG, WEBP • up to 7MB</div>
+                  </div>
+                ) : (
+                  <div className="image-uploader__preview">
+                    <img src={imagePreview} alt="cover preview" />
+                    <div className="image-uploader__actions">
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();      
+                          fileInputRef.current?.click(); 
+                        }}
+                      >
+                        Change
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost red"
+                        onClick={(e) => {
+                          e.stopPropagation(); 
+                          clearImage();        
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePrettyImageChange}
+                style={{ display: "none" }}
+              />
+
+              {imageError && <div className="input-error" style={{ marginTop: 8 }}>{imageError}</div>}
+              <div className="click" style={{ marginTop: 6 }}>
+                Tip: Widescreen (16:9) looks best in event listings.
+              </div>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 28, marginTop: 14, marginBottom: 14 }}>

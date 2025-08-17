@@ -125,6 +125,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
-
+app.UseStaticFiles();
 
 app.Run();

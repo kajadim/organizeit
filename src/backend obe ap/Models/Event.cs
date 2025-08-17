@@ -52,5 +52,8 @@ namespace backend_obe_ap.Models
         [BsonElement("IsFree")]
         public bool IsFree { get; set; }
 
+        [BsonElement("ImageUrl")]
+        public string? ImageUrl { get; set; }
+
     }
 }
