@@ -574,6 +574,38 @@ namespace backend_obe_ap.Services
             }
         }
 
+        public async Task<bool> NotifyUsersAboutCancelEvent(MinimalEventView ev)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.Eq(t => t.EventId, ev.Id)
+                    )
+                ).ToListAsync();
+
+                var affectedUserIds = users.Select(u => u.Id).Distinct().ToList();
+                if (!affectedUserIds.Any())
+                    return true;
+
+                string schedule = $"{ev.StartDate} ({ev.StartTime}h) – {ev.EndDate} ({ev.EndTime}h) at {ev.Location}";
+
+                string message = ev.IsFree
+                    ? $"The event \"{ev.Name}\" has been cancelled. {schedule}. If you purchased any commercial resources, the amount has been refunded to your balance."
+                    : $"The event \"{ev.Name}\" has been cancelled. {schedule}. The amount for your purchased tickets and any commercial resources has been refunded to your balance.";
+
+                var type = "event_cancelled";
+                await _notificationService.AddNotifications(affectedUserIds, message, type, ev.Id);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
 
         public async Task<List<UserByEventView>> GetUsersByEvent(string eventId)
         {
@@ -633,6 +665,64 @@ namespace backend_obe_ap.Services
             }
 
             return result;
+        }
+        public async Task<bool> CancelEventAndRefund(string eventId, bool isFreeEvent)
+        {
+            try
+            {
+                var users = await _users.Find(
+                    Builders<User>.Filter.ElemMatch(
+                        u => u.UserTicket,
+                        Builders<UserTicket>.Filter.Eq(t => t.EventId, eventId)
+                    )
+                ).ToListAsync();
+
+                if (!users.Any()) return true;
+
+                foreach (var user in users)
+                {
+                    var ticket = user.UserTicket?.FirstOrDefault(t => t.EventId == eventId);
+                    if (ticket == null) continue;
+
+                    decimal refund = 0m;
+                    if (!isFreeEvent && ticket.UserTicketSelection != null)
+                    {
+                        foreach (var ttype in ticket.UserTicketSelection)
+                        {
+                            var tt = await _ticketTypeService.GetById(ttype.TicketTypeId);
+                            if (tt != null)
+                                refund += tt.Price * ttype.AmountReserved;
+                        }
+                    }
+                    if (ticket.UserResourceSelection != null)
+                    {
+                        foreach (var res in ticket.UserResourceSelection)
+                        {
+                            var rr = await _resourceReservationService.GetById(res.ResourceReservationId);
+                            if (rr != null && !rr.IsFree)
+                                refund += rr.Price * res.AmountReserved;
+                        }
+                    }
+
+                    user.UserTicket.RemoveAll(t => t.EventId == eventId);
+
+                    if (refund > 0)
+                        user.Balance += refund;
+
+                    var update = Builders<User>.Update
+                        .Set(u => u.UserTicket, user.UserTicket)
+                        .Set(u => u.Balance, user.Balance);
+
+                    await _users.UpdateOneAsync(u => u.Id == user.Id, update);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[CancelEventAndRefund] ERROR: {ex.Message}");
+                return false;
+            }
         }
     }
 }

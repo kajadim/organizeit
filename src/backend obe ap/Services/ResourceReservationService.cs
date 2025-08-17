@@ -486,6 +486,25 @@ namespace backend_obe_ap.Services
 
             return result;
         }
+
+        public async Task<bool> DeleteByEventId(string eventId)
+        {
+            if (string.IsNullOrEmpty(eventId))
+                return false;
+
+            try
+            {
+                var filter = Builders<ResourceReservation>.Filter.Eq(r => r.EventId, eventId);
+                var result = await _reservations.DeleteManyAsync(filter);
+
+                return result.DeletedCount > 0;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DeleteByEventIdAsync] ERROR: {ex.Message}");
+                return false;
+            }
+        }
     }
 
 }

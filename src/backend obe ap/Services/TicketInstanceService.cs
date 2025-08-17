@@ -8,18 +8,21 @@ namespace backend_obe_ap.Services
     public enum TicketScanResult
     {
         NotFound,
-        MarkedUsed,   // prvo skeniranje – upravo obeleženo kao Used
-        AlreadyUsed   // već ranije skenirano
+        MarkedUsed,   
+        AlreadyUsed,
+        Invalid
     }
 
     public class TicketInstanceService
     {
         private readonly IMongoCollection<TicketInstance> _instances;
-        public TicketInstanceService(IOptions<MongoDbSettings> settings)
+        private readonly EventService _eventService;
+        public TicketInstanceService(IOptions<MongoDbSettings> settings, EventService eventService)
         {
             var client = new MongoClient(settings.Value.ConnectionString);
             var db = client.GetDatabase(settings.Value.DatabaseName);
             _instances = db.GetCollection<TicketInstance>(settings.Value.TicketInstanceCollectionName);
+            _eventService = eventService;
         }
         public async Task InsertManyTrans(IClientSessionHandle session, IEnumerable<TicketInstance> docs)
         => await _instances.InsertManyAsync(session, docs.ToList());
@@ -50,20 +53,43 @@ namespace backend_obe_ap.Services
             if (string.IsNullOrWhiteSpace(ticketInstanceId) || !ObjectId.TryParse(ticketInstanceId, out _))
                 return TicketScanResult.NotFound;
 
-            //  Active -> Used 
+            var doc = await _instances.Find(t => t.Id == ticketInstanceId).FirstOrDefaultAsync();
+            if (doc == null)
+                return TicketScanResult.NotFound;
+
+            if (!await _eventService.IsActiveAsync(doc.EventId))
+                return TicketScanResult.Invalid;
+
             var filter = Builders<TicketInstance>.Filter.Where(t => t.Id == ticketInstanceId && t.Status == "Active");
             var update = Builders<TicketInstance>.Update.Set(t => t.Status, "Used");
 
             var res = await _instances.UpdateOneAsync(filter, update);
-            if (res.ModifiedCount == 1)
-                return TicketScanResult.MarkedUsed; // prvo skeniranje
+            if (res.ModifiedCount == 1) return TicketScanResult.MarkedUsed;
 
-            // 2) Nije modifikovano – proveri da li postoji i da li je već Used
-            var doc = await _instances.Find(t => t.Id == ticketInstanceId).FirstOrDefaultAsync();
+            doc = await _instances.Find(t => t.Id == ticketInstanceId).FirstOrDefaultAsync();
             if (doc == null) return TicketScanResult.NotFound;
             if (doc.Status == "Used") return TicketScanResult.AlreadyUsed;
 
-            return TicketScanResult.NotFound;
+            return TicketScanResult.Invalid;
+        }
+
+        public async Task<bool> InvalidateByEventId(string eventId)
+        {
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
+                return false;
+
+            try
+            {
+                var filter = Builders<TicketInstance>.Filter.Eq(t => t.EventId, eventId);
+                var update = Builders<TicketInstance>.Update.Set(t => t.Status, "Invalid");
+
+                var result = await _instances.UpdateManyAsync(filter, update);
+                return result.ModifiedCount > 0;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

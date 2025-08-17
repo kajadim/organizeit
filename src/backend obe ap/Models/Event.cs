@@ -4,6 +4,7 @@ using System.Net.Sockets;
 
 namespace backend_obe_ap.Models
 {
+   
     public class Event
     {
         [BsonId]
@@ -51,6 +52,8 @@ namespace backend_obe_ap.Models
 
         [BsonElement("IsFree")]
         public bool IsFree { get; set; }
+        [BsonElement("IsCanceled")]
+        public bool IsCanceled { get; set; }
 
         [BsonElement("ImageUrl")]
         public string? ImageUrl { get; set; }
