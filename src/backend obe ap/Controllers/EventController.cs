@@ -96,13 +96,13 @@ namespace backend_obe_ap.Controllers
             if (!invalidated)
                 return BadRequest("Failed to set qr.");
 
-            var successUserRefund = await _userService.CancelEventAndRefund(id, ev.IsFree);
-            if (!successUserRefund)
-                return BadRequest("Failed to refund.");
-
             bool successUser = await _userService.NotifyUsersAboutCancelEvent(ev);
             if (!successUser)
                 return BadRequest("Failed to notify users.");
+
+            var successUserRefund = await _userService.CancelEventAndRefund(id, ev.IsFree);
+            if (!successUserRefund)
+                return BadRequest("Failed to refund.");
 
             return NoContent(); // 204
         }

@@ -12,13 +12,14 @@ import { API_URL } from "@env";
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useNotification } from "../contexts/NotificationContext";
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
-  const [remember, setRemember] = useState(false);
   const [message, setMessage] = useState("");
   const [msgColor, setMsgColor] = useState("#34c759");
   const { setLoading } = useLoader();
+  const { fetchNotifications } = useNotification();
 
   const handleLogin = async () => {
     setMessage(""); // očisti staru poruku
@@ -44,6 +45,8 @@ export default function LoginScreen({ navigation }) {
       if (response.ok) {
         const userObj = await response.json();
         await AsyncStorage.setItem("user", JSON.stringify(userObj));
+
+        await fetchNotifications();
 
         setMessage("Login successful!");
         setMsgColor("#34c759");

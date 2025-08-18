@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -17,7 +17,7 @@ import { API_URL } from "@env";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import axios from "axios";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useLoader } from "../contexts/LoaderContext";
 import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -64,6 +64,12 @@ const HomeScreen = () => {
     };
     fetchEvents();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      onRefresh();
+    }, [])
+  );
 
   // Otvori/zatvori drawer
   const openDrawer = () => {
@@ -618,69 +624,69 @@ const HomeScreen = () => {
           </Text>
         ) : (
           filteredEvents.map((event) => {
-                  const imgUri = event.imageUrl
-          ? `${API_ORIGIN}${event.imageUrl}`
-          : null;
-          return (
-            <View key={event.id} style={styles.bigEventCard}>
-              {/* Cover slika */}
-              <TouchableOpacity
-                style={styles.cardImageWrap}
-                activeOpacity={0.88}
-                onPress={() =>
-                  navigation.navigate("EventDetails", { id: event.id })
-                }
-              >
-              <Image
-                source={
-                  imgUri
-                    ? { uri: imgUri }
-                    : require("../assets/default-picture.jpg")
-                }
-                style={styles.cardImage}
-                resizeMode="cover"
-              />
-                {/* TYPE LABEL (gore desno) */}
-                <View style={styles.cardTypeLabel}>
-                  <Text style={styles.cardTypeLabelText}>{event.type}</Text>
-                </View>
-              </TouchableOpacity>
-
-              {/* Sadržaj kartice */}
-              <View style={styles.cardBody}>
-                <Text style={styles.cardDateLoc}>
-                  <Feather name="calendar" size={13} />{" "}
-                  {event.startDate &&
-                    new Date(event.startDate).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "2-digit",
-                      year: "numeric",
-                    })}
-                  {"   "}
-                  <Feather name="map-pin" size={12} /> {event.location}
-                </Text>
-                <Text style={styles.cardTitle} numberOfLines={2}>
-                  {event.name}
-                </Text>
-                <Text
-                  style={styles.cardDesc}
-                  numberOfLines={2}
-                  ellipsizeMode="tail"
-                >
-                  {event.description}
-                </Text>
+            const imgUri = event.imageUrl
+              ? `${API_ORIGIN}${event.imageUrl}`
+              : null;
+            return (
+              <View key={event.id} style={styles.bigEventCard}>
+                {/* Cover slika */}
                 <TouchableOpacity
-                  style={styles.cardDetailsBtn}
+                  style={styles.cardImageWrap}
+                  activeOpacity={0.88}
                   onPress={() =>
                     navigation.navigate("EventDetails", { id: event.id })
                   }
                 >
-                  <Text style={styles.cardDetailsBtnText}>View Details</Text>
-                  <Feather name="arrow-right" size={15} color="#6C63FF" />
+                  <Image
+                    source={
+                      imgUri
+                        ? { uri: imgUri }
+                        : require("../assets/default-picture.jpg")
+                    }
+                    style={styles.cardImage}
+                    resizeMode="cover"
+                  />
+                  {/* TYPE LABEL (gore desno) */}
+                  <View style={styles.cardTypeLabel}>
+                    <Text style={styles.cardTypeLabelText}>{event.type}</Text>
+                  </View>
                 </TouchableOpacity>
+
+                {/* Sadržaj kartice */}
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardDateLoc}>
+                    <Feather name="calendar" size={13} />{" "}
+                    {event.startDate &&
+                      new Date(event.startDate).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "2-digit",
+                        year: "numeric",
+                      })}
+                    {"   "}
+                    <Feather name="map-pin" size={12} /> {event.location}
+                  </Text>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {event.name}
+                  </Text>
+                  <Text
+                    style={styles.cardDesc}
+                    numberOfLines={2}
+                    ellipsizeMode="tail"
+                  >
+                    {event.description}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.cardDetailsBtn}
+                    onPress={() =>
+                      navigation.navigate("EventDetails", { id: event.id })
+                    }
+                  >
+                    <Text style={styles.cardDetailsBtnText}>View Details</Text>
+                    <Feather name="arrow-right" size={15} color="#6C63FF" />
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
-            )
+            );
           })
         )}
       </ScrollView>
