@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useCallback,
 } from "react";
 import * as SignalR from "@microsoft/signalr";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -35,7 +36,8 @@ async function getUserId() {
 
 async function getToken() {
   const u = await getUser();
-  return u?.token ?? u?.accessToken ?? null;
+  const t = u?.token ?? u?.accessToken ?? null;
+  return t ? String(t).replace(/^Bearer\s+/i, "") : null;
 }
 
 // UI meta
@@ -60,6 +62,11 @@ const TYPE_META = {
     color: "#f59e0b",
     icon: "calendar",
   },
+  event_cancelled: {
+    title: "Event canceled",
+    color: "#b91c1c",
+    icon: "calendar",
+  },
   ticket_purchase: {
     title: "Registration successful",
     color: "#16a34a",
@@ -71,12 +78,6 @@ const TYPE_META = {
     icon: "notifications-outline",
   },
 };
-
-function shortenMessage(full) {
-  if (!full) return "";
-  if (/reserved for event/i.test(full)) return full.split(" for event")[0];
-  return full.length > 80 ? full.slice(0, 80) + "…" : full;
-}
 
 function normalize(n) {
   const type = n.type ?? n.Type ?? null;
@@ -94,39 +95,46 @@ function normalize(n) {
     n.AmountRefunded ??
     null;
 
+  const fmtAmount = (v) => {
+    const num = Number(v);
+    return isNaN(num) ? null : `${num.toFixed(2)}$`;
+  };
+
   let refundNote = "";
-  if (type === "resource_delete" || type === "subevent_delete") {
-    const hasRefundWord = /refund/i.test(baseMsg);
-    if (!hasRefundWord) {
-      if (
-        rawRefund !== null &&
-        rawRefund !== undefined &&
-        !isNaN(Number(rawRefund))
-      ) {
-        const amount = Number(rawRefund);
-        refundNote = ` Refund issued to your balance (${amount.toFixed(2)}$).`;
-      } else {
-        refundNote = " Refund issued to your balance.";
-      }
-    }
+  const isCancelType =
+    type === "resource_delete" ||
+    type === "subevent_delete" ||
+    type === "event_cancel";
+  if (isCancelType && !/refund/i.test(baseMsg)) {
+    const amt = fmtAmount(rawRefund);
+    refundNote = amt
+      ? ` Refund issued to your balance (${amt}).`
+      : " Refund issued to your balance.";
   }
 
-  const finalShort = shortenMessage(baseMsg);
-  const finalFull = baseMsg;
+  const full = (baseMsg + refundNote).trim();
+  const short = full.length > 80 ? full.slice(0, 80) + "…" : full;
 
   return {
-    id: n.id ?? `tmp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
-    userId: n.userId ?? null,
+    id:
+      n.id ??
+      n.Id ??
+      `tmp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    userId: n.userId ?? n.UserId ?? null,
     type,
-    eventId: n.eventId ?? null,
+    eventId: n.eventId ?? n.EventId ?? null,
     title: meta.title,
-    msg: n.message ? shortenMessage(n.message) : meta.title,
-    fullMsg: n.message || meta.title,
+    msg: short || meta.title,
+    fullMsg: full,
     color: n.color ?? meta.color,
     icon: meta.icon,
-    timestamp: n.timestamp ? new Date(n.timestamp) : new Date(),
-    read: Boolean(n.read),
-    local: Boolean(n.local),
+    timestamp: n.timestamp
+      ? new Date(n.timestamp)
+      : n.Timestamp
+      ? new Date(n.Timestamp)
+      : new Date(),
+    read: Boolean(n.read ?? n.Read ?? false),
+    local: Boolean(n.local ?? false),
   };
 }
 
@@ -134,13 +142,13 @@ function normalize(n) {
 function mergeById(prev, serverList) {
   const locals = prev.filter((n) => n.local === true);
 
-  // napravi kljuc za prepoznavanje duplikata
   const makeKey = (n) =>
-    `${n.type || ""}|${n.eventId || ""}|${(n.msg || "").slice(0, 50)}`;
+    `${n.type || ""}|${n.eventId || ""}|${(n.fullMsg || n.msg || "").slice(
+      0,
+      80
+    )}`;
 
   const serverKeys = new Set(serverList.map(makeKey));
-
-  // zadrzi samo lokalne koje nisu stigle sa servera
   const keepLocals = locals.filter((l) => !serverKeys.has(makeKey(l)));
 
   const map = new Map();
@@ -160,11 +168,14 @@ export function NotificationProvider({ children }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const hubRef = useRef(null);
   const backupRef = useRef(null);
+  const startingRef = useRef(false);
+  const connectedRef = useRef(false);
+  const retryTimerRef = useRef(null);
 
   const recalcUnread = (list) =>
     setUnreadCount(list.filter((x) => !x.read).length);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       const uid = await getUserId();
       const token = await getToken();
@@ -197,9 +208,9 @@ export function NotificationProvider({ children }) {
         err?.response?.data || err?.message
       );
     }
-  };
+  }, []);
 
-  const clearNotifications = async () => {
+  const clearNotifications = useCallback(async () => {
     try {
       const uid = await getUserId();
       const token = await getToken();
@@ -231,31 +242,39 @@ export function NotificationProvider({ children }) {
       }
       Alert.alert("Notifications", "Delete failed. Please try again.");
     }
-  };
+  }, []);
 
-  const addLocalNotification = (messageOrObj) => {
-    const payload =
-      typeof messageOrObj === "string"
-        ? { message: messageOrObj }
-        : messageOrObj;
-    const n = normalize({ ...payload, local: true });
+  const addLocalNotification = useCallback((payload) => {
+    const n = normalize({
+      ...payload,
+      local: true,
+      type: payload.type || "ticket_purchase",
+      eventId: payload.eventId ?? null,
+      id:
+        payload.id ??
+        `local_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      timestamp: new Date().toISOString(),
+    });
+
+    //console.log("[LOCAL NOTIF ADDED]", n);
+
     setNotifications((prev) => {
       const next = [n, ...prev];
       recalcUnread(next);
       return next;
     });
-  };
+  }, []);
 
-  const markAllRead = () => {
+  const markAllRead = useCallback(() => {
     setNotifications((prev) => {
       const next = prev.map((n) => ({ ...n, read: true }));
       recalcUnread(next);
       return next;
     });
-  };
+  }, []);
 
   // Signalr konekcija
-  const startHub = async () => {
+  const startHub = useCallback(async () => {
     const uid = await getUserId();
     const token = await getToken();
     if (!uid) {
@@ -268,14 +287,12 @@ export function NotificationProvider({ children }) {
     const hubUrl = `${baseUrl}/hubs/notifications`;
 
     // LOGOVI pre konekcije
-    //console.log("[NOTIF] hub url:", hubUrl);
-    //console.log("[NOTIF] token?", Boolean(token));
+    console.log("[NOTIF] hub url:", hubUrl);
+    console.log("[NOTIF] token?", Boolean(token));
 
     try {
       const connection = new SignalR.HubConnectionBuilder()
-        .withUrl(hubUrl, {
-          accessTokenFactory: () => token || "",
-        })
+        .withUrl(hubUrl, { accessTokenFactory: () => token || "" })
         .withAutomaticReconnect()
         .build();
 
@@ -290,18 +307,20 @@ export function NotificationProvider({ children }) {
 
       connection.onclose((err) => {
         console.warn("[NOTIF] hub closed:", err?.message || err);
+        connectedRef.current = false;
       });
 
       await connection.start();
       hubRef.current = connection;
+      connectedRef.current = true;
       console.log("[NOTIF] hub started");
       await fetchNotifications();
     } catch (err) {
       console.error("SignalR start error:", err?.message || err);
     }
-  };
+  }, [addLocalNotification, fetchNotifications]);
 
-  const stopHub = async () => {
+  const stopHub = useCallback(async () => {
     try {
       if (hubRef.current) {
         await hubRef.current.stop();
@@ -310,26 +329,61 @@ export function NotificationProvider({ children }) {
     } catch (err) {
       console.error("SignalR stop error:", err?.message || err);
     }
-  };
+  }, []);
+
+  const ensureHubStarted = useCallback(async () => {
+    const uid = await getUserId();
+    const token = await getToken();
+    if (!uid || !token) {
+      await fetchNotifications();
+      return false;
+    }
+    if (startingRef.current || connectedRef.current) return false;
+
+    startingRef.current = true;
+    try {
+      await startHub();
+      connectedRef.current = true;
+      return true;
+    } catch (e) {
+      await fetchNotifications();
+      return false;
+    } finally {
+      startingRef.current = false;
+    }
+  }, [fetchNotifications, startHub]);
 
   useEffect(() => {
+    let cancelled = false;
+
     (async () => {
-      try {
-        const uid = await getUserId();
-        const token = await getToken();
-        //console.log("[NOTIF] init uid/token?", uid, Boolean(token));
-        if (!uid) return;
-        if (token) await startHub();
-        else await fetchNotifications();
-      } catch (err) {
-        console.error("Init notification error", err?.message || err);
+      const ok = await ensureHubStarted();
+      if (cancelled) return;
+      if (!ok && !retryTimerRef.current) {
+        retryTimerRef.current = setInterval(async () => {
+          const uid = await getUserId();
+          const token = await getToken();
+          if (uid && token && !startingRef.current && !connectedRef.current) {
+            const started = await ensureHubStarted();
+            if (started) {
+              clearInterval(retryTimerRef.current);
+              retryTimerRef.current = null;
+            }
+          }
+        }, 1500);
       }
     })();
 
     return () => {
+      cancelled = true;
+      if (retryTimerRef.current) {
+        clearInterval(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
       stopHub();
+      connectedRef.current = false;
     };
-  }, []);
+  }, [ensureHubStarted, stopHub]);
 
   const value = useMemo(
     () => ({
@@ -340,7 +394,14 @@ export function NotificationProvider({ children }) {
       addLocalNotification,
       markAllRead,
     }),
-    [notifications, unreadCount]
+    [
+      notifications,
+      unreadCount,
+      fetchNotifications,
+      clearNotifications,
+      addLocalNotification,
+      markAllRead,
+    ]
   );
 
   return (

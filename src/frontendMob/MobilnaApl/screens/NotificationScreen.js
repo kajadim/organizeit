@@ -8,10 +8,12 @@ import {
   ScrollView,
   Modal,
   RefreshControl,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useNotification } from "../contexts/NotificationContext";
+import { API_URL } from "@env";
 
 const iconMap = {
   trash: "trash-outline",
@@ -55,16 +57,96 @@ export default function NotificationScreen() {
     const color = item.color || "#64748b";
     const iconName = iconMap[item.icon] || "notifications-outline";
 
-    const openModal = () => {
-      setModalContent({
-        title: item.title || "Notification",
-        text: item.fullMsg || item.msg || "",
+    const openModal = async (notif) => {
+      const n = {
+        id: notif.id ?? notif._id ?? notif.Id ?? null,
+        type: notif.type ?? notif.Type ?? null,
+        eventId:
+          notif.eventId ??
+          notif.EventId ??
+          notif.event_id ??
+          notif.EventID ??
+          null,
+        title:
+          notif.title ??
+          notif.Title ??
+          notif.msg ??
+          notif.message ??
+          notif.Message ??
+          "Notification",
+        text:
+          notif.fullMsg ?? notif.msg ?? notif.message ?? notif.Message ?? "",
+        local: Boolean(notif.local),
+      };
+
+      console.log("[NOTIF OPEN]", {
+        id: n.id,
+        type: n.type,
+        eventId: n.eventId,
+        title: n.title,
       });
-      setModalVisible(true);
+
+      if (!n.eventId) {
+        setModalContent({
+          title: n.title,
+          text: n.text,
+          eventId: null,
+          type: n.type ?? "unknown",
+        });
+        setModalVisible(true);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/Events/${n.eventId}`);
+        console.log("[CHECK EVENT]", res.status);
+
+        if (!res.ok) {
+          setModalContent({
+            title: "Event not available",
+            text: "This event has been cancelled or deleted.",
+            eventId: null,
+            type: "event_unavailable",
+          });
+          setModalVisible(true);
+          return;
+        }
+
+        const data = await res.json();
+        console.log("[CHECK EVENT DATA]", data);
+
+        if (data.isCanceled === true || data.isCancelled === true) {
+          setModalContent({
+            title: "Event cancelled",
+            text: `The event "${data.name ?? "Event"}" has been cancelled.`,
+            eventId: null,
+            type: "event_cancelled",
+          });
+        } else if (n.type === "ticket_purchase") {
+          setModalContent({
+            title: n.title,
+            text: n.text || "You have successfully registered for this event.",
+            eventId: n.eventId,
+            type: n.type,
+          });
+        } else {
+          setModalContent({
+            title: n.title,
+            text: n.text,
+            eventId: n.eventId,
+            type: n.type ?? "unknown",
+          });
+        }
+
+        setModalVisible(true);
+      } catch (e) {
+        console.error("Error checking event", e);
+        Alert.alert("Error", "Could not check event status.");
+      }
     };
 
     return (
-      <TouchableOpacity onPress={openModal} activeOpacity={0.85}>
+      <TouchableOpacity onPress={() => openModal(item)} activeOpacity={0.85}>
         <View style={[styles.card, { borderLeftColor: color }]}>
           <Ionicons
             name={iconName}
@@ -152,6 +234,47 @@ export default function NotificationScreen() {
             >
               <Text style={styles.modalBtnText}>OK</Text>
             </TouchableOpacity>
+
+            {modalContent.eventId &&
+            modalContent.type !== "event_cancelled" &&
+            modalContent.type !== "event_unavailable" ? (
+              <TouchableOpacity
+                style={[
+                  styles.modalBtn,
+                  { backgroundColor: "#10b981", marginTop: 10 },
+                ]}
+                onPress={async () => {
+                  setModalVisible(false);
+                  try {
+                    const res = await fetch(
+                      `${API_URL}/Events/${modalContent.eventId}`
+                    );
+                    if (!res.ok) {
+                      Alert.alert(
+                        "Event not available",
+                        "This event has been cancelled or deleted."
+                      );
+                      return;
+                    }
+                    const data = await res.json();
+                    if (data.isCanceled === true) {
+                      Alert.alert(
+                        "Event cancelled",
+                        "This event was cancelled."
+                      );
+                      return;
+                    }
+                    navigation.navigate("MyEvent", {
+                      id: data.id ?? data._id,
+                    });
+                  } catch (err) {
+                    Alert.alert("Error", "Could not open this event.");
+                  }
+                }}
+              >
+                <Text style={styles.modalBtnText}>Go to Event</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         </View>
       </Modal>

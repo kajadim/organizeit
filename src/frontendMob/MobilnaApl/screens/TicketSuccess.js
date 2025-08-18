@@ -8,13 +8,12 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import {API_URL} from '@env';
+import { API_URL } from "@env";
 const { width } = Dimensions.get("window");
 
 export default function TicketSuccess() {
   const navigation = useNavigation();
   const route = useRoute();
-
   // Podaci iz params
   const { eventName, eventDate, totalPrice } = route.params || {};
 
@@ -33,17 +32,21 @@ export default function TicketSuccess() {
 
       {/* Ticket Details Card */}
       <View style={styles.ticketDetailsWrapper}>
-        <Text style={styles.ticketDetailsTitle}>TICKET DETAILS (CARD TYPE)</Text>
+        <Text style={styles.ticketDetailsTitle}>
+          TICKET DETAILS (CARD TYPE)
+        </Text>
         <View style={styles.ticketCard}>
           <View style={styles.ticketIconWrapper}>
             <Ionicons name="time-outline" size={38} color="#355078" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.detailItem}>
-              <Text style={styles.detailLabel}>DATE:</Text> {eventDate || "22.07.2025."}
+              <Text style={styles.detailLabel}>DATE:</Text>{" "}
+              {eventDate || "22.07.2025."}
             </Text>
             <Text style={styles.detailItem}>
-              <Text style={styles.detailLabel}>EVENT NAME:</Text> {eventName || "Summer Festival"}
+              <Text style={styles.detailLabel}>EVENT NAME:</Text>{" "}
+              {eventName || "Summer Festival"}
             </Text>
             <Text style={styles.detailItem}>
               <Text style={styles.detailLabel}>RESOURCES:</Text> None
@@ -61,7 +64,12 @@ export default function TicketSuccess() {
         activeOpacity={0.87}
       >
         <Text style={styles.homeBtnText}>RETURN TO HOME</Text>
-        <Ionicons name="arrow-forward" size={23} color="#fff" style={{ marginLeft: 9 }} />
+        <Ionicons
+          name="arrow-forward"
+          size={23}
+          color="#fff"
+          style={{ marginLeft: 9 }}
+        />
       </TouchableOpacity>
     </View>
   );
