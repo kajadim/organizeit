@@ -47,7 +47,10 @@ export default function App() {
             <Stack.Screen name="GoToCart" component={GoToCart} />
             <Stack.Screen name="Calendar" component={Calendar} />
             <Stack.Screen name="TimeTable" component={TimeTable} />
-            <Stack.Screen name="ResourceListScreen" component={ResourceListScreen} />
+            <Stack.Screen
+              name="ResourceListScreen"
+              component={ResourceListScreen}
+            />
           </Stack.Navigator>
         </NavigationContainer>
       </NotificationProvider>
