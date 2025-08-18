@@ -152,7 +152,9 @@ export default function ChooseResourcesScreen() {
                       Available amount: {availableAmount}
                     </Text>
                   </View>
-                  <Text style={styles.price}>{r.price}$</Text>
+                  <Text style={styles.price}>
+                    {r.price === 0 ? "Free" : `${r.price}$`}
+                  </Text>
                 </View>
                 <View style={styles.inputRow}>
                   {/* MINUS */}
@@ -170,17 +172,24 @@ export default function ChooseResourcesScreen() {
                         ? quantities[r.reservationId].toString()
                         : ""
                     }
-                    onChangeText={(text) =>
-                      setQuantities((prev) => ({
-                        ...prev,
-                        [r.reservationId]: Math.max(
-                          0,
-                          Math.min(availableAmount, parseInt(text) || 0)
-                        ),
-                      }))
-                    }
+                    onChangeText={(text) => {
+                      setQuantities((prev) => {
+                        if (text === "") {
+                          const newState = { ...prev };
+                          delete newState[r.reservationId];
+                          return newState;
+                        }
+                        return {
+                          ...prev,
+                          [r.reservationId]: Math.max(
+                            0,
+                            Math.min(availableAmount, parseInt(text) || 0)
+                          ),
+                        };
+                      });
+                    }}
                     keyboardType="numeric"
-                    placeholder="Insert amount"
+                    placeholder="Insert"
                   />
                   {/* PLUS */}
                   <TouchableOpacity
@@ -207,23 +216,28 @@ export default function ChooseResourcesScreen() {
         )}
       </ScrollView>
       <View style={styles.bottomBox}>
-        <Text style={styles.totalPrice}>Resources price: {totalPrice}$</Text>
+        <Text style={styles.totalPrice}>
+          Resources price: {totalPrice === 0 ? "Free" : `${totalPrice}$`}
+        </Text>
+
         <TouchableOpacity
           style={styles.cartBtn}
           onPress={() => {
-              navigation.reset({
-                index: 1,
-                routes: [
-                  { name: "EventDetails", params: { id: event.id } },
-                  { name: "SelectTicket", params: {
-                      event,
-                      selectedResources: cart,
-                      selectedCards,
-                    },
+            navigation.reset({
+              index: 1,
+              routes: [
+                { name: "EventDetails", params: { id: event.id } },
+                {
+                  name: "SelectTicket",
+                  params: {
+                    event,
+                    selectedResources: cart,
+                    selectedCards,
                   },
-                ],
-              });
-            }}
+                },
+              ],
+            });
+          }}
           disabled={cart.length === 0}
         >
           <Text style={styles.cartText}>CONTINUE ({cart.length})</Text>
@@ -303,13 +317,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#d0d3e0",
     borderRadius: 8,
-    paddingHorizontal: 9,
-    height: 36,
-    width: 60,
+    width: 64,
+    height: 35,
     backgroundColor: "#fff",
     marginHorizontal: 3,
-    fontSize: 15,
+    fontSize: 16,
     textAlign: "center",
+    paddingVertical: 0,
+    textAlignVertical: "center",
   },
   addBtn: {
     backgroundColor: "#4057ef",
@@ -358,6 +373,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 4,
+    marginBottom: 24,
     opacity: 1,
   },
   cartText: {

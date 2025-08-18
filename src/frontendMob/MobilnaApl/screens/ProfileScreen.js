@@ -17,7 +17,7 @@ import axios from "axios";
 import { API_URL } from "@env";
 
 const API_BASE = `${API_URL}/User`;
-const API_EVENTS = `${API_URL}/Events`; 
+const API_EVENTS = `${API_URL}/Events`;
 
 function formatDate(dateStr) {
   // npr. "2021-10-17T00:00:00" -> "17TH OCT 2021"
@@ -30,7 +30,9 @@ function formatDate(dateStr) {
   if (day === 1 || day === 21 || day === 31) suffix = "ST";
   else if (day === 2 || day === 22) suffix = "ND";
   else if (day === 3 || day === 23) suffix = "RD";
-  return `${day}${suffix} ${date.toLocaleString("en", { month: "short" }).toUpperCase()} ${date.getFullYear()}`;
+  return `${day}${suffix} ${date
+    .toLocaleString("en", { month: "short" })
+    .toUpperCase()} ${date.getFullYear()}`;
 }
 
 export default function ProfileScreen() {
@@ -53,7 +55,7 @@ export default function ProfileScreen() {
 
         let allEventIds = new Set();
         if (res.data.userTicket) {
-          res.data.userTicket.forEach(ticket => {
+          res.data.userTicket.forEach((ticket) => {
             if (ticket.eventId) allEventIds.add(ticket.eventId);
           });
         }
@@ -68,7 +70,7 @@ export default function ProfileScreen() {
             }
           })
         );
-        setMyEvents(detailedEvents.filter(e => e));
+        setMyEvents(detailedEvents.filter((e) => e));
       } catch (err) {
         setUser(null);
       } finally {
@@ -97,7 +99,12 @@ export default function ProfileScreen() {
 
   if (!user) {
     return (
-      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+      <View
+        style={[
+          styles.container,
+          { justifyContent: "center", alignItems: "center" },
+        ]}
+      >
         <Text style={{ fontSize: 20, color: "#999" }}>No user data found.</Text>
       </View>
     );
@@ -162,7 +169,9 @@ export default function ProfileScreen() {
           <Text style={styles.infoRow}>
             <Text style={styles.infoLabel}>Full name: </Text>
             <Text style={styles.infoText}>
-              {user.name} {user.surname}
+              {user.surname && user.surname !== "-"
+                ? `${user.name} ${user.surname}`
+                : user.name}
             </Text>
           </Text>
           <Text style={styles.infoRow}>
@@ -210,7 +219,9 @@ export default function ProfileScreen() {
                 style={styles.eventLogo}
               />
               <View style={{ marginLeft: 15 }}>
-                <Text style={styles.eventDate}>{formatDate(event.startDate)}</Text>
+                <Text style={styles.eventDate}>
+                  {formatDate(event.startDate)}
+                </Text>
                 <Text style={styles.eventName}>{event.name}</Text>
               </View>
             </TouchableOpacity>
@@ -306,13 +317,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
     elevation: 2,
-    marginBottom: 18
+    marginBottom: 18,
   },
   infoRow: { marginBottom: 2 },
   infoLabel: {
     fontWeight: "bold",
     color: "#232323",
-    fontSize: 14
+    fontSize: 14,
   },
   infoText: {
     fontWeight: "400",
@@ -340,7 +351,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     marginBottom: 7,
     fontWeight: "500",
-    letterSpacing: 1
+    letterSpacing: 1,
   },
   balanceValue: {
     color: "#fff",
@@ -372,7 +383,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.11,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 5,
-    elevation: 1
+    elevation: 1,
   },
   eventLogo: {
     width: 52,

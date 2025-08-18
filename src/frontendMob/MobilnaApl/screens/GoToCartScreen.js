@@ -147,6 +147,24 @@ export default function GoToCartScreen() {
         eventName: event.name,
         eventDate: event.startDate,
         totalPrice,
+
+        purchasedTickets: (cards || [])
+          .filter((c) => (c.quantity || 0) > 0)
+          .map((c) => ({
+            id: c.id,
+            type: c.type,
+            quantity: Number(c.quantity) || 0,
+            price: Number(c.price) || 0,
+          })),
+
+        purchasedResources: (cart || [])
+          .filter((r) => (r.quantity || 0) > 0)
+          .map((r) => ({
+            id: r.reservationId,
+            name: r.resourceType || r.name,
+            quantity: Number(r.quantity) || 0,
+            price: Number(r.price) || 0,
+          })),
       });
     } catch (err) {
       setError(
@@ -364,7 +382,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 6,
   },
-  footer: { padding: 16, backgroundColor: "#fff", marginBottom: 16 },
+  footer: { padding: 16, backgroundColor: "#fff", marginBottom: 36 },
   continueBtn: {
     flexDirection: "row",
     backgroundColor: "#564DFE",

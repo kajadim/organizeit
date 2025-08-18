@@ -45,6 +45,7 @@ const HomeScreen = () => {
   const [filterVisible, setFilterVisible] = useState(false);
   const [showTypeList, setShowTypeList] = useState(false);
   const [showCityList, setShowCityList] = useState(false);
+  const [displayName, setDisplayName] = useState("");
 
   // Drawer animacija
   const [drawerAnim] = useState(new Animated.Value(-SCREEN_WIDTH * 0.62));
@@ -70,6 +71,46 @@ const HomeScreen = () => {
       onRefresh();
     }, [])
   );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchUserName = async () => {
+      try {
+        const stored = await AsyncStorage.getItem("user");
+        if (!stored) return;
+        const parsed = JSON.parse(stored);
+
+        const userId = parsed?.userId || parsed?.id || parsed?._id;
+        if (!userId) return;
+
+        const token = parsed?.token?.replace(/^Bearer\s+/i, "");
+        const headers = token
+          ? { Authorization: `Bearer ${token}` }
+          : undefined;
+
+        const res = await axios.get(`${API_URL}/User/${userId}`, { headers });
+        const u = res.data;
+
+        const name = (u?.name || "").trim();
+        const surnameRaw = (u?.surname || "").trim();
+        const surname = surnameRaw && surnameRaw !== "-" ? surnameRaw : "";
+
+        const full = [name, surname].filter(Boolean).join(" ").trim();
+
+        if (isMounted) {
+          setDisplayName(full || u?.email || "User");
+        }
+      } catch (e) {
+        if (isMounted) setDisplayName("User");
+      }
+    };
+
+    fetchUserName();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Otvori/zatvori drawer
   const openDrawer = () => {
@@ -223,7 +264,7 @@ const HomeScreen = () => {
                   color: "#222",
                 }}
               >
-                {userName}
+                {displayName}
               </Text>
             </View>
             <TouchableOpacity style={styles.menuItem} onPress={handleMyProfile}>
@@ -650,6 +691,17 @@ const HomeScreen = () => {
                   <View style={styles.cardTypeLabel}>
                     <Text style={styles.cardTypeLabelText}>{event.type}</Text>
                   </View>
+
+                  <View
+                    style={[
+                      styles.freePaidBadge,
+                      event.isFree ? styles.freeBadge : styles.paidBadge,
+                    ]}
+                  >
+                    <Text style={styles.freePaidBadgeText}>
+                      {event.isFree ? "FREE" : "PAID"}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
 
                 {/* Sadržaj kartice */}
@@ -772,6 +824,32 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#fff",
     zIndex: 10,
+  },
+  freePaidBadge: {
+    position: "absolute",
+    top: 12,
+    left: 13,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    zIndex: 10,
+    alignSelf: "flex-start",
+    shadowColor: "#222",
+    shadowOpacity: 0.09,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  freeBadge: {
+    backgroundColor: "#3DD598",
+  },
+  paidBadge: {
+    backgroundColor: "#F79034",
+  },
+  freePaidBadgeText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 12.5,
+    letterSpacing: 0.4,
   },
   filterLabel: {
     color: "#1d1e20",
