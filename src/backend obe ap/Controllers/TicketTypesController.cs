@@ -63,5 +63,11 @@ namespace backend_obe_ap.Controllers
 
             return Ok(stats);
         }
+        [HttpGet("events/{eventId}/tickets-sold-total")]
+        public async Task<ActionResult<long>> GetTotalSold(string eventId)
+        {
+            var total = await _ticketTypeService.GetTotalSoldByEventId(eventId);
+            return Ok(total);
+        }
     }
 }

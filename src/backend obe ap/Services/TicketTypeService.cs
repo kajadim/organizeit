@@ -110,6 +110,24 @@ namespace backend_obe_ap.Services
                 return false;
             }
         }
+        public async Task<long> GetTotalSoldByEventId(string eventId)
+        {
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
+                return 0;
+
+            var filter = Builders<TicketType>.Filter.Eq(t => t.EventId, eventId);
+
+            var tickets = await _ticketTypes.Find(filter).ToListAsync();
+
+            long totalSold = 0;
+            foreach (var ticket in tickets)
+            {
+                totalSold += ticket.Sold;
+            }
+
+            return totalSold;
+        }
+
 
     }
 }
