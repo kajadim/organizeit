@@ -256,3 +256,9 @@
   opacity: 0.67;
   cursor: not-allowed;
 }
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  pointer-events: none;
+}

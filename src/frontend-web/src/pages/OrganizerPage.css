@@ -238,7 +238,8 @@ body, html {
 .event-list-card .event-name-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;              /* mali razmak između imena i bedža */
+  justify-content: flex-start;  /* umesto space-between */
 }
 
 .event-list-card .event-title {
@@ -277,4 +278,52 @@ body, html {
 
 .event-list-card .manage-btn:hover {
   background: #2340d3;
+}
+
+/* Status badges */
+.badge {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+}
+.event-list-card .event-title.with-badge .badge {
+  --badge-h: 22px;
+  --badge-w: 86px;          /* promeni po potrebi */
+
+  height: var(--badge-h);
+  width: var(--badge-w);
+  padding: 0 10px;
+  border-radius: calc(var(--badge-h) / 2);
+  text-align: center;
+  white-space: nowrap;
+
+  /* pregazi staro flex pravilo ako postoji */
+  flex: 0 0 var(--badge-w);
+}
+
+.event-list-card .event-title.with-badge .badge.red {
+  font-size: 12px;         /* isto kao green */
+  text-transform: none !important;  /* poništi uppercase */
+  letter-spacing: normal;
+}
+.badge.blue  { background: #e7efff; color: #295bec; border-color: #cfe0ff; }   /* Upcoming */
+.badge.green { background: #e8f7ee; color: #1a7f37; border-color: #cde9d6; }   /* Ongoing  */
+.badge.gray  { background: #f1f2f4; color: #5f6c7b; border-color: #e3e6ea; }   /* Ended    */
+.badge.red   { background: #fdeceb; color: #b42318; border-color: #f5c2be; }   /* Canceled */
+
+.event-list-card .event-title.with-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;   /* ne prelamaj ime+badge */
+}
+
+.event-list-card .badge {
+  flex: 0 0 auto;        /* da se bedž ne rasteže */
 }

@@ -327,3 +327,8 @@
   background: #ffeaea;
   color: #c71a1a;
 }
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
