@@ -1,7 +1,11 @@
 import "react-native-gesture-handler";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { View, ActivityIndicator } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { jwtDecode } from "jwt-decode";
+
 import LoginScreen from "./screens/LoginScreen";
 import RegisterScreen from "./screens/RegisterScreen";
 import HomeScreen from "./screens/HomeScreen";
@@ -10,8 +14,6 @@ import SelectTicketScreen from "./screens/SelectTicketScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import TicketSuccess from "./screens/TicketSuccess";
 import Notification from "./screens/NotificationScreen";
-import { LoaderProvider } from "./contexts/LoaderContext";
-import { NotificationProvider } from "./contexts/NotificationContext";
 import ChooseCardType from "./screens/ChooseCardTypeScreen";
 import ChooseResources from "./screens/ChooseResources";
 import MyEvent from "./screens/MyEvent";
@@ -21,15 +23,71 @@ import GoToCart from "./screens/GoToCartScreen";
 import ResourceListScreen from "./screens/ResourceListScreen";
 import TimeTable from "./screens/TimeTable";
 
+import { LoaderProvider } from "./contexts/LoaderContext";
+import { NotificationProvider } from "./contexts/NotificationContext";
+
 const Stack = createNativeStackNavigator();
 
 export default function App() {
+  const [initialRoute, setInitialRoute] = useState(null);
+
+  useEffect(() => {
+    const checkToken = async () => {
+      try {
+        const saved = await AsyncStorage.getItem("user");
+        if (!saved) {
+          setInitialRoute("Login");
+          return;
+        }
+
+        const userObj = JSON.parse(saved);
+
+        const token =
+          userObj?.token ?? userObj?.data?.token ?? userObj?.accessToken;
+
+        if (!token) {
+          await AsyncStorage.removeItem("user");
+          setInitialRoute("Login");
+          return;
+        }
+
+        const { exp } = jwtDecode(token) || {};
+        console.log(">>> Token exp:", exp);
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        console.log(">>> Current time:", nowSec);
+
+        if (exp && exp > nowSec) {
+          console.log(">>> Token VALID, sve radi i prebacuje na Home");
+          setInitialRoute("Home");
+        } else {
+          console.log(">>> Token EXPIRED, go to Login");
+          await AsyncStorage.removeItem("user");
+          setInitialRoute("Login");
+        }
+      } catch (e) {
+        console.log(">>> Error decoding token:", e);
+        setInitialRoute("Login");
+      }
+    };
+
+    checkToken();
+  }, []);
+
+  if (!initialRoute) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
   return (
     <LoaderProvider>
       <NotificationProvider>
         <NavigationContainer>
           <Stack.Navigator
-            initialRouteName="Login"
+            initialRouteName={initialRoute}
             screenOptions={{ headerShown: false }}
           >
             <Stack.Screen name="Login" component={LoginScreen} />
