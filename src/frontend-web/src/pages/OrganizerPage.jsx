@@ -6,6 +6,44 @@ import "./Calendar.css"
 import logo from "../photos/logo.png"
 import Loader from "./Loader";
 
+function nowBelgradeStrings() {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Belgrade",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false
+  });
+  const parts = fmt.formatToParts(new Date());
+  const get = (t) => parts.find(p => p.type === t)?.value || "00";
+  const yyyy = get("year");
+  const mm = get("month");
+  const dd = get("day");
+  const HH = get("hour");
+  const MM = get("minute");
+  return { date: `${yyyy}-${mm}-${dd}`, time: `${HH}:${MM}` };
+}
+
+function cmpDate(a, b) { if (a === b) return 0; return a < b ? -1 : 1; }
+function cmpTime(a, b) { if (a === b) return 0; return a < b ? -1 : 1; }
+
+function statusForEvent(ev, now) {
+  if (ev.isCanceled) return { text: "Canceled", cls: "badge red" };
+  const sDate = (ev.startDate || "").slice(0, 10);
+  const sTime = (ev.startTime || "00:00").slice(0, 5);
+  const eDate = (ev.endDate || ev.startDate || "").slice(0, 10);
+  const eTime = (ev.endTime || "23:59").slice(0, 5);
+
+  if (cmpDate(now.date, sDate) < 0 ||
+     (cmpDate(now.date, sDate) === 0 && cmpTime(now.time, sTime) < 0)) {
+    return { text: "Upcoming", cls: "badge blue" };
+  }
+  if (cmpDate(now.date, eDate) > 0 ||
+     (cmpDate(now.date, eDate) === 0 && cmpTime(now.time, eTime) > 0)) {
+    return { text: "Ended", cls: "badge gray" };
+  }
+  return { text: "Ongoing", cls: "badge green" };
+}
+
+
 export default function OrganizerPage() {
 
   const { id } = useParams();
@@ -30,6 +68,8 @@ export default function OrganizerPage() {
   const [showCalendar, setShowCalendar] = useState(false);
 
   const [dayMap, setDayMap] = useState({});
+
+  const nowBg = useMemo(() => nowBelgradeStrings(), []);
 
   const eventNameById = useMemo(() => {
   const m = {};
@@ -450,25 +490,32 @@ export default function OrganizerPage() {
         </div>
 
         {filtered.length === 0 && <p>No events yet.</p>}
-        {filtered.map(event => (
-          <div key={event.id} className="event-list-card">
+        {filtered.map(event => {
+          const status = statusForEvent(event, nowBg); // koristi memo-izračunato vreme
 
-            <div className="event-name-row">
-              <span className="event-title">{event.name}</span>
-            </div>
+          return (
+            <div key={event.id} className="event-list-card">
 
-            <div className="event-meta">
-              <span>📅 {formatEventDateTime(event.startDate, event.startTime, event.endDate, event.endTime)}</span>
-              <span>🏙️ {event.location}</span>
-              <span>👤 sold/{ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}</span>
-              <span>🅣 {event.type}</span>
-              <button className="manage-btn" onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}>
-                Manage event
-              </button>
+              <div className="event-name-row">
+                <span className="event-title with-badge">
+                  {event.name}
+                  <span className={status.cls}>{status.text}</span>
+                </span>
+              </div>
+
+              <div className="event-meta">
+                <span>📅 {formatEventDateTime(event.startDate, event.startTime, event.endDate, event.endTime)}</span>
+                <span>🏙️ {event.location}</span>
+                <span>👤 sold/{ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}</span>
+                <span>🅣 {event.type}</span>
+                <button className="manage-btn" onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}>
+                  Manage event
+                </button>
+              </div>
+
             </div>
-            
-          </div>
-        ))}
+          );
+        })}
 
       </div>
 

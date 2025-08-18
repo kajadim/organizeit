@@ -84,12 +84,14 @@ namespace backend_obe_ap.Services
                 var update = Builders<TicketInstance>.Update.Set(t => t.Status, "Invalid");
 
                 var result = await _instances.UpdateManyAsync(filter, update);
-                return result.ModifiedCount > 0;
+
+                return result.IsAcknowledged;
             }
             catch
             {
                 return false;
             }
         }
+
     }
 }

@@ -14,6 +14,8 @@ import EditReservationModal from "./EditReservationModal";
 import ConfirmSubeventDeleteModal from "./ConfirmSubeventDeleteModal";
 import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
 import ManageEventPageUsers from "./ManageEventPageUsers";
+import { nowBelgradeStrings, isEventLocked, statusForEvent } from "./EventStatus";
+import ConfirmActionModal from "./ConfirmActionModal";
 
 
 function formatDate(dateStr) {
@@ -59,6 +61,25 @@ export default function ManageEventPage() {
   const [pendingSubeventId, setPendingSubeventId] = useState(null);
   const [confirmDeleteReservation, setConfirmDeleteReservation] = useState(null);
   const [userReservationCount, setUserReservationCount] = useState(0);
+
+  const nowBg = useMemo(() => nowBelgradeStrings(), []);
+  const locked = useMemo(() => isEventLocked(event, nowBg), [event, nowBg]);
+
+  const [canceling, setCanceling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+
+  const canDelete = useMemo(() => {
+  if (!event) return false;
+  const s = statusForEvent(event, nowBg).text; // "Upcoming" | "Ongoing" | "Ended" | "Canceled"
+  return event.isCanceled || s === "Ended";
+}, [event, nowBg]);
+
+const disableDelete = deleting || !canDelete;
+const disableCancel = canceling || locked;
 
   const resourceTypes = useMemo(() => {
     const set = new Set();
@@ -131,6 +152,36 @@ export default function ManageEventPage() {
     setUserReservationCount(0);
   }
 }, [confirmDeleteReservation]);
+
+async function handleCancelEvent() {
+  if (!event) return;
+  try {
+    setApiError("");
+    setCanceling(true);
+    await api.post(`/events/${eventId}/cancel`);
+    // odmah lokalno obeleži kao cancelovan
+    setEvent(prev => (prev ? { ...prev, isCanceled: true } : prev));
+  } catch (err) {
+    setApiError(err.response?.data || "Failed to cancel event.");
+  } finally {
+    setCanceling(false);
+  }
+}
+
+async function handleDeleteEvent() {
+  if (!event) return;
+  try {
+    setApiError("");
+    setDeleting(true);
+    await api.delete(`/events/${eventId}`);
+    navigate(`/organizer/${orgId}`, { replace: true });
+  } catch (err) {
+    setApiError(err.response?.data || "Failed to delete event.");
+  } finally {
+    setDeleting(false);
+  }
+}
+
 
   async function handleAddResource({
     resourceId, amount, location, latitude, longitude, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
@@ -296,9 +347,33 @@ export default function ManageEventPage() {
                 </button>
               </div>
               <div>
-                 <button className="cancel-btn">Cancel event</button>
-                 <button className="event-trash-btn"><FaTrash /></button>
-              </div>
+              {/* Cancel pokaži samo ako event još nije cancelovan */}
+              <button
+                className="cancel-btn"
+                disabled={disableCancel}
+                onClick={() => setShowCancelConfirm(true)}
+                title={event?.isCanceled ? "Event is canceled" : "Cancel event"}
+              >
+                {canceling ? "Cancelling..." : "Cancel event"}
+              </button>
+
+
+              {/* Delete prikaži SAMO kad canDelete === true.
+                  VAŽNO: nemoj ga vezivati za `locked`, jer je locked=true i za Ended/Canceled,
+                  a baš tada želimo da delete radi. */}
+              <button
+                className="event-trash-btn"
+                disabled={disableDelete}
+                onClick={() => setShowDeleteConfirm(true)}
+                title={
+                  canDelete
+                    ? "Delete event"
+                    : "Have to be Canceled ili Ended to delete"
+                }
+              >
+                {deleting ? "..." : <FaTrash />}
+              </button>
+            </div>
             </div>
 
             <div className="event-meta-row">
@@ -327,7 +402,7 @@ export default function ManageEventPage() {
                   <div className="event-resources-title">Event resources</div>
                   <div className="event-resources-sub">Manage the resources needed for your event</div>
                 </div>
-                <button className="add-resource-btn" onClick={() => setShowResourcePage(true)}>Add resources</button>
+                <button className="add-resource-btn" onClick={() => setShowResourcePage(true)} disabled={locked} >Add resources</button>
               </div>
               <div>
                 {resources.length === 0 ? (
@@ -361,8 +436,8 @@ export default function ManageEventPage() {
                         </span>
                       </div>
                       <div className="resource-actions-horizontal">
-                        <button className="edit-btn" onClick={() => handleEditReservation(r)}><FaEdit /></button>
-                        <button className="delete-btn" onClick={() => setConfirmDeleteReservation(r)}><FaTrash /></button>
+                        <button className="edit-btn" disabled={locked} onClick={() => !locked && handleEditReservation(r)}><FaEdit /></button>
+                        <button className="delete-btn" disabled={locked} onClick={() => !locked && setConfirmDeleteReservation(r)}><FaTrash /></button>
                       </div>
                     </div>
                   ))
@@ -386,7 +461,7 @@ export default function ManageEventPage() {
                   <div className="event-resources-title">Subevents schedule</div>
                   <div className="event-resources-sub">All subevents for this event</div>
                 </div>
-                <button className="add-resource-btn" onClick={() => setShowAddSubeventModal(true)}>Add subevent</button>
+                <button className="add-resource-btn" onClick={() => setShowAddSubeventModal(true)} disabled={locked}>Add subevent</button>
               </div>
               <div>
                 {subevents.length === 0 ? (
@@ -419,16 +494,16 @@ export default function ManageEventPage() {
                         </div>
                         <div className="resource-actions">
                           <div className="resource-actions-row">
-                            <button className="edit-btn" onClick={() => handleEditSubevent(s)}>
+                            <button className="edit-btn" disabled={locked} onClick={() => !locked && handleEditSubevent(s)}>
                               <FaEdit />
                             </button>
                             <button
                               className="delete-btn"
-                              onClick={() => handleDeleteSubevent(s.id || s._id)}
-                              title={
-                                isUsed
-                                  ? "This subevent has assigned resources and they will be transferred to the main event."
-                                  : "Delete subevent"
+                              disabled={locked}
+                              onClick={() => !locked && handleDeleteSubevent(s.id || s._id)}
+                              title={isUsed
+                                ? "This subevent has assigned resources and they will be transferred to the main event."
+                                : "Delete subevent"
                               }
                             >
                               <FaTrash />
@@ -554,7 +629,29 @@ export default function ManageEventPage() {
               setConfirmDeleteReservation(null);
             }}
           />
+        <ConfirmActionModal
+          open={showCancelConfirm}
+          title="Cancel this event?"
+          message={"You are canceling this event — attendees will be notified, and any purchases will be refunded."}
+          confirmText="Yes"
+          cancelText="Back"
+          loading={canceling}
+          variant="primary"
+          onCancel={() => setShowCancelConfirm(false)}
+          onConfirm={async () => { await handleCancelEvent(); setShowCancelConfirm(false); }}
+        />
 
+        <ConfirmActionModal
+          open={showDeleteConfirm}
+          title="Delete this event?"
+          message={"This action cannot be undone."}
+          confirmText="Yes"
+          cancelText="Back"
+          loading={deleting}
+          variant="danger"
+          onCancel={() => setShowDeleteConfirm(false)}
+          onConfirm={async () => { await handleDeleteEvent(); setShowDeleteConfirm(false); }}
+        />
       </div>
     </>
   );

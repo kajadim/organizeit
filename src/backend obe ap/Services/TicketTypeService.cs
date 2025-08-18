@@ -2,6 +2,7 @@
 using backend_obe_ap.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace backend_obe_ap.Services
@@ -95,19 +96,17 @@ namespace backend_obe_ap.Services
 
         public async Task<bool> DeleteByEventId(string eventId)
         {
-            if (string.IsNullOrEmpty(eventId))
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
                 return false;
 
             try
             {
                 var filter = Builders<TicketType>.Filter.Eq(t => t.EventId, eventId);
                 var result = await _ticketTypes.DeleteManyAsync(filter);
-
-                return result.DeletedCount > 0;
+                return result.IsAcknowledged; // true čak i kad je DeletedCount = 0
             }
-            catch (Exception ex)
+            catch
             {
-                
                 return false;
             }
         }

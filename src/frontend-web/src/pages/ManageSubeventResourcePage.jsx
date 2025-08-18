@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../api";
 import { FaArrowLeft, FaTrash, FaEdit, FaBox, FaLightbulb, FaTruck } from "react-icons/fa";
@@ -7,6 +7,7 @@ import EditResourceModal from "./EditResourceModal";
 import "./ManageSubeventResourcePage.css"
 import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
 import ResourceReservationPage from "./ResourceReservationPage";
+import { nowBelgradeStrings, isEventLocked } from "./EventStatus";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -36,28 +37,46 @@ export default function ManageSubeventResourcePage() {
 
   const [showAddResource, setShowAddResource] = useState(false);
 
-  const resourceTypes = Array.from(
-    new Set((suppliers || []).flatMap(s => (s.resources || []).map(r => r.type)))
-  );
+  const [parentEvent, setParentEvent] = useState(null);
+  const nowBg = useMemo(() => nowBelgradeStrings(), []);
+  const locked = useMemo(() => isEventLocked(parentEvent, nowBg), [parentEvent, nowBg]);
+
+const resourceTypes = useMemo(() => {
+  const set = new Set();
+  (suppliers || []).forEach(s => {
+    // u zavisnosti kako API vraća polja:
+    const list = s.resources || s.Resources || [];
+    list.forEach(r => {
+      const t = r?.type ?? r?.Type ?? r?.resourceType ?? r?.ResourceType;
+      if (t) set.add(t);
+    });
+  });
+  return Array.from(set);
+}, [suppliers]);
 
   useEffect(() => {
-    async function fetchAll() {
-      setLoading(true);
-      const [subRes, supRes, resRes] = await Promise.all([
-        api.get(`/subevent/${subeventId}`),
-        api.get(`/resourcereservation/suppliers-with-available-resources`),
-        api.get(`/resourcereservation/by-subevent/${subeventId}`)
-      ]);
-      setSubevent(subRes.data);
-      setSuppliers(supRes.data);
-      setResources(resRes.data.map(r => ({
+  async function fetchAll() {
+    setLoading(true);
+    const [evtRes, subRes, supRes, resRes] = await Promise.all([
+      api.get(`/events/${eventId}`),                              // parent event -> za status/lock
+      api.get(`/subevent/${subeventId}`),                         // detalji subeventa
+      api.get(`/resourcereservation/suppliers-with-available-resources`),
+      api.get(`/resourcereservation/by-subevent/${subeventId}`)
+    ]);
+    setParentEvent(evtRes.data);
+    setSubevent(subRes.data);
+    setSuppliers(supRes.data);
+    setResources(
+      resRes.data.map(r => ({
         ...r,
         reservationId: r.reservationId || r.ReservationId || r._id || r.id
-      })));
-      setLoading(false);
-    }
-    fetchAll();
-  }, [subeventId]);
+      }))
+    );
+    setLoading(false);
+  }
+  fetchAll();
+}, [eventId, subeventId]);
+
 
   async function handleAddResource({
     resourceId, amount, location, latitude, longitude,
@@ -195,6 +214,7 @@ export default function ManageSubeventResourcePage() {
           className="add-resource-btn"
           style={{ marginLeft: "auto" }}
           onClick={() => setShowAddResource(true)}
+          disabled={locked}
         >
           Add resource
         </button>
@@ -222,8 +242,9 @@ export default function ManageSubeventResourcePage() {
                 <span>End date: {formatDate(r.dateTo)} - {r.timeTo}h</span>
               </div>
               <div className="resource-actions2">
-                <button className="resource-edit-btn"  onClick={() => setEditResource(r)}><FaEdit /></button>
-                <button className="resource-delete-btn" onClick={() => handleAskDelete(r)}><FaTrash /></button>
+                <button className="resource-edit-btn" disabled={locked} onClick={() => !locked && setEditResource(r)}><FaEdit /></button>
+                <button className="resource-delete-btn" disabled={locked} onClick={() => !locked && handleAskDelete(r)}><FaTrash /></button>
+
               </div>
             </div>
           ))

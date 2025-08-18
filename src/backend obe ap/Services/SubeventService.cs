@@ -173,13 +173,24 @@ namespace backend_obe_ap.Services
 
         public async Task<bool> DeleteByEventId(string eventId)
         {
-            if (string.IsNullOrEmpty(eventId))
+            // Ako koristiš ObjectId za EventId, validiraj ga;
+            // ako ti je EventId plain string, slobodno ukloni TryParse deo.
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
                 return false;
 
-            var filter = Builders<Subevent>.Filter.Eq(s => s.EventId, eventId);
-            var result = await _subevents.DeleteManyAsync(filter);
+            try
+            {
+                var filter = Builders<Subevent>.Filter.Eq(s => s.EventId, eventId);
+                var result = await _subevents.DeleteManyAsync(filter);
 
-            return result.DeletedCount > 0;
+                // Vraćamo true čim je operacija ACK-ovana,
+                // bez obzira na DeletedCount (može biti 0 i to nije greška).
+                return result.IsAcknowledged;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }
