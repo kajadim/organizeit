@@ -216,6 +216,7 @@ namespace backend_obe_ap.Services
                 EventId = dto.EventId,
                 ResourceId = dto.ResourceId,
                 Amount = dto.Amount,
+                Sold = dto.Amount,
                 Location = dto.Location,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
@@ -508,6 +509,15 @@ namespace backend_obe_ap.Services
                 return false;
             }
         }
+
+        public async Task<List<ResourceReservation>> GetAllByEventIdRaw(string eventId)
+        {
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
+                return new List<ResourceReservation>();
+
+            return await _reservations.Find(r => r.EventId == eventId).ToListAsync();
+        }
+
     }
 
 }

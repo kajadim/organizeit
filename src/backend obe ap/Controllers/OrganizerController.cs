@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using backend_obe_ap.Services;
+using backend_obe_ap.DTOs;
 
 namespace backend_obe_ap.Controllers
 {
@@ -10,11 +11,11 @@ namespace backend_obe_ap.Controllers
     [Route("api/organizers")]
     public class OrganizersController : ControllerBase
     {
-        private readonly OrganizerService _organizerServise;
+        private readonly OrganizerService _organizerService;
 
         public OrganizersController(OrganizerService organizerService)
         {
-            _organizerServise = organizerService;
+            _organizerService = organizerService;
         }
 
         [HttpGet("{id}")]
@@ -23,11 +24,24 @@ namespace backend_obe_ap.Controllers
             if (!ObjectId.TryParse(id, out var objectId))
                 return BadRequest(new { message = "Invalid organizer id format." });
             
-            var organizer = await _organizerServise.GetById(id);
+            var organizer = await _organizerService.GetById(id);
             if (organizer == null)
                 return NotFound(new { message = "Organizer not found or invalid ID." });
 
             return Ok(organizer);
+        }
+        [HttpGet("{organizerId}/sales-summary")]
+        public async Task<ActionResult<SalesSummaryView>> GetSalesSummary(string organizerId)
+        {
+            var summary = await _organizerService.GetSalesSummaryAsync(organizerId);
+
+            var dto = new SalesSummaryView
+            {
+                TicketsSold = summary.TicketsSold,
+                TotalIncome = summary.TotalIncome
+            };
+
+            return Ok(dto);
         }
 
     }
