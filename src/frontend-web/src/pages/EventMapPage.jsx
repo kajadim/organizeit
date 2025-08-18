@@ -215,68 +215,72 @@ export default function EventMapPage()
 
                                 {(() => {
                                 const list = getResourcesForSubevent(selected.data.id || selected.data._id);
+                                
                                 if (!list.length) return null;
 
                                 const r = list[Math.min(resIndex, list.length - 1)];
+                                const showPager = list.length > 1;
 
                                 return (
-                                    <div>
+                                <div>
                                     <div className="eventmap-info-section" style={{ marginTop: 10, marginBottom: 8 }}>
-                                        <b>Resources:</b>
+                                    <b>Resources:</b>
                                     </div>
 
+                                    {showPager && (
                                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                                    <button
-                            type="button"
-                            onClick={() => setResIndex(i => (i > 0 ? i - 1 : list.length - 1))}
-                            style={{
-                                padding: "6px 10px",
-                                fontSize: 14,
-                                background: "#e5e8fa",
-                                color: "#2a33b8",
-                                border: "1px solid #d7def5",
-                                borderRadius: 8,
-                                fontWeight: 600,
-                                cursor: "pointer"
-                            }}
-                            >
-                            ‹ Prev
-                            </button>
+                                        <button
+                                        type="button"
+                                        onClick={() => setResIndex(i => (i > 0 ? i - 1 : list.length - 1))}
+                                        style={{
+                                            padding: "6px 10px",
+                                            fontSize: 14,
+                                            background: "#e5e8fa",
+                                            color: "#2a33b8",
+                                            border: "1px solid #d7def5",
+                                            borderRadius: 8,
+                                            fontWeight: 600,
+                                            cursor: "pointer"
+                                        }}
+                                        >
+                                        ‹ Prev
+                                        </button>
 
-                            <div style={{ fontWeight: 700, color: "#294bbd" }}>
-                            {resIndex + 1} / {list.length}
-                            </div>
+                                        <div style={{ fontWeight: 700, color: "#294bbd" }}>
+                                        {resIndex + 1} / {list.length}
+                                        </div>
 
-                            <button
-                            type="button"
-                            onClick={() => setResIndex(i => (i + 1) % list.length)}
-                            style={{
-                                padding: "6px 10px",
-                                fontSize: 14,
-                                background: "#e5e8fa",
-                                color: "#2a33b8",
-                                border: "1px solid #d7def5",
-                                borderRadius: 8,
-                                fontWeight: 600,
-                                cursor: "pointer"
-                            }}
-                            >
-                            Next ›
-                            </button>
+                                        <button
+                                        type="button"
+                                        onClick={() => setResIndex(i => (i + 1) % list.length)}
+                                        style={{
+                                            padding: "6px 10px",
+                                            fontSize: 14,
+                                            background: "#e5e8fa",
+                                            color: "#2a33b8",
+                                            border: "1px solid #d7def5",
+                                            borderRadius: 8,
+                                            fontWeight: 600,
+                                            cursor: "pointer"
+                                        }}
+                                        >
+                                        Next ›
+                                        </button>
                                     </div>
+                                    )}
 
                                     <div className="resource-list-item">
-                                        <div className="res-line">
+                                    <div className="res-line">
                                         <span className="res-type">{r.resourceType}</span>
                                         <span className="res-desc"> — {r.resourceDescription}</span>
                                         <span className="res-amt"> (<b>{r.amount}</b>)</span>
-                                        </div>
-                                        <div className="res-meta">
+                                    </div>
+                                    <div className="res-meta">
                                         <span><b>Start:</b> {formatDateTime(r.dateFrom, r.timeFrom)}</span>
                                         <span><b>End:</b> {formatDateTime(r.dateTo, r.timeTo)}</span>
-                                        </div>
                                     </div>
                                     </div>
+                                </div>
                                 );
                                 })()}
                             </div>

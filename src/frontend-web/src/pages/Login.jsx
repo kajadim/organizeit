@@ -83,7 +83,14 @@ export default function Login() {
         Password: values.password,
       };
 
-      const res = await api.post('/auth/login', payload);
+      const res = await api.post('/auth/login', payload, {
+        validateStatus: (s) => s < 500,
+      });
+
+    if (res.status === 401) {
+      setApiError('Invalid email or password.');
+      return;
+    }
 
       const token = res?.data?.token;
       const role = (res?.data?.role || 'organizer').toLowerCase();
@@ -101,7 +108,6 @@ export default function Login() {
 
     }
     catch (err) {
-      console.error("Login error details:", err);
       const msg =
         err?.response?.data?.message ||
         err?.response?.data ||

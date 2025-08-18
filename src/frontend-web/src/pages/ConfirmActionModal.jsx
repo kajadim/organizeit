@@ -14,14 +14,15 @@ export default function ConfirmActionModal({
   variant = "danger", // "danger" | "primary"
   closeOnBackdrop = true,
 }) {
-  if (!open) return null;
 
-  // ESC da zatvori
   useEffect(() => {
+    if (!open) return;               
     const onKey = (e) => e.key === "Escape" && onCancel?.();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  }, [open, onCancel]);   
+
+  if (!open) return null; 
 
   const body = (
     <div

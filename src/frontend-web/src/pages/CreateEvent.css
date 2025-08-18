@@ -72,17 +72,9 @@ body, html, #root {
 }
 
 .error-message {
+  width: 1150px;
   background: #ffebee;
   color: #b71c1c;
-  padding: 7px 12px;
-  margin-bottom: 12px;
-  border-radius: 4px;
-  font-weight: bold;
-}
-
-.success-msg {
-  background: #e6fae8;
-  color: #2b783c;
   padding: 7px 12px;
   margin-bottom: 12px;
   border-radius: 4px;
@@ -259,7 +251,7 @@ textarea {
   border: 1px solid #d9dbe0;
   box-shadow: 0 4px 18px rgba(110,110,170,0.08);
   padding: 28px 36px 22px 36px;
-  margin-bottom: 32px;
+  margin-bottom: 12px;
   max-width: 1150px;
   overflow-x: auto;
 }

@@ -53,6 +53,22 @@ function ReadOnlyPinMap({ center }) {
   );
 }
 
+function fmtDate(d) {
+  if (!d) return "-";
+  const [y, m, day] = d.split("T")[0].split("-");
+  return `${day}.${m}.${y}.`;
+}
+
+function fmtTime(t) {
+  if (!t) return "--:--";
+  const [h, m] = t.split(":");
+  return `${h.padStart(2, "0")}:${m.padStart(2, "0")}h`;
+}
+
+function fmtRange(dateFrom, dateTo, timeFrom, timeTo) {
+  return `${fmtDate(dateFrom)} ${fmtTime(timeFrom)} – ${fmtDate(dateTo)} ${fmtTime(timeTo)}`;
+}
+
 function toAmPm(time) {
   if (!time) return "";
   let [h, m] = time.split(":");
@@ -61,7 +77,6 @@ function toAmPm(time) {
   let h12 = h % 12 || 12;
   return `${h12}:${m} ${ampm}`;
 }
-
 
 export default function ResourceReservationPage({
   open,
@@ -172,13 +187,6 @@ export default function ResourceReservationPage({
 
   if (!open) return null;
 
-  function formatDate(dateStr) {
-    if (!dateStr) return "-";
-    let parts = typeof dateStr === "string" ? dateStr.split("T")[0].split("-") : [];
-    if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}.`;
-    return dateStr;
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -278,8 +286,31 @@ export default function ResourceReservationPage({
           </div>
         </div>
         <div className="rrp-eventinfo">
-          <span><b>Event:</b> {eventName}</span>
-          <span><b>Date:</b> {formatDate(eventStartDate)} – {formatDate(eventEndDate)}</span>
+          {selectedSubevent ? (
+            <>
+              <span><b>Subevent:</b> {selectedSubevent.name}</span>
+              <span>
+                <b>Date and time:</b> {fmtRange(
+                  selectedSubevent.dateFrom,
+                  selectedSubevent.dateTo,
+                  selectedSubevent.timeFrom,
+                  selectedSubevent.timeTo
+                )}
+              </span>
+            </>
+          ) : (
+            <>
+              <span><b>Main event:</b> {eventName}</span>
+              <span>
+                <b>Date and time:</b> {fmtRange(
+                  eventStartDate,
+                  eventEndDate,
+                  eventStartTime,
+                  eventEndTime
+                )}
+              </span>
+            </>
+          )}
         </div>
 
         <div className="rrp-maincontent">
@@ -376,7 +407,7 @@ export default function ResourceReservationPage({
               <input type="checkbox" checked={isFree} onChange={e => setIsFree(e.target.checked)} disabled={!isForPurchase} />
               {" "}Resource is free (for users)
             </label>
-            <input type="number" step="0.01" placeholder="Price (RSD)" value={price} onChange={e => setPrice(e.target.value)} disabled={!isForPurchase || isFree} style={{ width: 120, marginLeft: 18, opacity: (!isForPurchase || isFree) ? 0.65 : 1 }} />
+            <input type="number" step="0.01" placeholder="Price ($)" value={price} onChange={e => setPrice(e.target.value)} disabled={!isForPurchase || isFree} style={{ width: 120, marginLeft: 18, opacity: (!isForPurchase || isFree) ? 0.65 : 1 }} />
           </div>
           {error && <div className="rrp-error">{error}</div>}
           <div className="rrp-actions">
