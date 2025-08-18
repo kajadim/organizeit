@@ -137,21 +137,15 @@ const disableCancel = canceling || locked;
   }, [event, tab]);
 
   useEffect(() => {
-    console.log("confirmDeleteReservation:", confirmDeleteReservation);
-  console.log("confirmDeleteReservation?._id:", confirmDeleteReservation?._id);
-  console.log("confirmDeleteReservation?.isForPurchase:", confirmDeleteReservation?.isForPurchase);
-  if ( confirmDeleteReservation?.reservationId  && confirmDeleteReservation.isForPurchase) {
-    api
-      .get(`/user/user-reservation-count/${confirmDeleteReservation.reservationId }`)
-      .then((res) => setUserReservationCount(res.data))
-      .catch(() => setUserReservationCount(0));
-
-      console.log(confirmDeleteReservation.reservationId);
-      
-  } else {
-    setUserReservationCount(0);
-  }
-}, [confirmDeleteReservation]);
+    if ( confirmDeleteReservation?.reservationId  && confirmDeleteReservation.isForPurchase) {
+      api
+        .get(`/user/user-reservation-count/${confirmDeleteReservation.reservationId }`)
+        .then((res) => setUserReservationCount(res.data))
+        .catch(() => setUserReservationCount(0));        
+    } else {
+      setUserReservationCount(0);
+    }
+  }, [confirmDeleteReservation]);
 
 async function handleCancelEvent() {
   if (!event) return;
@@ -159,8 +153,15 @@ async function handleCancelEvent() {
     setApiError("");
     setCanceling(true);
     await api.post(`/events/${eventId}/cancel`);
-    // odmah lokalno obeleži kao cancelovan
+    
     setEvent(prev => (prev ? { ...prev, isCanceled: true } : prev));
+
+    const [supplierRes, reservationsRes] = await Promise.all([
+      api.get(`/resourcereservation/suppliers-with-available-resources`),
+      api.get(`/resourcereservation/event/${eventId}`)
+    ]);
+    setSuppliers(supplierRes.data);
+    setResources(reservationsRes.data);
   } catch (err) {
     setApiError(err.response?.data || "Failed to cancel event.");
   } finally {
@@ -184,37 +185,38 @@ async function handleDeleteEvent() {
 
 
   async function handleAddResource({
-    resourceId, amount, location, latitude, longitude, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
-  }) {
-    setApiError("");
-    try {
-      await api.post("/resourcereservation/reserve", {
-        eventId,
-        resourceId,
-        amount,
-        location,
-        latitude,
-        longitude,
-        timeFrom,
-        timeTo,
-        subeventId: subeventId || null,
-        dateFrom,
-        dateTo,
-        isForPurchase,
-        isFree,
-        price
-      });
-      setShowResourcePage(false);
-      const [supplierRes, reservationsRes] = await Promise.all([
-        api.get(`/resourcereservation/suppliers-with-available-resources`),
-        api.get(`/resourcereservation/event/${eventId}`)
-      ]);
-      setSuppliers(supplierRes.data);
-      setResources(reservationsRes.data);
-    } catch (err) {
-      setApiError(err.response?.data?.title || "Failed to reserve resource.");
+      resourceId, amount, location, latitude, longitude, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
+    }) 
+    {
+      setApiError("");
+      try {
+        await api.post("/resourcereservation/reserve", {
+          eventId,
+          resourceId,
+          amount,
+          location,
+          latitude,
+          longitude,
+          timeFrom,
+          timeTo,
+          subeventId: subeventId || null,
+          dateFrom,
+          dateTo,
+          isForPurchase,
+          isFree,
+          price
+        });
+        setShowResourcePage(false);
+        const [supplierRes, reservationsRes] = await Promise.all([
+          api.get(`/resourcereservation/suppliers-with-available-resources`),
+          api.get(`/resourcereservation/event/${eventId}`)
+        ]);
+        setSuppliers(supplierRes.data);
+        setResources(reservationsRes.data);
+      } catch (err) {
+        setApiError(err.response?.data?.title || "Failed to reserve resource.");
+      }
     }
-  }
 
   const getSubeventName = (subeventId) => {
     if (!subeventId) return "Main event";
@@ -226,7 +228,6 @@ async function handleDeleteEvent() {
     const supplierRes = await api.get(`/resourcereservation/suppliers-with-available-resources`);
     setSuppliers(supplierRes.data);
   };
-
 
   const fetchSubevents = async () => {
     const res = await api.get(`/subevent/by-event/${eventId}`);
@@ -347,7 +348,6 @@ async function handleDeleteEvent() {
                 </button>
               </div>
               <div>
-              {/* Cancel pokaži samo ako event još nije cancelovan */}
               <button
                 className="cancel-btn"
                 disabled={disableCancel}
@@ -357,10 +357,6 @@ async function handleDeleteEvent() {
                 {canceling ? "Cancelling..." : "Cancel event"}
               </button>
 
-
-              {/* Delete prikaži SAMO kad canDelete === true.
-                  VAŽNO: nemoj ga vezivati za `locked`, jer je locked=true i za Ended/Canceled,
-                  a baš tada želimo da delete radi. */}
               <button
                 className="event-trash-btn"
                 disabled={disableDelete}
@@ -368,7 +364,7 @@ async function handleDeleteEvent() {
                 title={
                   canDelete
                     ? "Delete event"
-                    : "Have to be Canceled ili Ended to delete"
+                    : "Have to be Canceled or Ended to delete!"
                 }
               >
                 {deleting ? "..." : <FaTrash />}

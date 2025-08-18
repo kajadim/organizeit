@@ -85,12 +85,15 @@
   flex: 2 1 0%;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 
 .map {
   flex: 1;
   width: 100%;
   border-radius: 16px;
+  height: 100%;
+  min-height: 420px; 
 }
 
 .eventmap-info-card {
@@ -111,7 +114,19 @@
   height: 100%;
   line-height: 1.7;      
   letter-spacing: 0.03em;  
-  min-height: 460px;       
+  min-height: 460px;
+  overflow: auto;
+  scrollbar-width: thin;         
+}
+
+.eventmap-info-card::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.eventmap-info-card::-webkit-scrollbar-thumb {
+  background: #c7d2fe;
+  border-radius: 8px;
 }
 
 .eventmap-info-card h2 {
@@ -237,4 +252,9 @@
   gap: 14px;
   font-size: 14px;
   color: #2a2d5e;
+}
+
+.eventmap-content {
+  height: calc(100vh - 68px - 76px);
+  align-items: stretch; 
 }

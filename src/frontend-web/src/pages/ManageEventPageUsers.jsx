@@ -58,7 +58,7 @@ const ManageEventPageUsers = ({ eventId, isFreeEvent }) => {
           {users.map((user) => (
             <li key={user.userId} className="user-card">
               <div className="user-left">
-                <div className="user-name">{user.name} {user.surname}</div>
+                <div className="user-name">{user.name} {user.surname == "-" ? "" : user.surname}</div>
                 <div className="user-email">{user.email}</div>
                 {user.resources && user.resources.length > 0 && (
                   <div className="user-reservation-row">

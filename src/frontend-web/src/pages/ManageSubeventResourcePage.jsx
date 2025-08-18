@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../api";
-import { FaArrowLeft, FaTrash, FaEdit, FaBox, FaLightbulb, FaTruck } from "react-icons/fa";
+import { FaArrowLeft, FaTrash, FaEdit } from "react-icons/fa";
 import Loader from "./Loader";
 import EditResourceModal from "./EditResourceModal";
 import "./ManageSubeventResourcePage.css"
@@ -41,41 +41,45 @@ export default function ManageSubeventResourcePage() {
   const nowBg = useMemo(() => nowBelgradeStrings(), []);
   const locked = useMemo(() => isEventLocked(parentEvent, nowBg), [parentEvent, nowBg]);
 
-const resourceTypes = useMemo(() => {
-  const set = new Set();
-  (suppliers || []).forEach(s => {
-    // u zavisnosti kako API vraća polja:
-    const list = s.resources || s.Resources || [];
-    list.forEach(r => {
-      const t = r?.type ?? r?.Type ?? r?.resourceType ?? r?.ResourceType;
-      if (t) set.add(t);
+  const resourceTypes = useMemo(() => {
+    const set = new Set();
+    (suppliers || []).forEach(s => {
+      // u zavisnosti kako API vraća polja:
+      const list = s.resources || s.Resources || [];
+      list.forEach(r => {
+        const t = r?.type ?? r?.Type ?? r?.resourceType ?? r?.ResourceType;
+        if (t) set.add(t);
+      });
     });
-  });
-  return Array.from(set);
-}, [suppliers]);
+    return Array.from(set);
+  }, [suppliers]);
 
   useEffect(() => {
-  async function fetchAll() {
-    setLoading(true);
-    const [evtRes, subRes, supRes, resRes] = await Promise.all([
-      api.get(`/events/${eventId}`),                              // parent event -> za status/lock
-      api.get(`/subevent/${subeventId}`),                         // detalji subeventa
-      api.get(`/resourcereservation/suppliers-with-available-resources`),
-      api.get(`/resourcereservation/by-subevent/${subeventId}`)
-    ]);
-    setParentEvent(evtRes.data);
-    setSubevent(subRes.data);
-    setSuppliers(supRes.data);
-    setResources(
-      resRes.data.map(r => ({
-        ...r,
-        reservationId: r.reservationId || r.ReservationId || r._id || r.id
-      }))
-    );
-    setLoading(false);
-  }
-  fetchAll();
-}, [eventId, subeventId]);
+    async function fetchAll() {
+      setLoading(true);
+      try {
+        const [evtRes, subRes, supRes, resRes] = await Promise.all([
+          api.get(`/events/${eventId}`),                              // parent event -> za status/lock
+          api.get(`/subevent/${subeventId}`),                         // detalji subeventa
+          api.get(`/resourcereservation/suppliers-with-available-resources`),
+          api.get(`/resourcereservation/by-subevent/${subeventId}`)
+        ]);
+        setParentEvent(evtRes.data);
+        setSubevent(subRes.data);
+        setSuppliers(supRes.data);
+        setResources(
+          resRes.data.map(r => ({
+            ...r,
+            reservationId: r.reservationId || r.ReservationId || r._id || r.id
+          }))
+        );
+      } catch (err) {
+        console.error(err);
+      }
+      setLoading(false);
+    }
+    fetchAll();
+  }, [eventId, subeventId]);
 
 
   async function handleAddResource({

@@ -29,7 +29,22 @@ function getCityFromAddress(address) {
   );
 }
 
-function CircleSelector({ center, setCenter, radius, setRadius, onMapClick }) {
+function todayLocalISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function nowHHMM() {
+  const d = new Date();
+  const h = String(d.getHours()).padStart(2, "0");
+  const m = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+function CircleSelector({ center, setCenter, radius, onMapClick }) {
   useMapEvents({
     click(e) {
       setCenter({ lat: e.latlng.lat, lng: e.latlng.lng });
@@ -75,23 +90,28 @@ export default function CreateEvent() {
   const [zoneRadius, setZoneRadius] = useState(300);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
-  const [success, setSuccess] = useState("");
-  const todayISO = new Date().toISOString().split("T")[0];
+  const [todayISO, setTodayISO] = useState(() => todayLocalISO());
+  const [nowTime, setNowTime] = useState(() => nowHHMM());
   const [searchValue, setSearchValue] = useState("");
-
-  const [searchFocused, setSearchFocused] = useState(false);
-
   const [imageFile, setImageFile] = useState(null);
   const fileInputRef = useRef(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [imageError, setImageError] = useState("");
-
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     return () => {
       if (imagePreview?.startsWith("blob:")) URL.revokeObjectURL(imagePreview);
     };
   }, [imagePreview]);
+
+   useEffect(() => {
+    const intId = setInterval(() => {
+      setNowTime(nowHHMM());
+      setTodayISO(todayLocalISO());
+    }, 60 * 1000);
+    return () => clearInterval(intId);
+  }, []);
 
   const validateImage = (file) => {
     if (!file) return "No file selected.";
@@ -231,23 +251,31 @@ export default function CreateEvent() {
       }
     }
 
+    const startDT = new Date(`${form.startDate}T${form.startTime}`);
+    const now = new Date();
+    if (startDT < now) {
+      errors.startTime = "Start cannot be in the past.";
+    }
+
     return errors;
   };
 
   const handleSubmit = async (e) => {
 
     e.preventDefault();
+    if (submitting) return;
 
     const errors = validateFields();
 
     setFieldErrors(errors);
-
+    
     if (Object.keys(errors).length > 0) {
       setError("Fill all required fields correctly.");
       return;
     }
 
     setError("");
+    setSubmitting(true);
     
     try {
       const fd = new FormData();
@@ -285,10 +313,11 @@ export default function CreateEvent() {
         }));
         await api.post("/ticket-types", ticketPayloads);
       }
-      setSuccess("Event created!");
-      setTimeout(() => navigate(`/organizer/${id}`), 1200);
+      navigate(`/organizer/${id}`);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create event.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -303,12 +332,10 @@ export default function CreateEvent() {
       </div>
 
       <div className="create-event-container">
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="card">
             <div className="section-title">Basic information</div>
             <div className="section-desc">Enter basic information about the event</div>
-            {error && <div className="error-message">{error}</div>}
-            {success && <div className="success-msg">{success}</div>}
 
             <div className="basic-grid">
               <div className="input-group">
@@ -440,7 +467,7 @@ export default function CreateEvent() {
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">Start time</label>
-                    <input name="startTime" className="time-input" type="time" value={form.startTime} onChange={handleChange} />
+                    <input name="startTime" className="time-input" type="time" value={form.startTime} min={form.startDate === todayISO ? nowTime : undefined} onChange={handleChange} />
                     {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
                   </div>
                   <div className="date-time-col">
@@ -634,9 +661,12 @@ export default function CreateEvent() {
               </table>
             </div>
           )}
+          {error && <div className="error-message">{error}</div>}
           <div className="form-actions">
             <button type="button" className="cancel-btn" onClick={() => navigate(`/organizer/${id}`)}>Cancel</button>
-            <button type="submit" className="create-btn">Create new event</button>
+            <button type="submit" className="create-btn" disabled={submitting}>
+              {submitting ? "Creating..." : "Create new event"}
+            </button>
           </div>
         </form>
       </div>

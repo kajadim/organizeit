@@ -100,6 +100,10 @@ namespace backend_obe_ap.Controllers
             if (!successUserRefund)
                 return BadRequest("Failed to refund.");
 
+            var deletedRes = await _resourceReservationService.DeleteByEventId(id);
+            if (!deletedRes)
+                return BadRequest("Failed to delete resource reservations.");
+
             bool successUser = await _userService.NotifyUsersAboutCancelEvent(ev);
             if (!successUser)
                 return BadRequest("Failed to notify users.");
@@ -114,10 +118,6 @@ namespace backend_obe_ap.Controllers
             var deleted = await _eventService.Delete(id);
             if (!deleted)
                 return BadRequest("Event can be deleted only if it is cancelled or already ended.");
-
-            var deletedRes = await _resourceReservationService.DeleteByEventId(id);
-            if (!deletedRes)
-                return BadRequest("Failed to delete resource reservations.");
 
             var deletedTic = await _ticketTypeService.DeleteByEventId(id);
             if (!deletedTic)
