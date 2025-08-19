@@ -262,3 +262,142 @@ button:disabled {
   cursor: not-allowed;
   pointer-events: none;
 }
+
+@media (max-width: 1100px) {
+  .resource-actions2 {
+    position: static !important;
+    top: auto; right: auto; transform: none !important;
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 10px;
+  }
+}
+
+@media (max-width: 992px) {
+  .subevent-resource-header {
+    padding: 10px 16px 10px 10px;
+    gap: 12px;
+  }
+  .subevent-name-title { font-size: 1.6rem; }
+  .subevent-header-location { font-size: 1rem; }
+
+  .subevent-header-info { min-width: 0; }
+  .subevent-name-title,
+  .subevent-header-location {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .resource-card { padding: 18px 16px 12px; }
+  .resource-main { gap: 12px; font-size: 1.07rem; }
+  .resource-info { gap: 16px; font-size: 0.98rem; }
+}
+
+@media (max-width: 768px) {
+  .subevent-resource-header {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 0;               
+  }
+
+  .subevent-back-btn { padding: 6px 8px; font-size: 1.5rem; }
+
+  .subevent-header-info {
+    order: 2;
+    flex: 1 1 100%;
+    display: flex; flex-direction: column;
+    gap: 2px;
+  }
+  .subevent-name-title { font-size: 1.35rem; margin-bottom: 0; }
+  .subevent-header-location { font-size: 0.98rem; }
+
+  .subevent-resource-header .add-resource-btn {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .subevent-resources-container {
+    padding: 14px 12px 28px;
+    border-radius: 10px;
+  }
+  .event-resources-title { font-size: 1.2rem; }
+  .event-resources-sub { font-size: 0.95rem; margin-bottom: 14px; }
+
+  .resource-card { padding: 16px 12px 10px; }
+  .resource-main { gap: 10px; font-size: 1.02rem; }
+  .resource-info { gap: 12px; font-size: 0.95rem; }
+
+  .resource-edit-btn,
+  .resource-delete-btn {
+    padding: 10px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .parent-wrapper { padding-bottom: 20px; }
+
+  .subevent-resource-header {
+    gap: 8px;
+  }
+  .subevent-name-title { font-size: 1.22rem; }
+  .subevent-header-location { font-size: 0.92rem; }
+
+  .subevent-resources-container {
+    padding: 12px 10px 22px;
+  }
+
+  .resource-card { padding: 14px 10px 10px; }
+  .resource-info { gap: 10px; font-size: 0.93rem; }
+}
+
+@media (max-width: 380px) {
+  .subevent-resource-header { padding: 8px; }
+  .subevent-name-title { font-size: 1.12rem; }
+  .subevent-header-location { font-size: 0.88rem; }
+
+  .subevent-resources-container { padding: 10px 8px 18px; }
+  .resource-card { padding: 12px 8px 8px; }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .subevent-resource-header .add-resource-btn { font-size: 16px; }
+  .resource-edit-btn, .resource-delete-btn { font-size: 16px; }
+}
+
+@media (max-width: 1000px) {
+  .subevent-resources-container {
+    margin: 0 16px 28px 16px;  
+  }
+}
+
+@media (max-width: 576px) {
+  .subevent-resources-container {
+    margin: 0 12px 22px 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .subevent-resources-container {
+    margin: 0 8px 18px 8px;
+  }
+}
+
+.subevent-header-info { 
+  min-width: 0;                
+}
+
+.subevent-header-location {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: break-word;       
+  overflow-wrap: anywhere;     
+  display: block;              
+}
+
+@media (max-width: 700px) {
+  .subevent-resource-header { align-items: flex-start; }
+  .subevent-header-info { flex: 1 1 100%; }
+  .subevent-header-location { margin-top: 2px; }
+}

@@ -118,3 +118,94 @@
 .free-event-text {
   user-select: none;
 }
+
+@media (max-width: 1200px) {
+  .tickets-tab-container { padding: 18px; }
+  .tickets-summary { gap: 16px; }
+  .summary-box { padding: 14px 18px; }
+  .summary-box .value { font-size: 1.6rem; }
+}
+
+@media (max-width: 992px) {
+  .tickets-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .summary-box { padding: 14px 16px; }
+  .summary-box .label { font-size: 0.86rem; }
+  .summary-box .value { font-size: 1.45rem; }
+
+  .ticket-item { padding: 14px 16px; }
+  .ticket-type, .ticket-income { font-size: 1.1rem; }
+  .ticket-details { font-size: 0.82rem; }
+  .income-subtext { font-size: 0.7rem; }
+}
+
+@media (max-width: 768px) {
+  .tickets-tab-container { padding: 16px; }
+
+  .tickets-summary {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .summary-box { padding: 12px 14px; }
+  .summary-icon { margin-bottom: 6px; }
+  .summary-box .label { font-size: 0.84rem; }
+  .summary-box .value { font-size: 1.35rem; }
+
+  .ticket-item {
+    padding: 12px 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .ticket-info { width: 100%; }
+  .ticket-income {
+    width: 100%;
+    align-items: flex-start;
+    text-align: left;
+    font-size: 1.05rem;
+  }
+  .income-subtext { text-align: left; }
+
+  .ticket-type,
+  .ticket-details {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 576px) {
+  .tickets-tab-container { padding: 14px; }
+
+  .tickets-summary {
+    grid-template-columns: 1fr;
+  }
+  .summary-box { padding: 10px 12px; }
+  .summary-box .label { font-size: 0.82rem; }
+  .summary-box .value { font-size: 1.25rem; }
+
+  .ticket-type { font-size: 1rem; }
+  .ticket-details { font-size: 0.8rem; }
+  .ticket-income { font-size: 1rem; }
+
+  .free-event-registered {
+    padding: 18px 14px;
+    font-size: 1.05rem;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tickets-summary { grid-template-columns: 1fr; }
+  .summary-box .value { font-size: 1.15rem; }
+
+  .ticket-item { padding: 10px 12px; }
+  .ticket-type { font-size: 0.95rem; }
+  .ticket-details { font-size: 0.78rem; }
+  .income-subtext { font-size: 0.68rem; }
+}

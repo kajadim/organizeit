@@ -238,8 +238,8 @@ body, html {
 .event-list-card .event-name-row {
   display: flex;
   align-items: center;
-  gap: 8px;              /* mali razmak između imena i bedža */
-  justify-content: flex-start;  /* umesto space-between */
+  gap: 8px;            
+  justify-content: flex-start;
 }
 
 .event-list-card .event-title {
@@ -280,7 +280,6 @@ body, html {
   background: #2340d3;
 }
 
-/* Status badges */
 .badge {
   padding: 4px 10px;
   border-radius: 9999px;
@@ -294,7 +293,7 @@ body, html {
 }
 .event-list-card .event-title.with-badge .badge {
   --badge-h: 22px;
-  --badge-w: 86px;          /* promeni po potrebi */
+  --badge-w: 86px;          
 
   height: var(--badge-h);
   width: var(--badge-w);
@@ -303,13 +302,12 @@ body, html {
   text-align: center;
   white-space: nowrap;
 
-  /* pregazi staro flex pravilo ako postoji */
   flex: 0 0 var(--badge-w);
 }
 
 .event-list-card .event-title.with-badge .badge.red {
-  font-size: 12px;         /* isto kao green */
-  text-transform: none !important;  /* poništi uppercase */
+  font-size: 12px;         
+  text-transform: none !important; 
   letter-spacing: normal;
 }
 .badge.blue  { background: #e7efff; color: #295bec; border-color: #cfe0ff; }   /* Upcoming */
@@ -321,9 +319,194 @@ body, html {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;   /* ne prelamaj ime+badge */
+  white-space: nowrap;   
 }
 
 .event-list-card .badge {
-  flex: 0 0 auto;        /* da se bedž ne rasteže */
+  flex: 0 0 auto;     
+}
+
+.organizer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;      
+  min-width: 0;       
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;           
+}
+.main-logo2 {
+  flex: 0 0 auto;       
+  width: 60px !important;
+  height: 60px !important;
+}
+.organizer-header .logout-btn {
+  flex: 0 0 auto;      
+  white-space: nowrap;    
+}
+
+@media (max-width: 1200px) {
+  .title-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+  .add-event-btn, .calendar-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 16px;
+    font-size: 1rem;
+  }
+}
+@media (max-width: 576px) {
+  .title-actions { gap: 10px; }
+  .add-event-btn, .calendar-btn { padding: 10px 12px; font-size: 0.95rem; }
+}
+@media (max-width: 380px) {
+  .add-event-btn, .calendar-btn { padding: 9px 10px; font-size: 0.9rem; }
+}
+
+@media (max-width: 992px) {
+  .filters-row1,
+  .filters-row2,
+  .filters-row3 {
+    display: grid !important;
+    grid-template-columns: 1fr !important; 
+    gap: 12px;
+    width: 100%;
+  }
+
+  .organizer-content { padding-inline: 12px; }
+  .filters-bar { padding-inline: 12px; }
+}
+
+@media (max-width: 430px) {
+  .filters-row1 > *,
+  .filters-row2 > *,
+  .filters-row3 > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow: hidden;
+  }
+}
+
+.filters-bar .search-input,
+.filters-bar .sort-btn,
+.filters-bar select,
+.filters-bar input[type="date"],
+.filters-row3 .delete-filters-btn {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filters-bar .sort-btn,
+.filters-bar select {
+  height: 40px;
+  padding: 8px 10px;
+  line-height: 1.2;
+}
+
+@media (max-width: 768px) {
+  .filters-bar .sort-btn,
+  .filters-bar select,
+  .filters-bar input[type="date"] {
+    height: 38px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 430px) {
+  .filters-bar .sort-btn,
+  .filters-bar select,
+  .filters-bar input[type="date"] {
+    height: 36px;
+    padding: 5px 8px;
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .filters-bar .sort-btn,
+  .filters-bar select,
+  .filters-bar input[type="date"],
+  .filters-bar .search-input {
+    font-size: 16px;        
+    height: 40px;             
+    padding: 8px 10px;
+  }
+
+  @media (max-width: 992px) {
+    .filters-bar .search-input,
+    .filters-bar .sort-btn,
+    .filters-bar select,
+    .filters-bar input[type="date"],
+    .filters-row3 .delete-filters-btn {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      display: block;
+    }
+  }
+
+  .filters-bar {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  .filters-bar .sort-btn,
+  .filters-bar select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-position: right 10px center;
+    background-repeat: no-repeat;
+  }
+}
+
+@media (pointer: coarse) {
+  .filters-bar .search-input,
+  .filters-bar .sort-btn,
+  .filters-bar select,
+  .filters-bar input[type="date"],
+  .filters-row3 .delete-filters-btn,
+  .add-event-btn, .calendar-btn,
+  .organizer-header .logout-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 576px) {
+  .title-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .add-event-btn,
+  .calendar-btn {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+
+    padding: 0 12px !important;
+
+    font-size: 16px !important;   
+    line-height: 1 !important;
+    box-sizing: border-box;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    white-space: nowrap;
+  }
 }

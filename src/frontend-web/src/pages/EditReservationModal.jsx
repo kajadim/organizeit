@@ -12,6 +12,16 @@ function getDistance(a, b) {
   return Math.sqrt(dLat * dLat + x * x) * R;
 }
 
+const normDate = (d) => (d || "").split("T")[0] || "";
+const normTime = (t) => (t || "").slice(0, 5) || "";
+const samePin = (a, b) => {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  const eps = 1e-6;
+  return Math.abs(Number(a.lat) - Number(b.lat)) < eps &&
+         Math.abs(Number(a.lng) - Number(b.lng)) < eps;
+};
+
 function PinSelector({ zoneCenter, zoneRadius, pin, setPin, setError }) {
   useMapEvents({
     click(e) {
@@ -64,48 +74,69 @@ export default function EditReservationModal({
   eventEndTime,
   resources
 }) {
-  const [amount, setAmount] = useState(reservation.amount || "");
-  const [timeFrom, setTimeFrom] = useState(reservation.timeFrom || "");
-  const [timeTo, setTimeTo] = useState(reservation.timeTo || "");
-  const [subeventId, setSubeventId] = useState(reservation.subeventId || "");
-  const [dateFrom, setDateFrom] = useState(reservation.dateFrom || "");
-  const [dateTo, setDateTo] = useState(reservation.dateTo || "");
-  const [pin, setPin] = useState(
-    reservation.latitude && reservation.longitude
-      ? { lat: reservation.latitude, lng: reservation.longitude }
-      : reservation.location && reservation.location.split(",").length === 2
-        ? {
-            lat: Number(reservation.location.split(",")[0]),
-            lng: Number(reservation.location.split(",")[1]),
-          }
-        : null
-  );
+  const orig = useMemo(() => {
+    const origPin =
+      (reservation.latitude != null && reservation.longitude != null)
+        ? { lat: Number(reservation.latitude), lng: Number(reservation.longitude) }
+        : (reservation.location && reservation.location.includes(","))
+          ? (() => {
+              const [la, ln] = reservation.location.split(",").map(Number);
+              return (isFinite(la) && isFinite(ln)) ? { lat: la, lng: ln } : null;
+            })()
+          : null;
+
+    return {
+      amount: Number(reservation.amount || 0),
+      dateFrom: normDate(reservation.dateFrom),
+      dateTo: normDate(reservation.dateTo),
+      timeFrom: normTime(reservation.timeFrom),
+      timeTo: normTime(reservation.timeTo),
+      subeventId: reservation.subeventId || "",
+      pin: origPin,
+      isForPurchase: !!reservation.isForPurchase,
+      isFree: !!reservation.isFree,
+      price: reservation.price != null ? Number(reservation.price) : null,
+    };
+  }, [reservation]);
+
+  // state (inicijalno normalizovan)
+  const [amount, setAmount] = useState(orig.amount || "");
+  const [timeFrom, setTimeFrom] = useState(orig.timeFrom);
+  const [timeTo, setTimeTo] = useState(orig.timeTo);
+  const [subeventId, setSubeventId] = useState(orig.subeventId);
+  const [dateFrom, setDateFrom] = useState(orig.dateFrom);
+  const [dateTo, setDateTo] = useState(orig.dateTo);
+  const [pin, setPin] = useState(orig.pin);
   const [error, setError] = useState("");
-  const [isForPurchase, setIsForPurchase] = useState(reservation.isForPurchase || false);
-  const [isFree, setIsFree] = useState(reservation.isFree || false);
-  const [price, setPrice] = useState(
-    reservation.price !== null && reservation.price !== undefined ? reservation.price : ""
-  );
+  const [isForPurchase, setIsForPurchase] = useState(orig.isForPurchase);
+  const [isFree, setIsFree] = useState(orig.isFree);
+  const [price, setPrice] = useState(orig.price ?? "");
+
+  useEffect(() => {
+    if (open) {
+      setAmount(orig.amount || "");
+      setTimeFrom(orig.timeFrom);
+      setTimeTo(orig.timeTo);
+      setSubeventId(orig.subeventId);
+      setDateFrom(orig.dateFrom);
+      setDateTo(orig.dateTo);
+      setPin(orig.pin);
+      setIsForPurchase(orig.isForPurchase);
+      setIsFree(orig.isFree);
+      setPrice(orig.price ?? "");
+      setError("");
+    }
+  }, [open, orig]);
 
   useEffect(() => {
     if (subeventId) {
       const sub = subevents.find(s => (s.id || s._id) === subeventId);
-      if (sub && sub.latitude && sub.longitude)
-        setPin({ lat: sub.latitude, lng: sub.longitude });
+      if (sub && sub.latitude && sub.longitude) setPin({ lat: sub.latitude, lng: sub.longitude });
       else setPin(null);
-    } 
-    else 
-    {
-      if (reservation.latitude && reservation.longitude)
-        setPin({ lat: reservation.latitude, lng: reservation.longitude });
-      else if (reservation.location && reservation.location.split(",").length === 2)
-        setPin({
-          lat: Number(reservation.location.split(",")[0]),
-          lng: Number(reservation.location.split(",")[1]),
-        });
-      else setPin(null);
+    } else {
+      setPin(orig.pin || null);
     }
-  }, [subeventId, subevents, reservation]);
+  }, [subeventId, subevents]);
 
   const selectedSubevent = subevents.find(s => (s.id || s._id) === subeventId);
   const dateMin = selectedSubevent ? selectedSubevent.dateFrom : eventStartDate;
@@ -114,12 +145,8 @@ export default function EditReservationModal({
   const timeMax = selectedSubevent ? selectedSubevent.timeTo : (eventEndTime || "23:59");
 
   const reservedExceptCurrent = resources
-  .filter(
-    r =>
-      r.resourceId === reservation.resourceId &&
-      r.reservationId !== reservation.reservationId
-  )
-  .reduce((sum, r) => sum + (r.amount || 0), 0);
+    .filter(r => r.resourceId === reservation.resourceId && r.reservationId !== reservation.reservationId)
+    .reduce((sum, r) => sum + (r.amount || 0), 0);
 
   const maxAmount = (reservation.totalAmount || 0) - reservedExceptCurrent;
 
@@ -138,15 +165,13 @@ export default function EditReservationModal({
     } else if (error && error.startsWith("Maximum allowed")) {
       setError("");
     }
-  }, [amount, maxAmount]);
+  }, [amount, maxAmount, error]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    try 
-    {
-
+    try {
       if (!amount || isNaN(amount) || Number(amount) < 1)
         return setError("Enter valid amount.");
       if (!dateFrom || !dateTo) return setError("Select date interval.");
@@ -161,7 +186,6 @@ export default function EditReservationModal({
         return setError(`Time to cannot be after ${timeMax} on the last day.`);
       if (dateFrom === dateTo && timeFrom >= timeTo)
         return setError("End time must be after start time on the same day.");
-
 
       if (!subeventId && !pin)
         return setError("You must pick a location on the event zone map.");
@@ -186,46 +210,24 @@ export default function EditReservationModal({
         Latitude: pin ? pin.lat : undefined,
         Longitude: pin ? pin.lng : undefined,
       });
-    }
-      catch (err) {
+    } catch (err) {
       console.error("Update failed", err);
       setError("Failed to update reservation");
     }
-  
   };
 
   const isChanged = useMemo(() => {
-    if (
-      Number(amount) !== Number(reservation.amount) ||
-      timeFrom !== reservation.timeFrom ||
-      timeTo !== reservation.timeTo ||
-      (subeventId || "") !== (reservation.subeventId || "") ||
-      dateFrom !== reservation.dateFrom ||
-      dateTo !== reservation.dateTo ||
-      (!subeventId &&
-        ((pin && (!reservation.location || `${pin.lat},${pin.lng}` !== reservation.location)) ||
-        (!pin && reservation.location))) ||
-      isForPurchase !== reservation.isForPurchase ||
-      isFree !== reservation.isFree ||
-      (isForPurchase && Number(price) !== Number(reservation.price))
-    ) 
-    {
-      return true;
-    }
-    return false;
-  }, [
-    amount,
-    timeFrom,
-    timeTo,
-    subeventId,
-    dateFrom,
-    dateTo,
-    pin,
-    isForPurchase,
-    isFree,
-    price,
-    reservation,
-  ]);
+    const amountChanged = Number(amount) !== orig.amount;
+    const dateChanged   = normDate(dateFrom) !== orig.dateFrom || normDate(dateTo) !== orig.dateTo;
+    const timeChanged   = normTime(timeFrom) !== orig.timeFrom || normTime(timeTo) !== orig.timeTo;
+    const subChanged    = (subeventId || "") !== (orig.subeventId || "");
+    const pinChanged    = !subeventId && !samePin(pin, orig.pin);
+    const flagsChanged  = (isForPurchase !== orig.isForPurchase) || (isFree !== orig.isFree);
+    const priceChanged  = isForPurchase ? (Number(price || 0) !== Number(orig.price || 0)) : false;
+
+    return amountChanged || dateChanged || timeChanged || subChanged || pinChanged || flagsChanged || priceChanged;
+  }, [amount, dateFrom, dateTo, timeFrom, timeTo, subeventId, pin, isForPurchase, isFree, price, orig]);
+
   return (
     <div className="ermodal-bg">
       <div className="ermodal-container">
@@ -313,7 +315,7 @@ export default function EditReservationModal({
             <button type="button" className="ermodal-btn ermodal-cancel" onClick={onClose}>Cancel</button>
             <button type="submit" className="ermodal-btn ermodal-save" disabled={!isChanged}>
               Save
-            </button>          
+            </button>
           </div>
         </form>
       </div>
