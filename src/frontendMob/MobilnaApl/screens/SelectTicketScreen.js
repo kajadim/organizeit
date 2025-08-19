@@ -154,9 +154,7 @@ export default function BuyTicketScreen() {
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() =>
-              navigation.goBack()
-            }
+            onPress={() => navigation.goBack()}
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
@@ -409,7 +407,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginHorizontal: 20,
-    marginBottom: 10,
+    marginBottom: 14,
     marginTop: 20,
   },
   buyText: { color: "#fff", fontWeight: "bold", fontSize: 16 },

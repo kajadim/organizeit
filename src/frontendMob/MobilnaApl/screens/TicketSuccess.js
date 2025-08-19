@@ -8,14 +8,21 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { API_URL } from "@env";
+
 const { width } = Dimensions.get("window");
 
 export default function TicketSuccess() {
   const navigation = useNavigation();
   const route = useRoute();
+
   // Podaci iz params
-  const { eventName, eventDate, totalPrice } = route.params || {};
+  const {
+    eventName,
+    eventDate,
+    totalPrice,
+    purchasedTickets = [],
+    purchasedResources = [],
+  } = route.params || {};
 
   return (
     <View style={styles.container}>
@@ -44,13 +51,45 @@ export default function TicketSuccess() {
               <Text style={styles.detailLabel}>DATE:</Text>{" "}
               {eventDate || "22.07.2025."}
             </Text>
+
             <Text style={styles.detailItem}>
               <Text style={styles.detailLabel}>EVENT NAME:</Text>{" "}
               {eventName || "Summer Festival"}
             </Text>
+
+            {/* (Opcionalno) da se prikazu i karte 
             <Text style={styles.detailItem}>
-              <Text style={styles.detailLabel}>RESOURCES:</Text> None
+              <Text style={styles.detailLabel}>TICKETS:</Text>{" "}
+              {purchasedTickets.length === 0 ? "None" : ""}
             </Text>
+            {purchasedTickets.length > 0 && (
+              <View style={{ marginTop: 6, marginLeft: 4 }}>
+                {purchasedTickets.map((t) => (
+                  <Text key={t.id} style={styles.detailItem}>
+                    • {t.type} x{t.quantity} = $
+                    {(t.price * t.quantity).toFixed(2)}
+                  </Text>
+                ))}
+              </View>
+            )}
+            */}
+
+            {/*Resursi*/}
+            <Text style={styles.detailItem}>
+              <Text style={styles.detailLabel}>RESOURCES:</Text>{" "}
+              {purchasedResources.length === 0 ? "None" : ""}
+            </Text>
+            {purchasedResources.length > 0 && (
+              <View style={{ marginTop: 6, marginLeft: 4 }}>
+                {purchasedResources.map((r) => (
+                  <Text key={r.id} style={styles.detailItem}>
+                    • {r.name} x{r.quantity} = $
+                    {(r.price * r.quantity).toFixed(2)}
+                  </Text>
+                ))}
+              </View>
+            )}
+
             <Text style={styles.detailItem}>
               <Text style={styles.detailLabel}>PRICE:</Text> ${totalPrice ?? 25}
             </Text>

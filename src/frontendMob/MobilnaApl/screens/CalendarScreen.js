@@ -66,7 +66,7 @@ const CalendarScreen = () => {
       setMarkedDates(marks);
       setEvents(allEvents);
     } catch (err) {
-      console.error("Greška pri dohvaćanju događaja:", err);
+      console.error("Error with events:", err);
     }
   };
 

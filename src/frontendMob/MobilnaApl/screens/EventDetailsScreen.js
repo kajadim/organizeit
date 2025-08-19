@@ -11,9 +11,14 @@ import {
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Circle } from "react-native-maps";
+import MapView, {
+  Marker,
+  UrlTile,
+  PROVIDER_DEFAULT,
+  Circle,
+} from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
-import {API_URL} from '@env';
+import { API_URL } from "@env";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
 const MAP_HEIGHT = 256;
@@ -155,9 +160,13 @@ export default function EventDetailsScreen() {
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() =>
-              navigation.goBack()
-            }
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate("Home");
+              }
+            }}
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
@@ -208,10 +217,10 @@ export default function EventDetailsScreen() {
           label="Time table"
           subtitle="Click to see details"
           onPress={() =>
-          navigation.navigate("TimeTable", {
-           eventId: event.id ?? event._id, // samo ID
-          })
-        }
+            navigation.navigate("TimeTable", {
+              eventId: event.id ?? event._id, // samo ID
+            })
+          }
         />
       </View>
       <View style={{ paddingHorizontal: 24 }}>

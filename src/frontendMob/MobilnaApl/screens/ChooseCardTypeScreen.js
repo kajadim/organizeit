@@ -42,7 +42,7 @@ export default function ChooseCardTypeScreen() {
         });
         setQuantities(q);
       } catch (err) {
-        console.error("Greska pri dohvatanju tipova karata:", err);
+        console.error("Error occured:", err);
       } finally {
         setLoading(false);
       }
@@ -121,36 +121,38 @@ export default function ChooseCardTypeScreen() {
 
       {/* GO TO CART DUGME */}
       <View style={styles.cartBtnWrap}>
-          <TouchableOpacity
-            style={[styles.cartBtn]}
-            onPress={() => {
-              navigation.reset({
-                index: 1,
-                routes: [
-                  { name: "EventDetails", params: { id: event.id } },
-                  { name: "SelectTicket", params: {
-                      event,
-                      selectedResources,
-                      selectedCards: ticketTypes
-                        .map((t) => ({
-                          ...t,
-                          quantity: quantities[t.id] || 0,
-                        }))
-                        .filter((t) => t.quantity > 0),
-                    },
+        <TouchableOpacity
+          style={[styles.cartBtn]}
+          onPress={() => {
+            navigation.reset({
+              index: 1,
+              routes: [
+                { name: "EventDetails", params: { id: event.id } },
+                {
+                  name: "SelectTicket",
+                  params: {
+                    event,
+                    selectedResources,
+                    selectedCards: ticketTypes
+                      .map((t) => ({
+                        ...t,
+                        quantity: quantities[t.id] || 0,
+                      }))
+                      .filter((t) => t.quantity > 0),
                   },
-                ],
-              });
-            }}
-          >
-            <Text style={styles.cartText}>CONTINUE ({totalSelected})</Text>
-            <Ionicons
-              name="arrow-forward"
-              size={20}
-              color="#fff"
-              style={{ marginLeft: 6 }}
-            />
-          </TouchableOpacity>
+                },
+              ],
+            });
+          }}
+        >
+          <Text style={styles.cartText}>CONTINUE ({totalSelected})</Text>
+          <Ionicons
+            name="arrow-forward"
+            size={20}
+            color="#fff"
+            style={{ marginLeft: 6 }}
+          />
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -229,6 +231,7 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     alignItems: "center",
+    marginBottom: 24,
   },
   cartBtn: {
     backgroundColor: "#564DFE",

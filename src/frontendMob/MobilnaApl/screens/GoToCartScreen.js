@@ -27,10 +27,21 @@ export default function GoToCartScreen() {
   const { addLocalNotification, fetchNotifications } = useNotification() || {};
 
   const pushLocalNotif = (payload) => {
-    if (addLocalNotification) {
-      addLocalNotification(payload);
-    }
+    if (addLocalNotification) addLocalNotification(payload);
   };
+
+  const ticketsSelectedCount = cards.reduce(
+    (sum, c) => sum + (Number(c.quantity) || 0),
+    0
+  );
+
+  const resourcesSelectedCount = cart.reduce(
+    (sum, r) => sum + (Number(r.quantity) || 0),
+    0
+  );
+
+  const hasAnySelection =
+    ticketsSelectedCount > 0 || resourcesSelectedCount > 0;
 
   // TOTAL PRICE
   const cardTotalPrice = cards.reduce(
@@ -41,24 +52,33 @@ export default function GoToCartScreen() {
   const totalPrice = cardTotalPrice + resourcesTotal;
 
   // REMOVE
-  const handleRemoveResource = (reservationId) => {
-    setCart((prev) =>
-      prev.filter((item) => item.reservationId !== reservationId)
-    );
+  const handleRemoveResource = (index) => {
+    setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleRemoveCard = (cardId) => {
-    setCards((prev) => prev.filter((item) => item.id !== cardId));
+  const handleRemoveCard = (index) => {
+    setCards((prev) => prev.filter((_, i) => i !== index));
   };
 
   // CONFIRM (vraca nazad)
   const handleConfirm = () => {
-    navigation.goBack();
+    navigation.navigate("SelectTicket", {
+      event,
+      selectedCards: cards,
+      selectedResources: cart,
+    });
   };
 
   // HANDLUJ KUPI (KUPOVINA)
   const handleBuy = async () => {
     setError(null);
+
+    // mora bar nešto da se izabere
+    if (!hasAnySelection) {
+      setError("Please select at least one ticket or resource to proceed.");
+      return;
+    }
+
     setLoading(true);
     try {
       const userData = await AsyncStorage.getItem("user");
@@ -68,6 +88,18 @@ export default function GoToCartScreen() {
       const token = user.token;
 
       if (!userId) throw new Error("Invalid user id.");
+
+      const balanceRaw = user.balance;
+      const balance = Number(balanceRaw);
+
+      if (Number.isFinite(balance) && Number(totalPrice) > balance) {
+        const msg = `Insufficient balance. You need ${Number(
+          totalPrice - balance
+        ).toFixed(2)}$ more.`;
+        setError(msg);
+        setLoading(false);
+        return;
+      }
 
       const userTicketSelection = (cards || [])
         .filter((c) => (c.quantity || 0) > 0)
@@ -83,7 +115,6 @@ export default function GoToCartScreen() {
           amountReserved: Number(r.quantity) || 0,
         }));
 
-      // kupovina
       await axios.post(
         `${API_URL}/User/buy`,
         {
@@ -95,10 +126,8 @@ export default function GoToCartScreen() {
         token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
       );
 
-      // Lep prikaz šta je kupljeno
       let details = `Event: ${event.name}\n`;
 
-      // KARTE
       if (userTicketSelection.length > 0) {
         details += "🎫 Tickets:\n";
         details += cards
@@ -115,7 +144,6 @@ export default function GoToCartScreen() {
         details += "No tickets purchased.\n";
       }
 
-      // RESURSI
       if (userResourceSelection.length > 0) {
         details += "🔧 Resources:\n";
         details += cart
@@ -147,14 +175,63 @@ export default function GoToCartScreen() {
         eventName: event.name,
         eventDate: event.startDate,
         totalPrice,
+        purchasedTickets: (cards || [])
+          .filter((c) => (c.quantity || 0) > 0)
+          .map((c) => ({
+            id: c.id,
+            type: c.type,
+            quantity: Number(c.quantity) || 0,
+            price: Number(c.price) || 0,
+          })),
+        purchasedResources: (cart || [])
+          .filter((r) => (r.quantity || 0) > 0)
+          .map((r) => ({
+            id: r.reservationId,
+            name: r.resourceType || r.name,
+            quantity: Number(r.quantity) || 0,
+            price: Number(r.price) || 0,
+          })),
       });
     } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          err?.message ||
-          "An error occurred while purchasing!"
-      );
+      const res = err?.response;
+      const status = res?.status;
+      const data = res?.data;
+
+      // server može vratiti plain string ili objekat sa message/error/title
+      const serverMessage =
+        (typeof data === "string" && data) ||
+        data?.message ||
+        data?.error ||
+        data?.title ||
+        "";
+
+      if (!status) {
+        // npr. nema neta, CORS, timeout…
+        setError(
+          serverMessage || err?.message || "Network error. Please try again."
+        );
+      } else if (status === 401) {
+        setError("Your session has expired. Please sign in again.");
+      } else if (status === 400) {
+        // Back-end vraća:
+        //  - "Invalid request data."
+        //  - "Kupovina nije uspela. Proverite stanje karata, resursa ili balansa."
+        const mapped = /Invalid request data/i.test(serverMessage)
+          ? "Invalid request data."
+          : /Kupovina nije uspela/i.test(serverMessage)
+          ? "Purchase failed. Check ticket/resource availability or your balance."
+          : serverMessage || "Bad request.";
+        setError(mapped);
+      } else if (status === 404) {
+        setError(serverMessage || "Not found.");
+      } else {
+        setError(
+          serverMessage || err?.message || "An error occurred while purchasing!"
+        );
+      }
+
+      // pomogne pri debugu
+      console.log("[BUY][ERROR]", status, typeof data, data);
     } finally {
       setLoading(false);
     }
@@ -200,7 +277,7 @@ export default function GoToCartScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          cart.map((r) => (
+          cart.map((r, index) => (
             <View key={r.reservationId} style={styles.card}>
               <View style={styles.cardContent}>
                 <View style={styles.cardText}>
@@ -211,7 +288,7 @@ export default function GoToCartScreen() {
                   </Text>
                 </View>
                 <TouchableOpacity
-                  onPress={() => handleRemoveResource(r.reservationId)}
+                  onPress={() => handleRemoveResource(index)}
                   style={styles.removeIcon}
                 >
                   <Ionicons
@@ -263,7 +340,7 @@ export default function GoToCartScreen() {
                       </Text>
                     </View>
                     <TouchableOpacity
-                      onPress={() => handleRemoveCard(card.id)}
+                      onPress={() => handleRemoveCard(index)}
                       style={styles.removeIcon}
                     >
                       <Ionicons
@@ -306,11 +383,11 @@ export default function GoToCartScreen() {
           style={[
             styles.continueBtn,
             {
-              opacity: !event.isFree && cards.length === 0 ? 0.4 : 1,
+              opacity: hasAnySelection ? 1 : 0.4,
               backgroundColor: loading ? "#aaa" : "#564DFE",
             },
           ]}
-          disabled={(!event.isFree && cards.length === 0) || loading}
+          disabled={!hasAnySelection || loading}
           onPress={handleBuy}
         >
           <Text style={styles.continueText}>BUY</Text>
@@ -364,7 +441,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 6,
   },
-  footer: { padding: 16, backgroundColor: "#fff", marginBottom: 16 },
+  footer: { padding: 16, backgroundColor: "#fff", marginBottom: 36 },
   continueBtn: {
     flexDirection: "row",
     backgroundColor: "#564DFE",
