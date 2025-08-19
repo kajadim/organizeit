@@ -203,11 +203,7 @@ export default function GoToCartScreen() {
         const msg =
           apiMsg || "Insufficient balance. Please add funds and try again.";
         setError(msg);
-      } else if (
-        (!event?.isFree && ticketsSelectedCount === 0) ||
-        status === 404 ||
-        status === 400
-      ) {
+      } else if (!hasAnySelection || status === 404 || status === 400) {
         setError("Your cart is empty.");
       } else {
         setError(
