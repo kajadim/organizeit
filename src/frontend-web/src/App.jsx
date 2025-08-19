@@ -10,6 +10,7 @@ import CreateEvent from './pages/CreateEvent';
 import ManageEventPage from './pages/ManageEventPage';
 import ManageSubeventResourcePage from './pages/ManageSubeventResourcePage';
 import EventMapPage from './pages/EventMapPage';
+import TicketVerifyPage from './pages/TicketVerifyPage';
 
 function App() {
   return (
@@ -19,6 +20,8 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+
+          <Route path="/verify" element={<TicketVerifyPage />} />
 
           <Route 
             path="/organizer/:id" 

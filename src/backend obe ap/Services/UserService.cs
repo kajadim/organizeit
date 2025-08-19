@@ -21,7 +21,9 @@ namespace backend_obe_ap.Services
         private readonly EventService _eventService;
         private readonly IEmailService _emailService;
 
-        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService,  ResourceService resourceService, NotificationService notificationService, TicketInstanceService ticketInstanceService,  EventService eventService,IEmailService emailService)
+        private readonly IOptions<TicketLinkSettings> _ticketLinkOptions;
+
+        public UserService(IOptions<MongoDbSettings> settings, TicketTypeService ticketTypeService, ResourceReservationService resourceReservationService,  ResourceService resourceService, NotificationService notificationService, TicketInstanceService ticketInstanceService,  EventService eventService,IEmailService emailService, IOptions<TicketLinkSettings> ticketLinkOptions)
         {
             _client = new MongoClient(settings.Value.ConnectionString);
             _db = _client.GetDatabase(settings.Value.DatabaseName);
@@ -33,6 +35,7 @@ namespace backend_obe_ap.Services
             _ticketInstanceService = ticketInstanceService;
             _eventService = eventService;
             _emailService = emailService;
+            _ticketLinkOptions = ticketLinkOptions;
         }
 
         public async Task<UserDto> GetById(string id)
@@ -329,7 +332,7 @@ namespace backend_obe_ap.Services
                         instancesToInsert.Add(instance);
 
                         // payload = InstanceId
-                        var pdfBytes = TicketPdfHelper.MakeTicketPdf(tt.Type, eventName, instance.Id);
+                        var pdfBytes = TicketPdfHelper.MakeTicketPdf(tt.Type,eventName,instance.Id,_ticketLinkOptions.Value.FrontendBaseUrl);
                         var safeType = string.IsNullOrWhiteSpace(tt.Type) ? "Ticket" : tt.Type.Replace(' ', '_');
                         var fileName = $"{safeType}_{instance.Id}.pdf";
 
