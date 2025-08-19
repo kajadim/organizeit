@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -27,10 +28,13 @@ export default function GoToCartScreen() {
   const { addLocalNotification, fetchNotifications } = useNotification() || {};
 
   const pushLocalNotif = (payload) => {
-    if (addLocalNotification) {
-      addLocalNotification(payload);
-    }
+    if (addLocalNotification) addLocalNotification(payload);
   };
+
+  const ticketsSelectedCount = cards.reduce(
+    (sum, c) => sum + (Number(c.quantity) || 0),
+    0
+  );
 
   // TOTAL PRICE
   const cardTotalPrice = cards.reduce(
@@ -59,6 +63,15 @@ export default function GoToCartScreen() {
   // HANDLUJ KUPI (KUPOVINA)
   const handleBuy = async () => {
     setError(null);
+
+    if (!event?.isFree && ticketsSelectedCount === 0) {
+      const msg =
+        "Please choose at least one ticket to proceed. This event is not free.";
+      setError(msg);
+      Alert.alert("Choose tickets", msg);
+      return;
+    }
+
     setLoading(true);
     try {
       const userData = await AsyncStorage.getItem("user");
@@ -167,12 +180,22 @@ export default function GoToCartScreen() {
           })),
       });
     } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          err?.message ||
-          "An error occurred while purchasing!"
-      );
+      const status = err?.response?.status;
+      const apiMsg = err?.response?.data?.message || err?.response?.data?.error;
+
+      if (
+        (!event?.isFree && ticketsSelectedCount === 0) ||
+        status === 404 ||
+        status === 400
+      ) {
+        setError(
+          "Please choose at least one ticket to proceed. This event is not free."
+        );
+      } else {
+        setError(
+          apiMsg || err?.message || "An error occurred while purchasing!"
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -324,11 +347,11 @@ export default function GoToCartScreen() {
           style={[
             styles.continueBtn,
             {
-              opacity: !event.isFree && cards.length === 0 ? 0.4 : 1,
+              opacity: !event.isFree && ticketsSelectedCount === 0 ? 0.4 : 1,
               backgroundColor: loading ? "#aaa" : "#564DFE",
             },
           ]}
-          disabled={(!event.isFree && cards.length === 0) || loading}
+          disabled={(!event.isFree && ticketsSelectedCount === 0) || loading}
           onPress={handleBuy}
         >
           <Text style={styles.continueText}>BUY</Text>
