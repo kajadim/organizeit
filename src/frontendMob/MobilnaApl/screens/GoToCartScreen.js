@@ -80,7 +80,14 @@ export default function GoToCartScreen() {
 
       if (!userId) throw new Error("Invalid user id.");
 
-      if (!event?.isFree && Number(totalPrice) > balance) {
+      const balanceRaw = user.balance;
+      const balance = Number(balanceRaw);
+
+      if (
+        !event?.isFree &&
+        Number.isFinite(balance) &&
+        Number(totalPrice) > balance
+      ) {
         const msg = `Insufficient balance. You need ${Number(
           totalPrice - balance
         ).toFixed(2)}$ more.`;
@@ -103,7 +110,6 @@ export default function GoToCartScreen() {
           amountReserved: Number(r.quantity) || 0,
         }));
 
-      // kupovina
       await axios.post(
         `${API_URL}/User/buy`,
         {
@@ -115,10 +121,8 @@ export default function GoToCartScreen() {
         token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
       );
 
-      // Lep prikaz šta je kupljeno
       let details = `Event: ${event.name}\n`;
 
-      // KARTE
       if (userTicketSelection.length > 0) {
         details += "🎫 Tickets:\n";
         details += cards
@@ -135,7 +139,6 @@ export default function GoToCartScreen() {
         details += "No tickets purchased.\n";
       }
 
-      // RESURSI
       if (userResourceSelection.length > 0) {
         details += "🔧 Resources:\n";
         details += cart
@@ -167,7 +170,6 @@ export default function GoToCartScreen() {
         eventName: event.name,
         eventDate: event.startDate,
         totalPrice,
-
         purchasedTickets: (cards || [])
           .filter((c) => (c.quantity || 0) > 0)
           .map((c) => ({
@@ -176,7 +178,6 @@ export default function GoToCartScreen() {
             quantity: Number(c.quantity) || 0,
             price: Number(c.price) || 0,
           })),
-
         purchasedResources: (cart || [])
           .filter((r) => (r.quantity || 0) > 0)
           .map((r) => ({
@@ -199,10 +200,7 @@ export default function GoToCartScreen() {
         const msg =
           apiMsg || "Insufficient balance. Please add funds and try again.";
         setError(msg);
-        return;
-      }
-
-      if (
+      } else if (
         (!event?.isFree && ticketsSelectedCount === 0) ||
         status === 404 ||
         status === 400
