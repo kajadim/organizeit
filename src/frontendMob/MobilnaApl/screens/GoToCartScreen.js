@@ -203,8 +203,10 @@ export default function GoToCartScreen() {
         const msg =
           apiMsg || "Insufficient balance. Please add funds and try again.";
         setError(msg);
-      } else if (!hasAnySelection || status === 404 || status === 400) {
+      } else if (!hasAnySelection) {
         setError("Your cart is empty.");
+      } else if (status === 400 || status === 404) {
+        setError(apiMsg || "Request failed. Please try again.");
       } else {
         setError(
           apiMsg || err?.message || "An error occurred while purchasing!"
