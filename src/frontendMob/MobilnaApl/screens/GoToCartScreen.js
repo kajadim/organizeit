@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -68,7 +67,6 @@ export default function GoToCartScreen() {
       const msg =
         "Please choose at least one ticket to proceed. This event is not free.";
       setError(msg);
-      Alert.alert("Choose tickets", msg);
       return;
     }
 
@@ -81,6 +79,15 @@ export default function GoToCartScreen() {
       const token = user.token;
 
       if (!userId) throw new Error("Invalid user id.");
+
+      if (!event?.isFree && Number(totalPrice) > balance) {
+        const msg = `Insufficient balance. You need ${Number(
+          totalPrice - balance
+        ).toFixed(2)}$ more.`;
+        setError(msg);
+        setLoading(false);
+        return;
+      }
 
       const userTicketSelection = (cards || [])
         .filter((c) => (c.quantity || 0) > 0)
@@ -181,16 +188,26 @@ export default function GoToCartScreen() {
       });
     } catch (err) {
       const status = err?.response?.status;
-      const apiMsg = err?.response?.data?.message || err?.response?.data?.error;
+      const apiMsg =
+        err?.response?.data?.message || err?.response?.data?.error || "";
+
+      const insufficient =
+        status === 402 ||
+        /insufficient|not\s*enough.*(balance|funds)|saldo|novca/i.test(apiMsg);
+
+      if (insufficient) {
+        const msg =
+          apiMsg || "Insufficient balance. Please add funds and try again.";
+        setError(msg);
+        return;
+      }
 
       if (
         (!event?.isFree && ticketsSelectedCount === 0) ||
         status === 404 ||
         status === 400
       ) {
-        setError(
-          "Please choose at least one ticket to proceed. This event is not free."
-        );
+        setError("Your cart is empty.");
       } else {
         setError(
           apiMsg || err?.message || "An error occurred while purchasing!"
