@@ -375,7 +375,13 @@ async function handleDeleteEvent() {
             <div className="event-meta-row">
               <span className="icon blue">📅</span> <span>{event?.startDate === event?.endDate ? formatDate(event?.startDate) : `${formatDate(event?.startDate)} - ${formatDate(event?.endDate)}`}</span>
               <span className="icon blue">🏙️</span> <span>{event?.location}</span>
-              <span className="icon blue">👤</span> <span>sold tickets/{ticketTypes.reduce((sum, t) => sum + t.quantity, 0)}</span>
+              <span className="icon blue">👤</span>
+              <span>
+                {event?.isFree
+                  ? "Free event"
+                  : `${ticketTypes.reduce((sum, t) => sum + (t.sold || 0), 0)}/${ticketTypes.reduce((sum, t) => sum + (t.quantity || 0), 0)}`}
+              </span>
+
               <span className="icon blue">🅣</span> <span>{event?.type}</span>
             </div>
           </div>

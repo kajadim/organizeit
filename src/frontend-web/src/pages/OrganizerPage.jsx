@@ -71,6 +71,10 @@ export default function OrganizerPage() {
 
   const nowBg = useMemo(() => nowBelgradeStrings(), []);
 
+  const [totalTicketsSold, setTotalTicketsSold] = useState(0);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+
+
   const eventNameById = useMemo(() => {
   const m = {};
     for (const e of events) m[e.id] = e.name;
@@ -142,6 +146,42 @@ export default function OrganizerPage() {
       cancelled = true;
     };
   }, [id]);
+
+  useEffect(() => {
+  async function fetchSalesSummary() {
+    try {
+      let ticketsSum = 0;
+      let revenueSum = 0;
+
+      const results = await Promise.all(
+        events.map(async (event) => {
+          const res = await api.get(`/ticket-types/events/${event.id}/tickets-sold-total`);
+          const sold = Number(res.data);
+
+          const ticketTypes = await api.get(`/ticket-types/event/${event.id}`);
+          const price = ticketTypes.data?.[0]?.price || 0;
+
+          ticketsSum += sold;
+          revenueSum += sold * price;
+        })
+      );
+
+      setTotalTicketsSold(ticketsSum);
+      setTotalRevenue(revenueSum);
+    } catch (err) {
+      console.error("Failed to calculate tickets/income", err);
+    }
+  }
+
+  if (events.length > 0) {
+    fetchSalesSummary();
+  } else {
+    setTotalTicketsSold(0);
+    setTotalRevenue(0);
+  }
+}, [events]);
+
+
 
   useEffect(() => {
     let cancelled = false;
@@ -417,12 +457,12 @@ export default function OrganizerPage() {
 
           <div className="stat-card">
             <div className="stat-label">Total tickets sold:</div>
-            <div className="stat-value">Number</div>
+            <div className="stat-value">{totalTicketsSold ?? 0}</div>
           </div>
 
           <div className="stat-card">
             <div className="stat-label">Total income:</div>
-            <div className="stat-value">Number</div>
+            <div className="stat-value">{totalRevenue ?? 0} €</div>
           </div>
 
         </div>
@@ -506,7 +546,11 @@ export default function OrganizerPage() {
               <div className="event-meta">
                 <span>📅 {formatEventDateTime(event.startDate, event.startTime, event.endDate, event.endTime)}</span>
                 <span>🏙️ {event.location}</span>
-                <span>👤 sold/{ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}</span>
+                <span>
+                  👤 {event.isFree ? "Free event" :
+                    `${ticketMap[event.id]?.reduce((sum, t) => sum + t.sold, 0) ?? 0}/${ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}`}
+                </span>
+
                 <span>🅣 {event.type}</span>
                 <button className="manage-btn" onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}>
                   Manage event
