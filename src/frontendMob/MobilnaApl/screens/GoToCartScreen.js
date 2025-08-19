@@ -35,6 +35,14 @@ export default function GoToCartScreen() {
     0
   );
 
+  const resourcesSelectedCount = cart.reduce(
+    (sum, r) => sum + (Number(r.quantity) || 0),
+    0
+  );
+
+  const hasAnySelection =
+    ticketsSelectedCount > 0 || resourcesSelectedCount > 0;
+
   // TOTAL PRICE
   const cardTotalPrice = cards.reduce(
     (sum, c) => sum + c.price * (c.quantity || 0),
@@ -63,10 +71,9 @@ export default function GoToCartScreen() {
   const handleBuy = async () => {
     setError(null);
 
-    if (!event?.isFree && ticketsSelectedCount === 0) {
-      const msg =
-        "Please choose at least one ticket to proceed. This event is not free.";
-      setError(msg);
+    // mora bar nešto da se izabere
+    if (!hasAnySelection) {
+      setError("Please select at least one ticket or resource to proceed.");
       return;
     }
 
@@ -83,11 +90,7 @@ export default function GoToCartScreen() {
       const balanceRaw = user.balance;
       const balance = Number(balanceRaw);
 
-      if (
-        !event?.isFree &&
-        Number.isFinite(balance) &&
-        Number(totalPrice) > balance
-      ) {
+      if (Number.isFinite(balance) && Number(totalPrice) > balance) {
         const msg = `Insufficient balance. You need ${Number(
           totalPrice - balance
         ).toFixed(2)}$ more.`;
@@ -362,11 +365,11 @@ export default function GoToCartScreen() {
           style={[
             styles.continueBtn,
             {
-              opacity: !event.isFree && ticketsSelectedCount === 0 ? 0.4 : 1,
+              opacity: hasAnySelection ? 1 : 0.4,
               backgroundColor: loading ? "#aaa" : "#564DFE",
             },
           ]}
-          disabled={(!event.isFree && ticketsSelectedCount === 0) || loading}
+          disabled={!hasAnySelection || loading}
           onPress={handleBuy}
         >
           <Text style={styles.continueText}>BUY</Text>
