@@ -30,7 +30,7 @@ namespace backend_obe_ap.Helpers
                         col.Item().Image(png);
                         col.Item().PaddingTop(8).Text(t =>
                         {
-                            t.Span("Provera: ");
+                            t.Span("Check: ");
                             t.Hyperlink("Verify", verifyUrl).Underline();
                         });
                     });

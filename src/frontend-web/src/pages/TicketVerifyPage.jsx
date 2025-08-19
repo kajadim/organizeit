@@ -9,17 +9,17 @@ export default function TicketVerifyPage() {
 
   const box = useMemo(() => {
     switch (state.status) {
-      case "Active":   return { color: "#16a34a", title: "VALIDNA",        note: "Karta je važeća." };
-      case "Used":     return { color: "#f59e0b", title: "VEĆ ISKORIŠĆENA", note: "Karta je već iskorišćena." };
-      case "Invalid":  return { color: "#dc2626", title: "NEVAŽEĆA",       note: state.note || "Karta nije važeća." };
-      case "NotFound": return { color: "#dc2626", title: "NEVAŽEĆA",       note: "Karta nije pronađena." };
-      default:         return { color: "#6b7280", title: "PROVERA",        note: "U toku je provera..." };
+      case "Active":   return { color: "#16a34a", title: "VALID",        note: "The ticket is valid." };
+      case "Used":     return { color: "#f59e0b", title: "ALREADY USED", note: "The ticket has already been used." };
+      case "Invalid":  return { color: "#dc2626", title: "INVALID",       note: state.note || "The ticket is invalid." };
+      case "NotFound": return { color: "#dc2626", title: "INVALID",       note: "The ticket was not found." };
+      default:         return { color: "#6b7280", title: "CHECKING",        note: "Verification in progress..." };
     }
   }, [state]);
 
   useEffect(() => {
     if (!tid) {
-      setState({ loading: false, status: "Invalid", note: "Nedostaje tid." });
+      setState({ loading: false, status: "Invalid", note: "No tid." });
       return;
     }
 
@@ -27,14 +27,15 @@ export default function TicketVerifyPage() {
     (async () => {
       try {
         // Opcija B: kontroler [Route("api/[controller]")], klasa TicketInstanceController
-        const res = await api.get(`http://192.168.1.24:7155/api/TicketInstance/verify/${tid}`);
+        console.log(import.meta.env.VITE_VERIFY_TICKET_URL+tid);
+        const res = await api.get(import.meta.env.VITE_VERIFY_TICKET_URL+tid);
         if (!stop) setState({
           loading: false,
           status: res.data?.status,
           note: res.data?.reason || ""
         });
       } catch (e) {
-        if (!stop) setState({ loading: false, status: "Invalid", note: "Greška pri proveri." });
+        if (!stop) setState({ loading: false, status: "Invalid", note: "Error while checking." });
       }
     })();
 
