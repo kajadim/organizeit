@@ -52,19 +52,21 @@ export default function GoToCartScreen() {
   const totalPrice = cardTotalPrice + resourcesTotal;
 
   // REMOVE
-  const handleRemoveResource = (reservationId) => {
-    setCart((prev) =>
-      prev.filter((item) => item.reservationId !== reservationId)
-    );
+  const handleRemoveResource = (index) => {
+    setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleRemoveCard = (cardId) => {
-    setCards((prev) => prev.filter((item) => item.id !== cardId));
+  const handleRemoveCard = (index) => {
+    setCards((prev) => prev.filter((_, i) => i !== index));
   };
 
   // CONFIRM (vraca nazad)
   const handleConfirm = () => {
-    navigation.goBack();
+    navigation.navigate("SelectTicket", {
+      event,
+      selectedCards: cards,
+      selectedResources: cart,
+    });
   };
 
   // HANDLUJ KUPI (KUPOVINA)
@@ -191,27 +193,45 @@ export default function GoToCartScreen() {
           })),
       });
     } catch (err) {
-      const status = err?.response?.status;
-      const apiMsg =
-        err?.response?.data?.message || err?.response?.data?.error || "";
+      const res = err?.response;
+      const status = res?.status;
+      const data = res?.data;
 
-      const insufficient =
-        status === 402 ||
-        /insufficient|not\s*enough.*(balance|funds)|saldo|novca/i.test(apiMsg);
+      // server može vratiti plain string ili objekat sa message/error/title
+      const serverMessage =
+        (typeof data === "string" && data) ||
+        data?.message ||
+        data?.error ||
+        data?.title ||
+        "";
 
-      if (insufficient) {
-        const msg =
-          apiMsg || "Insufficient balance. Please add funds and try again.";
-        setError(msg);
-      } else if (!hasAnySelection) {
-        setError("Your cart is empty.");
-      } else if (status === 400 || status === 404) {
-        setError(apiMsg || "Request failed. Please try again.");
+      if (!status) {
+        // npr. nema neta, CORS, timeout…
+        setError(
+          serverMessage || err?.message || "Network error. Please try again."
+        );
+      } else if (status === 401) {
+        setError("Your session has expired. Please sign in again.");
+      } else if (status === 400) {
+        // Back-end vraća:
+        //  - "Invalid request data."
+        //  - "Kupovina nije uspela. Proverite stanje karata, resursa ili balansa."
+        const mapped = /Invalid request data/i.test(serverMessage)
+          ? "Invalid request data."
+          : /Kupovina nije uspela/i.test(serverMessage)
+          ? "Purchase failed. Check ticket/resource availability or your balance."
+          : serverMessage || "Bad request.";
+        setError(mapped);
+      } else if (status === 404) {
+        setError(serverMessage || "Not found.");
       } else {
         setError(
-          apiMsg || err?.message || "An error occurred while purchasing!"
+          serverMessage || err?.message || "An error occurred while purchasing!"
         );
       }
+
+      // pomogne pri debugu
+      console.log("[BUY][ERROR]", status, typeof data, data);
     } finally {
       setLoading(false);
     }
@@ -268,7 +288,7 @@ export default function GoToCartScreen() {
                   </Text>
                 </View>
                 <TouchableOpacity
-                  onPress={() => handleRemoveResource(r.reservationId)}
+                  onPress={() => handleRemoveResource(index)}
                   style={styles.removeIcon}
                 >
                   <Ionicons
@@ -320,7 +340,7 @@ export default function GoToCartScreen() {
                       </Text>
                     </View>
                     <TouchableOpacity
-                      onPress={() => handleRemoveCard(card.id)}
+                      onPress={() => handleRemoveCard(index)}
                       style={styles.removeIcon}
                     >
                       <Ionicons
