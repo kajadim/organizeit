@@ -265,17 +265,9 @@ async function handleDeleteEvent() {
     }
   };
 
-  const handleDeleteSubevent = async (subeventId) => {
-    const hasResources = resources.some(r => r.subeventId === subeventId);
-    if (hasResources) {
-      setPendingSubeventId(subeventId);
-      setShowDeleteSubeventModal(true);
-      return;
-    }
-    await api.delete(`/subevent/${subeventId}`);
-    await fetchSubevents();
-    const res = await api.get(`/resourcereservation/event/${eventId}`);
-    setResources(res.data);
+  const handleDeleteSubevent = (subeventId) => {
+    setPendingSubeventId(subeventId);
+    setShowDeleteSubeventModal(true);
   };
 
   function camelToPascal(obj) {
@@ -597,34 +589,43 @@ async function handleDeleteEvent() {
               resources={resources}
             />
           )}
-      <ConfirmSubeventDeleteModal
-            open={showDeleteSubeventModal}
-            resources={resources.filter(r => r.subeventId === pendingSubeventId)}
-            onConfirm={async () => {
+        <ConfirmSubeventDeleteModal
+          open={showDeleteSubeventModal}
+          resources={resources.filter(r => r.subeventId === pendingSubeventId)}
+          onConfirm={async () => {
+            try {
+              const affected = resources.filter(r => r.subeventId === pendingSubeventId);
               setShowDeleteSubeventModal(false);
-              await api.post('/resourcereservation/merge-and-delete-subevent', {
-                eventId,
-                subeventId: pendingSubeventId
-              });
+              if (affected.length > 0) {
+                await api.post('/resourcereservation/merge-and-delete-subevent', {
+                  eventId,
+                  subeventId: pendingSubeventId
+                });
+              } else {
+                await api.delete(`/subevent/${pendingSubeventId}`);
+              }
               setPendingSubeventId(null);
               await fetchSubevents();
               const res = await api.get(`/resourcereservation/event/${eventId}`);
               setResources(res.data);
-            }}
-            onCancel={() => {
-              setShowDeleteSubeventModal(false);
-              setPendingSubeventId(null);
-            }}
-          />
-      <ConfirmReservationDeleteModal
-            reservation={confirmDeleteReservation}
-            userReservationCount={userReservationCount}
-            onCancel={() => setConfirmDeleteReservation(null)}
-            onConfirm={() => {
-              handleDeleteReservation(confirmDeleteReservation);
-              setConfirmDeleteReservation(null);
-            }}
-          />
+            } catch (e) {
+                alert("Failed to delete subevent");
+            }
+          }}
+          onCancel={() => {
+            setShowDeleteSubeventModal(false);
+            setPendingSubeventId(null);
+          }}
+        />
+        <ConfirmReservationDeleteModal
+          reservation={confirmDeleteReservation}
+          userReservationCount={userReservationCount}
+          onCancel={() => setConfirmDeleteReservation(null)}
+          onConfirm={() => {
+            handleDeleteReservation(confirmDeleteReservation);
+            setConfirmDeleteReservation(null);
+          }}
+        />
         <ConfirmActionModal
           open={showCancelConfirm}
           title="Cancel this event?"

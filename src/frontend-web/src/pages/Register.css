@@ -13,7 +13,7 @@ body, html {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 40px;
+  padding: 40px 20px;
 }
 
 .home-button {
@@ -48,6 +48,7 @@ body, html {
   text-align: center;
   margin-bottom: 10px;
   color: #4A43EC;
+  font-size: 28px;
 }
 
 .subtitle {
@@ -80,7 +81,7 @@ body, html {
   font-weight: bold;
 }
 
- .input-group input {
+.input-group input {
   padding: 10px;
   border: 1.5px solid #c7c8ff;
   border-radius: 6px;
@@ -100,14 +101,20 @@ body, html {
 
 .error-message {
   color: #e30000;
+  background-color: #fff4f4;
   font-size: 13px;
   margin-top: 3px;
-  min-height: 16px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: block;
+  max-width: 100%;
+  word-wrap: break-word;
 }
 
 .role-radio-group {
   display: flex;
   gap: 20px;
+  flex-wrap: wrap; 
 }
 
 .role-radio-group label {
@@ -170,4 +177,48 @@ body, html {
   cursor: pointer;
   text-decoration: underline;
   margin-left: 5px;
+}
+
+@media (max-width: 600px) {
+
+  .form-card {
+    padding: 24px 20px;
+  }
+
+  .form-card h2 {
+    font-size: 24px;
+  }
+
+  .input-group input {
+    font-size: 14px;
+    padding: 9px;
+  }
+
+  .register-button {
+    font-size: 16px;
+    padding: 10px;
+  }
+
+  .role-radio-group label {
+    font-size: 14px;
+    padding: 6px 14px;
+  }
+
+  .input-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .home-button {
+    padding: 6px 16px;
+    font-size: 15px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+  }
+
+  .login-link {
+    font-size: 14px;
+  }
 }

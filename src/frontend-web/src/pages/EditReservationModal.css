@@ -154,3 +154,113 @@
   align-self: flex-start !important;
   height: auto !important;
 }
+
+@media (max-width: 1200px) {
+  .ermodal-container {
+    width: min(90vw, 760px);
+    padding: 24px 24px 20px;
+  }
+}
+
+@media (max-width: 992px) {
+  .ermodal-container {
+    width: min(92vw, 680px);
+    padding: 20px 18px 16px;
+  }
+  .ermodal-mainrow { gap: 16px; }
+  .ermodal-mapcont { height: 280px !important; min-height: 280px !important; }
+  .ermodal-title { font-size: 1.2rem; }
+  .ermodal-close { width: 30px; height: 30px; font-size: 1.12rem; }
+}
+
+@media (max-width: 860px) {
+  .ermodal-mainrow {
+    flex-direction: column;     
+    gap: 14px;
+  }
+  .ermodal-mapcont { height: 240px !important; min-height: 240px !important; }
+}
+
+@media (max-width: 768px) {
+  .ermodal-bg {
+    align-items: flex-start;     
+    padding: 16px;               
+  }
+  .ermodal-container {
+    min-width: 0;              
+    width: 96vw;
+    max-width: 96vw;
+    border-radius: 14px;
+    padding: 16px 12px;
+    gap: 10px;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+  }
+  .ermodal-titlebar { margin-bottom: 6px; }
+  .ermodal-title { font-size: 1.08rem; }
+  .ermodal-close { width: 28px; height: 28px; font-size: 1.05rem; }
+
+  .ermodal-section { padding: 12px; gap: 6px; }
+  .ermodal-section label { font-size: 0.92rem; }
+  .ermodal-section input,
+  .ermodal-section select {
+    font-size: 0.95rem;
+    padding: 8px 9px;
+  }
+  .ermodal-row { gap: 10px; }
+
+  .ermodal-mapcont { height: 210px !important; min-height: 210px !important; }
+
+  .ermodal-actions { gap: 10px; }
+}
+
+@media (max-width: 576px) {
+  .ermodal-bg { padding: 12px; }
+  .ermodal-container {
+    width: 96vw;
+    max-width: 96vw;
+    border-radius: 10px;
+    padding: 12px 10px;
+    max-height: calc(100dvh - 24px);
+  }
+  .ermodal-titlebar { margin-bottom: 4px; }
+  .ermodal-title { font-size: 1rem; }
+
+  .ermodal-section { padding: 10px; }
+  .ermodal-section label { font-size: 0.86rem; }
+  .ermodal-section input,
+  .ermodal-section select {
+    font-size: 0.92rem;
+    padding: 7px 8px;
+  }
+
+  .ermodal-mapcont { height: 180px !important; min-height: 180px !important; }
+
+  .ermodal-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .ermodal-btn {
+    width: 100%;
+    padding: 10px 0;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .ermodal-container {
+    width: 98vw;
+    max-width: 98vw;
+    padding: 10px 8px;
+    max-height: calc(100dvh - 18px);
+  }
+  .ermodal-title { font-size: 0.95rem; }
+  .ermodal-mapcont { height: 160px !important; min-height: 160px !important; }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .ermodal-section select,
+  .ermodal-section input,
+  .ermodal-btn { font-size: 16px; }
+}
