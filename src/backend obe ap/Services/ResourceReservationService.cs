@@ -141,6 +141,7 @@ namespace backend_obe_ap.Services
                     ResourceDescription = resource.Description,
                     SupplierId = resource.SupplierId,
                     Amount = res.Amount,
+                    Sold = res.Sold,
                     Location = res.Location,
                     Latitude = res.Latitude,
                     Longitude = res.Longitude,

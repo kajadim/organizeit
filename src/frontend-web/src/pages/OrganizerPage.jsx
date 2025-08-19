@@ -148,38 +148,32 @@ export default function OrganizerPage() {
   }, [id]);
 
   useEffect(() => {
-  async function fetchSalesSummary() {
+  if (!id) return;
+  let cancelled = false;
+
+  (async function fetchSalesSummary() {
     try {
-      let ticketsSum = 0;
-      let revenueSum = 0;
+      const { data } = await api.get(`/organizers/${id}/sales-summary`);
 
-      const results = await Promise.all(
-        events.map(async (event) => {
-          const res = await api.get(`/ticket-types/events/${event.id}/tickets-sold-total`);
-          const sold = Number(res.data);
+      // podrži i camelCase i PascalCase, za svaki slučaj
+      const tickets = data?.ticketsSold ?? data?.TicketsSold ?? 0;
+      const income  = data?.totalIncome ?? data?.TotalIncome ?? 0;
 
-          const ticketTypes = await api.get(`/ticket-types/event/${event.id}`);
-          const price = ticketTypes.data?.[0]?.price || 0;
-
-          ticketsSum += sold;
-          revenueSum += sold * price;
-        })
-      );
-
-      setTotalTicketsSold(ticketsSum);
-      setTotalRevenue(revenueSum);
+      if (!cancelled) {
+        setTotalTicketsSold(tickets);
+        setTotalRevenue(income);
+      }
     } catch (err) {
-      console.error("Failed to calculate tickets/income", err);
+      console.error("Failed to load sales summary", err);
+      if (!cancelled) {
+        setTotalTicketsSold(0);
+        setTotalRevenue(0);
+      }
     }
-  }
+  })();
 
-  if (events.length > 0) {
-    fetchSalesSummary();
-  } else {
-    setTotalTicketsSold(0);
-    setTotalRevenue(0);
-  }
-}, [events]);
+  return () => { cancelled = true; };
+}, [id]);
 
 
 

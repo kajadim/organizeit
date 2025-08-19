@@ -33,8 +33,11 @@ namespace backend_obe_ap.Controllers
         [HttpGet("{organizerId}/sales-summary")]
         public async Task<ActionResult<SalesSummaryView>> GetSalesSummary(string organizerId)
         {
+
+
             var summary = await _organizerService.GetSalesSummaryAsync(organizerId);
 
+            
             var dto = new SalesSummaryView
             {
                 TicketsSold = summary.TicketsSold,

@@ -68,7 +68,6 @@ namespace backend_obe_ap.Services
                                         .Sum(rr => rr.Price * (rr.Sold-rr.Amount));
                 }
             }
-
             summary.TicketsSold = ticketsSold;
             summary.TotalIncome = totalIncome;
             return summary;

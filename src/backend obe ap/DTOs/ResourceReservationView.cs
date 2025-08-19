@@ -9,6 +9,7 @@ namespace backend_obe_ap.DTOs
         public string ResourceType { get; set; }
         public string ResourceDescription { get; set; }
         public int Amount { get; set; }
+        public int Sold { get; set; }
         public string SupplierId { get; set; }
         public string SubeventId { get; set; }
         public string Location { get; set; }
