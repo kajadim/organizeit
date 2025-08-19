@@ -1,14 +1,1 @@
-crudBACK/bin/
-crudBACK/obj/
-crudBACK/.vs/
-
-
-crudfront/node_modules/
-crudfront/.expo/
-crudfront/ios/
-crudfront/android/
-
-
-*.log
-.env
-.DS_Store
+.expo/

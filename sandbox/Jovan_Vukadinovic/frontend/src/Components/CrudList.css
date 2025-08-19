@@ -1,0 +1,54 @@
+#book-title {
+  color: var(--primary);
+  font-size: 26px;
+  margin: 8px 0 14px;
+  text-align: center;
+}
+
+#book-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#book-table th,
+#book-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+#book-table tr:nth-child(even) {
+  background: #fcfbff;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+button:hover {
+  filter: brightness(0.98);
+}
+
+a {
+  color: var(--primary-700);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0 12px;
+}
