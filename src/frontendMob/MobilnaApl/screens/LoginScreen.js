@@ -24,7 +24,7 @@ export default function LoginScreen({ navigation }) {
   const handleLogin = async () => {
     setMessage(""); // očisti staru poruku
     if (!email || !pwd) {
-      setMessage("Unesite email i lozinku.");
+      setMessage("Please enter email and password.");
       setMsgColor("#ff3333");
       return;
     }

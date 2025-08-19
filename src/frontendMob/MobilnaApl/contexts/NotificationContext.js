@@ -203,7 +203,7 @@ export function NotificationProvider({ children }) {
       });
     } catch (err) {
       console.error(
-        "Greška pri dohvatanju notifikacija",
+        "Error with notifications!",
         err?.response?.status,
         err?.response?.data || err?.message
       );
@@ -230,7 +230,7 @@ export function NotificationProvider({ children }) {
       });
     } catch (err) {
       console.error(
-        "Greška pri brisanju notifikacija",
+        "Error while deleting notifications",
         err?.response?.data || err?.message
       );
       // rollback

@@ -49,7 +49,6 @@ const HomeScreen = () => {
 
   // Drawer animacija
   const [drawerAnim] = useState(new Animated.Value(-SCREEN_WIDTH * 0.62));
-  const userName = "Name Surname";
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -58,7 +57,7 @@ const HomeScreen = () => {
         const res = await axios.get(API_URL_EVENTS);
         setEvents(res.data);
       } catch (err) {
-        console.error("Greska pri ocitavanju evenata!", err);
+        console.error("Error while loading event!", err);
       } finally {
         setLoading(false);
       }

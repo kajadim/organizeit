@@ -238,7 +238,6 @@ export default function ChooseResourcesScreen() {
               ],
             });
           }}
-          disabled={cart.length === 0}
         >
           <Text style={styles.cartText}>CONTINUE ({cart.length})</Text>
           <Ionicons

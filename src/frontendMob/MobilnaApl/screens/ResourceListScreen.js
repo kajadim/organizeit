@@ -74,7 +74,10 @@ export default function ResourceListScreen() {
       (userData?.userTicket || []).forEach((ticket) => {
         if (String(ticket.eventId) === targetEventId) {
           (ticket.userResourceSelection || []).forEach((sel) => {
-            reservedMap.set(String(sel.resourceReservationId), sel.amountReserved);
+            reservedMap.set(
+              String(sel.resourceReservationId),
+              sel.amountReserved
+            );
           });
         }
       });
@@ -136,16 +139,13 @@ export default function ResourceListScreen() {
   }, [event, resources]);
 
   const goToAddResource = () => {
-    // preferiraj ekran sa punim imenom
     if (event) {
-      // ako koristiš drugačiji naziv rute, slobodno promijeni ovdje
       try {
         navigation.navigate("SelectTicket", { event });
       } catch {
         navigation.navigate("SelectTicket", { event });
       }
     } else {
-      // fallback bez eventa
       try {
         navigation.navigate("SelectTicket");
       } catch {
@@ -167,7 +167,10 @@ export default function ResourceListScreen() {
     <View style={{ flex: 1, backgroundColor: "#fff" }}>
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color="#222" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My reserved resources</Text>
@@ -188,7 +191,10 @@ export default function ResourceListScreen() {
 
             {Number(event?.zoneRadius) > 0 && (
               <Circle
-                center={{ latitude: event.latitude, longitude: event.longitude }}
+                center={{
+                  latitude: event.latitude,
+                  longitude: event.longitude,
+                }}
                 radius={Number(event.zoneRadius)}
                 strokeColor="rgba(86,77,254,0.9)"
                 fillColor="rgba(86,77,254,0.14)"
@@ -199,7 +205,10 @@ export default function ResourceListScreen() {
             {resources.map((res) => (
               <Marker
                 key={String(res.reservationId)}
-                coordinate={{ latitude: res.latitude, longitude: res.longitude }}
+                coordinate={{
+                  latitude: res.latitude,
+                  longitude: res.longitude,
+                }}
                 tracksViewChanges={false}
               >
                 <View style={styles.pinWrap}>
@@ -243,7 +252,9 @@ export default function ResourceListScreen() {
             <Text style={styles.legendTitle}>Resources</Text>
             {resources.map((res) => (
               <View key={String(res.reservationId)} style={styles.legendRow}>
-                <View style={[styles.legendDot, { backgroundColor: res.color }]} />
+                <View
+                  style={[styles.legendDot, { backgroundColor: res.color }]}
+                />
                 <Text style={styles.legendText} numberOfLines={1}>
                   {res.resourceType} · {res.amountReserved}
                 </Text>
@@ -254,7 +265,11 @@ export default function ResourceListScreen() {
       </View>
 
       {/* CTA: Add new resource */}
-      <TouchableOpacity style={styles.addBtn} activeOpacity={0.9} onPress={goToAddResource}>
+      <TouchableOpacity
+        style={styles.addBtn}
+        activeOpacity={0.9}
+        onPress={goToAddResource}
+      >
         <MaterialCommunityIcons name="plus-circle" size={20} color="#fff" />
         <Text style={styles.addBtnTxt}>Add new resource</Text>
         <Ionicons name="chevron-forward" size={18} color="#fff" />
@@ -262,22 +277,32 @@ export default function ResourceListScreen() {
 
       {/* LISTA */}
       <ScrollView
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
         contentContainerStyle={{ padding: 16, paddingTop: 8 }}
       >
         {resources.length === 0 ? (
           <View style={styles.empty}>
             <Feather name="inbox" size={32} color="#888" />
-            <Text style={{ color: "#888", marginTop: 6 }}>No reserved resources</Text>
+            <Text style={{ color: "#888", marginTop: 6 }}>
+              No reserved resources
+            </Text>
           </View>
         ) : (
           resources.map((res) => (
             <View key={String(res.reservationId)} style={styles.card}>
               <Text style={styles.title}>{res.resourceType}</Text>
               <Text style={styles.desc}>{res.resourceDescription}</Text>
-              <Text style={styles.detail}>📅 {res.dateFrom} → {res.dateTo}</Text>
-              <Text style={styles.detail}>⏰ {res.timeFrom} - {res.timeTo}</Text>
-              <Text style={styles.detailBold}>Amount reserved: {res.amountReserved}</Text>
+              <Text style={styles.detail}>
+                📅 {res.dateFrom} → {res.dateTo}
+              </Text>
+              <Text style={styles.detail}>
+                ⏰ {res.timeFrom} - {res.timeTo}
+              </Text>
+              <Text style={styles.detailBold}>
+                Amount reserved: {res.amountReserved}
+              </Text>
             </View>
           ))
         )}
@@ -342,7 +367,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
-  addBtnTxt: { color: "#fff", fontWeight: "700", fontSize: 15, flex: 1, marginLeft: 8 },
+  addBtnTxt: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 15,
+    flex: 1,
+    marginLeft: 8,
+  },
 
   pinWrap: { alignItems: "center", justifyContent: "center" },
   pinBadge: {
@@ -401,7 +432,12 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderBottomWidth: 2,
   },
-  legendTitle: { fontSize: 12, fontWeight: "700", color: "#444", marginBottom: 6 },
+  legendTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#444",
+    marginBottom: 6,
+  },
   legendRow: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
   legendDot: { width: 10, height: 10, marginRight: 6 },
   legendText: { fontSize: 12, color: "#333", maxWidth: 170 },

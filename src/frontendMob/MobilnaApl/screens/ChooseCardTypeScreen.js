@@ -42,7 +42,7 @@ export default function ChooseCardTypeScreen() {
         });
         setQuantities(q);
       } catch (err) {
-        console.error("Greska pri dohvatanju tipova karata:", err);
+        console.error("Error occured:", err);
       } finally {
         setLoading(false);
       }

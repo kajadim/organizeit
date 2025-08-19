@@ -9,6 +9,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
+  ScrollView,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -20,11 +22,9 @@ const API_BASE = `${API_URL}/User`;
 const API_EVENTS = `${API_URL}/Events`;
 
 function formatDate(dateStr) {
-  // npr. "2021-10-17T00:00:00" -> "17TH OCT 2021"
   if (!dateStr) return "";
   const date = new Date(dateStr);
   if (isNaN(date)) return "";
-  // Ručno stavljamo TH, može i dinamički
   const day = date.getDate();
   let suffix = "TH";
   if (day === 1 || day === 21 || day === 31) suffix = "ST";
@@ -59,7 +59,6 @@ export default function ProfileScreen() {
             if (ticket.eventId) allEventIds.add(ticket.eventId);
           });
         }
-        // Dodaj još resurse ako treba!
         const detailedEvents = await Promise.all(
           Array.from(allEventIds).map(async (eventId) => {
             try {
@@ -148,7 +147,10 @@ export default function ProfileScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
       {/* HEADER */}
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => navigation.navigate("Home")}>
@@ -228,6 +230,7 @@ export default function ProfileScreen() {
           ))
         )}
       </View>
+
       <Modal
         transparent
         visible={showDeposit}
@@ -277,7 +280,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
       </Modal>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -328,7 +331,6 @@ const styles = StyleSheet.create({
   infoText: {
     fontWeight: "400",
     color: "#6C6C6C",
-    fontSize: 14,
     fontSize: 13,
   },
   balanceHeader: {
@@ -359,12 +361,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     letterSpacing: 1,
   },
-  balanceCents: {
-    fontSize: 19,
-    fontWeight: "400",
-    color: "#d9d5f9",
-  },
-  // ----------- EVENTS ----------
   noTicketsText: {
     color: "#999",
     fontSize: 15,
