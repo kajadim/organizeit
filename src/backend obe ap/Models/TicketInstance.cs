@@ -12,4 +12,8 @@ namespace backend_obe_ap.Models
         public string TicketTypeId { get; set; }     
         public string Status { get; set; } = "Active";
     }
+    public class TicketLinkSettings
+    {
+        public string FrontendBaseUrl { get; set; } = "";
+    }
 }
