@@ -277,7 +277,7 @@ export default function GoToCartScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          cart.map((r) => (
+          cart.map((r, index) => (
             <View key={r.reservationId} style={styles.card}>
               <View style={styles.cardContent}>
                 <View style={styles.cardText}>
