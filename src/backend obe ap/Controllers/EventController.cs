@@ -95,7 +95,11 @@ namespace backend_obe_ap.Controllers
             var invalidated = await _ticketInstanceService.InvalidateByEventId(id);
             if (!invalidated)
                 return BadRequest("Failed to set qr.");
-            
+
+            bool successUser = await _userService.NotifyUsersAboutCancelEvent(ev);
+            if (!successUser)
+                return BadRequest("Failed to notify users.");
+
             var successUserRefund = await _userService.CancelEventAndRefund(id, ev.IsFree);
             if (!successUserRefund)
                 return BadRequest("Failed to refund.");
@@ -103,10 +107,6 @@ namespace backend_obe_ap.Controllers
             var deletedRes = await _resourceReservationService.DeleteByEventId(id);
             if (!deletedRes)
                 return BadRequest("Failed to delete resource reservations.");
-
-            bool successUser = await _userService.NotifyUsersAboutCancelEvent(ev);
-            if (!successUser)
-                return BadRequest("Failed to notify users.");
                 
             return NoContent(); // 204
         }
