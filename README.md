@@ -99,7 +99,7 @@ VITE_API_URL = http://localhost:5148/api
 VITE_VERIFY_TICKET_URL = http://<vaša-IP-adresa>:7155/api/TicketInstance/verify/
 ```
 
-U VITE_API_URL postaviti svoj localhost port koji služi za pristup backendu sa svog računara.
+U VITE_API_URL postaviti svoj localhost port koji služi za pristup backendu sa svog računara.  
 U VITE_VERIFY_TICKET_URL postaviti svoju <vaša-IP-adresa> na lokalnu IP adresu i mrežni port.
 
 ### Frontend (mob) konfiguracija
