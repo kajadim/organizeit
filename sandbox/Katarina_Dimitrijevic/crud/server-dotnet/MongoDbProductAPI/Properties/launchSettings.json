@@ -15,7 +15,7 @@
       "launchBrowser": true,
       //"launchUrl": "scalar/v1",
       "launchUrl": "swagger",
-      "applicationUrl": "http://localhost:5236",
+      "applicationUrl": "http://localhost:5236;http://0.0.0.0:5236",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
