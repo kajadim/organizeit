@@ -19,35 +19,35 @@ organizeit/
 │ └── frontendMob/
 │ └── MobilnaApl/ # React Native + Expo mobilna aplikacija
 │ └── app.json
-└── sandbox/ # pomoćni fajlovi
+└── sandbox/
 ```
 
 ## Preduslovi
 
 Pre pokretanja projekta potrebno je instalirati sledeći softver:
 
-- Git (za kloniranje repozitorijuma)
-
-- .NET 8 SDK (za backend)
-
+- Git (za kloniranje repozitorijuma)  
+  [https://git-scm.com/downloads](https://git-scm.com/downloads)
+- .NET 8 SDK (za backend)  
+  [https://dotnet.microsoft.com/download/dotnet/8.0](https://dotnet.microsoft.com/download/dotnet/8.0)
 - Node.js (LTS verzija, npr. v18.x ili v20.x)
-
-- npm (dolazi uz Node.js)
-
+  [https://nodejs.org/en/download/](https://nodejs.org/en/download/)
 - Expo CLI (za mobilnu aplikaciju):
 
 ```bash
   npm install -g expo-cli
 ```
 
-- MongoDB (lokalna instalacija) i pokrenut replika set:
-
-```bash
-  mongod --dbpath <putanja_do_baze> --replSet rs0 --bind_ip localhost
-  mongo --eval "rs.initiate()"
-```
+- MongoDB Community Server (baza podataka)
+  [https://www.mongodb.com/try/download/compass](https://www.mongodb.com/try/download/compass)
+- MongoDB Shell (mongosh)
+  [https://www.mongodb.com/try/download/shell](https://www.mongodb.com/try/download/shell)
+- ExpoGo (aplikacija na telefonu za pokretanje i testiranje)
+  Android / iOS prodavnice
 
 ## Konfiguracija okruženja
+
+### Backend konfiguracija
 
 Sva podešavanja za konekciju sa bazom podataka i JWT autentikaciju već su uključena u src/backend obe ap/appsettings.json (i appsettings.Development.json). Potrebno je samo da proverite sledeće sekcije i, ukoliko želite, prilagodite vrednosti:
 
@@ -63,8 +63,9 @@ Sva podešavanja za konekciju sa bazom podataka i JWT autentikaciju već su uklj
   "EventsCollectionName": "Events",
   "ResourcesCollectionName": "Resources",
   "TicketTypesCollectionName": "TicketTypes",
-  "ResourceReservationsCollectionName": "ResourceReservations"
-
+  "ResourceReservationsCollectionName": "ResourceReservations",
+  "NotificationCollectionName": "Notifications",
+  "TicketInstanceCollectionName": "TicketInstances"
 }
 ```
 
@@ -78,11 +79,30 @@ Sva podešavanja za konekciju sa bazom podataka i JWT autentikaciju već su uklj
 }
 ```
 
--Frontend (web): U src/frontend-web/src/api.js treba podesiti baseURL:
+- Osnovni URL frontend aplikacije koji se koristi za generisanje QR kodova.
 
 ```json
-baseURL: 'http://localhost:5148/api'
+"TicketLinks": {
+  "FrontendBaseUrl": "http://<vaša-IP-adresa>:<port>"
+}
 ```
+
+Umesto <vaša-IP-adresa>, zamenite lokalnom IP adresom računara na kome pokrećete frontend.
+Umesto <port>, podesiti onaj koji koristi Vite (dev server za React). 5173 je default port kod Vite projekata.
+
+### Frontend (web) konfiguracija
+
+U folderu src/frontend-web kreirati .env fajl sa sledećim sadržajem:
+
+```json
+VITE_API_URL = http://localhost:5148/api
+VITE_VERIFY_TICKET_URL = http://<vaša-IP-adresa>:7155/api/TicketInstance/verify/
+```
+
+U VITE_API_URL postaviti svoj localhost port koji služi za pristup backendu sa svog računara.
+U VITE_VERIFY_TICKET_URL postaviti svoju <vaša-IP-adresa> na lokalnu IP adresu i mrežni port.
+
+### Frontend (mob) konfiguracija
 
 -Frontend (mob):U folderu src/frontendMob/MobilnaApl kreirati .env fajl sa sledećim sadržajem:
 
@@ -90,23 +110,69 @@ baseURL: 'http://localhost:5148/api'
 API_URL=http://<vaša-IP-adresa>:<backend-port>/api
 ```
 
-Umesto <vaša-IP-adresa>, podesiti lokalnu IP adresu računara na kojem je pokrenut backend.  
+Umesto <vaša-IP-adresa>, podesiti lokalnu IP adresu računara.  
 Port je isti kao onaj koji se koristi za backend API (npr. 7155).  
 IP adresu se može pronaći komandom:
 
-### Windows:
+- Windows:
 
 ```bash
 ipconfig (pogledati IPv4 address)
 ```
 
-### macOS/Linux:
+- macOS/Linux:
 
 ```bash
 ifconfig
 ```
 
 Mobilni telefon i računar moraju biti na istoj Wi-Fi mreži, kako bi Expo aplikacija mogla da pristupi backendu.
+
+### Konfiguracija baze
+
+Kako bi aplikacija mogla da koristi **transakcije**, potrebno je omogućiti **replica set** u MongoDB-u.
+
+1. Pronađite MongoDB konfiguracioni fajl (npr. u putanji:  
+   `C:\Program Files\MongoDB\Server\8.0\bin\mongod.cfg`)
+
+2. Izmenite sadržaj tako da uključi podešavanje za **replication** i podesite `dbPath` i `log` putanje prema vašem računaru:
+
+```yaml
+# Where and how to store data.
+storage:
+  dbPath: "C:\\mongodb-data"
+
+# Where to write logging data.
+systemLog:
+  destination: file
+  logAppend: true
+  path: "C:\\mongodb-data\\mongod.log"
+
+# Network interfaces
+net:
+  port: 27017
+  bindIp: 127.0.0.1
+
+# Enable replication (required for transactions)
+replication:
+  replSetName: "rs0"
+```
+
+3. Kreirajte folder C:\mongodb-data (ili bilo koju drugu putanju koju navedete u dbPath).
+
+4. Sačuvajte fajl i restartujte MongoDB servis.
+
+5. Nakon restartovanja, pokrenite mongosh i inicijalizujte replica set komandom:
+
+```js
+rs.initiate();
+```
+
+6. Proverite status:
+
+```js
+rs.status();
+```
 
 ## Instalacija i pokretanje
 
@@ -147,19 +213,15 @@ Frontend će biti dostupan na portu definisanom u vite.config.js (po defaultu 51
 ```bash
 cd src/frontendMob/MobilnaApl
 npm install
-expo start # development
+npx expo start # development
 ```
 
-Pratite uputstva u CLI-ju za pokretanje na simulatoru ili uređaju.
+Otvara se Expo dev alat sa QR kodom. Potrebno je skenirati QR kod preko Expo Go aplikacije.
 
-## Korišćeni portovi
+5. Baza
 
-Podrazumevani portovi u development okruženju (preuzeti iz launchSettings.json i vite.config.js):
+```bash
+net start MongoDb
+```
 
-- Backend API (HTTP): 5148
-
-- Web frontend: 5173
-
-- Expo dev tools: 19000
-
-U produkciji portovi mogu biti drugačiji, u zavisnosti od hosting okruženja i reverse proxy konfiguracije.
+Pokrenuti pre backend dela.

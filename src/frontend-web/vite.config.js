@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react-swc'
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: true,   // ➝ omogućava da vidiš sa telefona preko LAN IP
+    host: true,   
     port: 5173,
     strictPort: true,
   },
