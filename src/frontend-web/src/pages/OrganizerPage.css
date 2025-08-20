@@ -360,8 +360,13 @@ body, html {
   .add-event-btn, .calendar-btn {
     width: 100%;
     min-width: 0;
-    padding: 12px 16px;
     font-size: 1rem;
+  }
+  .calendar-btn {
+    padding: 12px 16px;
+  }
+  .add-event-btn {
+    padding: 14px 28px !important;
   }
 }
 @media (max-width: 576px) {

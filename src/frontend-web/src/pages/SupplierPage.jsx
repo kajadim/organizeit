@@ -5,8 +5,11 @@ import logo from "../photos/logo.png";
 import { Info } from "lucide-react";
 import Loader from "./Loader";
 import SupplierAddResourceModal from "./SupplierAddResourceModal";
+import { useNavigate } from "react-router-dom";
 
 export default function SupplierPage() {
+
+  const navigate = useNavigate();
 
   const [tab, setTab] = useState("unreserved");
   const [resources, setResources] = useState([]);
@@ -115,7 +118,7 @@ export default function SupplierPage() {
 
   function handleLogout() {
     localStorage.clear();
-    window.location.href = "/login";
+    navigate("/login", { replace: true });
   }
 
   const handleEditResource = async (id, newAmount) => {
