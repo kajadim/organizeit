@@ -87,7 +87,7 @@ Sva podešavanja za konekciju sa bazom podataka i JWT autentikaciju već su uklj
 }
 ```
 
-Umesto <vaša-IP-adresa>, zamenite lokalnom IP adresom računara na kome pokrećete frontend.
+Umesto <vaša-IP-adresa>, zamenite lokalnom IP adresom računara na kome pokrećete frontend.  
 Umesto <port>, podesiti onaj koji koristi Vite (dev server za React). 5173 je default port kod Vite projekata.
 
 ### Frontend (web) konfiguracija
