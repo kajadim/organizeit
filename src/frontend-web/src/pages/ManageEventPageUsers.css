@@ -1,0 +1,83 @@
+.user-card {
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #36436b11;
+  padding: 20px 26px;
+  margin-bottom: 15px;
+  border: 1.2px solid #e2e3f4;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.user-email {
+  font-size: 14px;
+  color: #4c4f7a;
+}
+
+.user-left,
+.user-tickets {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.user-reservation-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 10px;
+}
+
+.user-resources {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.label-box {
+  background-color: #d3d3d3;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #222;
+  margin-bottom: 4px;
+}
+
+.resource-box,
+.ticket-box {
+  background-color: #d3d3d3;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #222;
+}
+
+.user-tickets ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.user-tickets li {
+  margin-bottom: 4px;
+}
+
+.info-message {
+  color: rgb(136, 136, 136);
+}

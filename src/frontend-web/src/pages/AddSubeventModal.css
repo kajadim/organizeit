@@ -1,0 +1,105 @@
+.modal-bg {
+  position: fixed;
+  z-index: 1002;
+  left: 0; top: 0; width: 100vw; height: 100vh;
+  background: rgba(60,70,110,0.13);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  width: 430px;
+  background: #fff;
+  border-radius: 19px;
+  box-shadow: 0 5px 24px rgba(90,90,150,0.13);
+  padding: 32px 32px 18px 32px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal h3 {
+  font-size: 1.37rem;
+  font-weight: 700;
+  margin-bottom: 17px;
+  letter-spacing: 0.01em;
+}
+
+.modal label {
+  display: block;
+  margin-bottom: 5px;
+  color: #444;
+  font-weight: 500;
+  font-size: 1.02rem;
+}
+
+.modal input, .modal select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1.3px solid #d4d4d4;
+  background: #fafaff;
+  margin-bottom: 17px;
+  font-size: 1rem;
+  outline: none;
+  transition: border .2s;
+}
+
+.modal input:focus, .modal select:focus {
+  border: 1.3px solid #7a75e7;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.loc{ 
+  height: 200px;
+  margin: 10px 0;
+  border-radius: 8px;
+  overflow: "hidden"; 
+}
+
+.input-error {
+  color: #d9534f;
+  background: #fff4f2;
+  border-radius: 6px;
+  padding: 7px 0 7px 9px;
+  font-size: 0.98rem;
+  margin-bottom: 10px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 13px;
+  margin-top: 7px;
+}
+
+.modal-actions button {
+  border: none;
+  border-radius: 7px;
+  padding: 8px 23px;
+  font-size: 1.03rem;
+  cursor: pointer;
+  transition: background .16s;
+}
+
+.modal-actions button[type="button"] {
+  background: #f5f6fa;
+  color: #444;
+}
+.modal-actions button[type="submit"] {
+  background: #5454d1;
+  color: #fff;
+}
+.modal-actions button[type="submit"]:hover {
+  background: #3633e7;
+}
+
+.modal-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

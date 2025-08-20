@@ -1,0 +1,125 @@
+# === .NET Core / ASP.NET ===
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+*.tmp
+*.bak
+
+# Debug/Release folders
+Debug/
+Release/
+
+# User-specific files
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+
+# Publish output
+publish/
+*.Publish.xml
+*.pubxml
+*.publishproj
+
+# ASP.NET temporary files
+wwwroot/lib/
+
+# Scaffolding
+ScaffoldingReadMe.txt
+
+# Tye
+.tye/
+
+# StyleCop
+StyleCopReport.xml
+
+# dotCover
+*.dotCover
+
+# BenchmarkDotNet
+BenchmarkDotNet.Artifacts/
+
+# MSTest, NUnit, Test results
+TestResult.xml
+nunit-*.xml
+TestResults/
+[Bb]uild[Ll]og.*
+*.coverage
+*.coveragexml
+
+# === MongoDB ===
+*.lock
+*.pid
+*.db
+data/
+dump/
+
+# === NuGet ===
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+**/packages/*
+!**/packages/build/
+
+# === Visual Studio ===
+.vs/
+.vscode/
+*.VC.db
+*.VC.VC.opendb
+*.sdf
+*.dbmdl
+*.sln.iml
+
+# === JetBrains Rider ===
+.idea/
+*.DotSettings.user
+*.sln.iml
+
+# === Node.js / React (Vite) ===
+node_modules/
+dist/
+
+# Env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# NPM/Yarn logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# === macOS / Windows OS ===
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# === Misc / Backup ===
+*.orig
+*.rej
+*.swp
+*.tmp
+*.bak
+*.old
+*.backup
+*.log
+
+# === Others ===
+*.tss           # Tabs Studio
+.mfractor/      # Xamarin plugin
+*.jmconfig      # JustMock
+*.gpState       # Guidance Automation
+*.vssscc        # VS SourceSafe
+*.vspscc
+*.cachefile
+*.localhistory/
