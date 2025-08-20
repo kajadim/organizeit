@@ -155,7 +155,6 @@ export default function OrganizerPage() {
     try {
       const { data } = await api.get(`/organizers/${id}/sales-summary`);
 
-      // podrži i camelCase i PascalCase, za svaki slučaj
       const tickets = data?.ticketsSold ?? data?.TicketsSold ?? 0;
       const income  = data?.totalIncome ?? data?.TotalIncome ?? 0;
 
@@ -456,7 +455,7 @@ export default function OrganizerPage() {
 
           <div className="stat-card">
             <div className="stat-label">Total income:</div>
-            <div className="stat-value">{totalRevenue ?? 0} €</div>
+            <div className="stat-value">{totalRevenue ?? 0} $</div>
           </div>
 
         </div>

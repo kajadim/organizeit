@@ -44,7 +44,7 @@ function ManageEventPageTickets({ ticketTypes, isFree, ticketStats, freeEventAtt
         <div className="summary-box">
           <div className="summary-icon"><FaEuroSign size={20} color="#63ab67" /></div>
           <div className="label">Total income</div>
-          <div className="value">{totalIncome}€</div>
+          <div className="value">{totalIncome}$</div>
         </div>
       </div>
 
@@ -63,11 +63,11 @@ function ManageEventPageTickets({ ticketTypes, isFree, ticketStats, freeEventAtt
                   {ticket.type}
                 </div>
                 <div className="ticket-details">
-                  {ticket.price}€ - {ticket.sold} sold / {ticket.quantity} total tickets
+                  {ticket.price}$ - {ticket.sold} sold / {ticket.quantity} total tickets
                 </div>
               </div>
               <div className="ticket-income">
-                {ticket.sold * ticket.price}€
+                {ticket.sold * ticket.price}$
                 <div className="income-subtext">Total income</div>
               </div>
             </div>
