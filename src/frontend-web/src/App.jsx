@@ -26,7 +26,7 @@ function App() {
           <Route 
             path="/organizer/:id" 
             element={
-              <PrivateRoute>
+              <PrivateRoute allowedRole="organizer">
                 <OrganizerPage />
               </PrivateRoute>
             }
@@ -34,7 +34,7 @@ function App() {
           <Route 
             path="/supplier/:id" 
             element={
-              <PrivateRoute>
+              <PrivateRoute allowedRole="supplier">
                 <SupplierPage />
               </PrivateRoute>
                   }
@@ -42,7 +42,7 @@ function App() {
           <Route 
             path="/organizer/:id/create-event" 
             element={
-              <PrivateRoute>
+              <PrivateRoute allowedRole="organizer">
                 <CreateEvent />
               </PrivateRoute>
             }
@@ -51,7 +51,7 @@ function App() {
           <Route
             path="/organizer/:orgId/event/:eventId"
             element={
-              <PrivateRoute>
+              <PrivateRoute allowedRole="organizer">
                 <ManageEventPage />
               </PrivateRoute>
             }
@@ -60,7 +60,7 @@ function App() {
           <Route
             path="/organizer/:orgId/event/:eventId/subevent/:subeventId"
             element={
-              <PrivateRoute>
+              <PrivateRoute allowedRole="organizer">
                 <ManageSubeventResourcePage />
               </PrivateRoute>
             }
@@ -69,7 +69,7 @@ function App() {
           <Route
             path="/organizer/:orgId/event/:eventId/map"
             element={
-              <PrivateRoute>
+              <PrivateRoute allowedRole="organizer">
                 <EventMapPage />
               </PrivateRoute>
             }

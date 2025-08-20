@@ -13,16 +13,6 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
 
-  // useEffect(() => {
-  //   const token = localStorage.getItem("token");
-  //   const userId = localStorage.getItem("userId");
-  //   const role = localStorage.getItem("role");
-  //   if (token && userId && role) {
-  //     if (role === "organizer") navigate(`/organizer/${userId}`);
-  //     if (role === "supplier") navigate(`/supplier/${userId}`);
-  //   }
-  // }, [navigate]);
-
   useEffect(() => {
     const token = localStorage.getItem('token');
     const userId = localStorage.getItem('userId');
@@ -50,7 +40,6 @@ export default function Login() {
     setForm((prev) => ({ ...prev, [name]: value }));
     setApiError('');
 
-    // ukloni grešku samo za polje koje se menja
     setErrors((prev) => {
       if (!prev[name]) return prev;
       const copy = { ...prev };
