@@ -595,3 +595,62 @@ textarea {
     min-height: 44px;
   }
 }
+
+.ticket-table { 
+  table-layout: fixed;          
+  width: 100%;
+}
+.ticket-table th,
+.ticket-table td {
+  vertical-align: top;          
+  padding: 9px 9px;
+}
+
+.ticket-table thead th:nth-child(1),
+.ticket-table tbody td:nth-child(1) { width: 42%; }
+.ticket-table thead th:nth-child(2),
+.ticket-table tbody td:nth-child(2) { width: 28%; }
+.ticket-table thead th:nth-child(3),
+.ticket-table tbody td:nth-child(3) { width: 28%; }
+.ticket-table thead th:nth-child(4),
+.ticket-table tbody td:nth-child(4) { width: 48px; text-align: right; }
+
+.ticket-table input {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;                      
+}
+
+.ticket-table .input-error {
+  margin-top: 6px;
+  background: #ffebee;
+  display: block;
+  white-space: normal;
+}
+
+.ticket-table input[type="number"]::-webkit-outer-spin-button,
+.ticket-table input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ticket-table input[type="number"]:hover,
+.ticket-table input[type="number"] { pointer-events: auto; }
+.ticket-table input[type="number"]:focus { outline: none; }
+
+.ticket-table td:last-child .icon-btn {
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+.ticket-table input:-webkit-autofill {
+  -webkit-text-fill-color: #111;
+  box-shadow: 0 0 0 1000px #f7fafc inset;
+}
+
+@media (max-width: 768px) {
+  .ticket-table th, .ticket-table td { padding: 8px 6px; }
+  .ticket-table thead th:nth-child(1),
+  .ticket-table tbody td:nth-child(1) { width: 46%; }
+  .ticket-table thead th:nth-child(2),
+  .ticket-table tbody td:nth-child(2),
+  .ticket-table thead th:nth-child(3),
+  .ticket-table tbody td:nth-child(3) { width: 27%; }
+}

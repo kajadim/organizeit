@@ -223,7 +223,7 @@ export default function ResourceReservationPage({
       return setError("You must pick a location on the event zone map.");
 
     if (isForPurchase && !isFree && (!price || isNaN(price) || Number(price) <= 0))
-      return setError("Enter valid price for paid resource.");
+      return setError("Enter valid price (minimum 1).");
 
     let latitude = null;
     let longitude = null;
@@ -400,14 +400,25 @@ export default function ResourceReservationPage({
           </div>
           <div className="rrp-purchase-row">
             <label>
-              <input type="checkbox" checked={isForPurchase} onChange={e => setIsForPurchase(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={isForPurchase}
+                onChange={e => {
+                  const v = e.target.checked;
+                  setIsForPurchase(v);
+                  if (!v) {           
+                    setIsFree(false);  
+                    setPrice(0);      
+                  }
+                }}
+              />
               {" "}Resource is available for purchase
             </label>
             <label>
               <input type="checkbox" checked={isFree} onChange={e => setIsFree(e.target.checked)} disabled={!isForPurchase} />
               {" "}Resource is free (for users)
             </label>
-            <input type="number" step="0.01" placeholder="Price ($)" value={price} onChange={e => setPrice(e.target.value)} disabled={!isForPurchase || isFree} style={{ width: 120, marginLeft: 18, opacity: (!isForPurchase || isFree) ? 0.65 : 1 }} />
+            <input type="number" min="1" step="1" placeholder="Price ($)" value={price} onChange={e => setPrice(e.target.value)} disabled={!isForPurchase || isFree} style={{ width: 120, marginLeft: 18, opacity: (!isForPurchase || isFree) ? 0.65 : 1 }} />
           </div>
           {error && <div className="rrp-error">{error}</div>}
           <div className="rrp-actions">
