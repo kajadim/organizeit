@@ -597,16 +597,15 @@ textarea {
 }
 
 .ticket-table { 
-  table-layout: fixed;            /* stabilna širina kolona */
+  table-layout: fixed;          
   width: 100%;
 }
 .ticket-table th,
 .ticket-table td {
-  vertical-align: top;            /* poruke greške odmah ispod inputa */
+  vertical-align: top;          
   padding: 9px 9px;
 }
 
-/* raspodela širina kolona (1: tip, 2: cena, 3: količina, 4: akcija) */
 .ticket-table thead th:nth-child(1),
 .ticket-table tbody td:nth-child(1) { width: 42%; }
 .ticket-table thead th:nth-child(2),
@@ -619,10 +618,9 @@ textarea {
 .ticket-table input {
   width: 100%;
   min-height: 40px;
-  margin: 0;                      /* da greška dođe odmah ispod */
+  margin: 0;                      
 }
 
-/* poruka greške kompaktna, ne širi red */
 .ticket-table .input-error {
   margin-top: 6px;
   background: #ffebee;
@@ -630,27 +628,23 @@ textarea {
   white-space: normal;
 }
 
-/* brojčani inputi – bez strelica, ne skroluj na točkić */
 .ticket-table input[type="number"]::-webkit-outer-spin-button,
 .ticket-table input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .ticket-table input[type="number"]:hover,
 .ticket-table input[type="number"] { pointer-events: auto; }
 .ticket-table input[type="number"]:focus { outline: none; }
 
-/* dugme X lepo poravnato */
 .ticket-table td:last-child .icon-btn {
   font-size: 20px;
   line-height: 1;
   padding: 2px 4px;
 }
 
-/* neutralizuj plavo od autofill-a / selekcije */
 .ticket-table input:-webkit-autofill {
   -webkit-text-fill-color: #111;
   box-shadow: 0 0 0 1000px #f7fafc inset;
 }
 
-/* responzivno: na užem ekranu malo više prostora po ćeliji */
 @media (max-width: 768px) {
   .ticket-table th, .ticket-table td { padding: 8px 6px; }
   .ticket-table thead th:nth-child(1),
