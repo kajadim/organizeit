@@ -18,6 +18,17 @@ builder.Services.AddSingleton<AppDbContext>();
 builder.Services.Configure<MongoDBSettings>(builder.Configuration.GetSection("MongoDB"));
 builder.Services.AddScoped<IProductService, ProductService>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CorsPolicy", policy =>
+    {
+        policy
+            .AllowAnyOrigin()    // ili ograniči na frontend npr. .WithOrigins("http://localhost:19006")
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
+
 var app = builder.Build();
 app.UseCors("CorsPolicy");
 
