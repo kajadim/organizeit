@@ -7,9 +7,28 @@ import Loader from "./Loader";
 import SupplierAddResourceModal from "./SupplierAddResourceModal";
 import { useNavigate } from "react-router-dom";
 
+function useDebounced(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+
+  return debounced;
+}
+
 export default function SupplierPage() {
 
   const navigate = useNavigate();
+
+   useEffect(() => {
+    const role = localStorage.getItem("role");
+    if (role !== "supplier") {
+      localStorage.clear();
+      navigate("/login", { replace: true });
+    }
+  }, [navigate]);
 
   const [tab, setTab] = useState("unreserved");
   const [resources, setResources] = useState([]);
@@ -26,6 +45,9 @@ export default function SupplierPage() {
   const [confirmDeleteResource, setConfirmDeleteResource] = useState(null);
 
   const [editModalResource, setEditModalResource] = useState(null);
+
+  const debouncedSearch = useDebounced(search, 300);
+  const debouncedDesc   = useDebounced(descFilter, 300);  
 
   const supplierId = localStorage.getItem("userId");
 
@@ -49,7 +71,7 @@ export default function SupplierPage() {
     try {
       const url = `/resourcereservation/${tab}/${supplierId}`;
       const res = await api.get(url);
-      setResources(res.data);
+      setResources(res.data.map(x => ({ ...x, id: x.id || x._id })));
     } catch (err) {
       console.error("Failed to fetch resources", err);
     }
@@ -81,40 +103,38 @@ export default function SupplierPage() {
   );
 
   const filtered = useMemo(() => {
+    let res = resources.filter(r => tab === "reserved" ? r.reservedAmount > 0 : r.reservedAmount === 0);
 
-    let res = [...resources];
-
-    if (search.trim())
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.toLowerCase();
       res = res.filter(r =>
-        r.type.toLowerCase().includes(search.toLowerCase()) ||
-        r.description.toLowerCase().includes(search.toLowerCase())
+        r.type.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q)
       );
-
-    if (typeFilter && typeFilter !== "All types")
-      res = res.filter(r => r.type === typeFilter);
-    if (descFilter.trim())
-      res = res.filter(r => r.description.toLowerCase().includes(descFilter.toLowerCase()));
-
-    if (sortOrder === "asc")
-      res = res.sort((a, b) => a.type.localeCompare(b.type));
-    if (sortOrder === "desc")
-      res = res.sort((a, b) => b.type.localeCompare(a.type));
-
-    if (tab === "reserved") {
-      res = res.filter(r => r.reservedAmount > 0);
-    } else {
-      res = res.filter(r => r.reservedAmount === 0);
     }
 
-    return res;
+    if (typeFilter && typeFilter !== "All types") {
+      res = res.filter(r => r.type === typeFilter);
+    }
 
-  }, [resources, search, typeFilter, descFilter, sortOrder]);
+    if (debouncedDesc.trim()) {
+      const qd = debouncedDesc.toLowerCase();
+      res = res.filter(r => r.description.toLowerCase().includes(qd));
+    }
+
+    if (sortOrder === "asc") res = [...res].sort((a, b) => a.type.localeCompare(b.type));
+    if (sortOrder === "desc") res = [...res].sort((a, b) => b.type.localeCompare(a.type));
+
+    return res;
+  }, [resources, debouncedSearch, typeFilter, debouncedDesc, sortOrder, tab]);
 
   function resetFilters() {
+    setSearch("");
     setTypeFilter("");
     setDescFilter("");
     setSortOrder("");
   }
+ 
 
   function handleLogout() {
     localStorage.clear();
@@ -136,31 +156,31 @@ export default function SupplierPage() {
   };
 
   function ConfirmDeleteModal({ open, resource, onClose, onConfirm }) {
-  if (!open || !resource) return null;
+    if (!open || !resource) return null;
 
-  return (
-    <div className="modal-bg">
-      <div className="modal">
-        <h3>Confirm Deletion</h3>
-        <p>Are you sure you want to delete this resource?</p>
-        <p><b>{resource.type}</b> - {resource.description}</p>
+    return (
+      <div className="modal-bg">
+        <div className="modal">
+          <h3>Confirm Deletion</h3>
+          <p>Are you sure you want to delete this resource?</p>
+          <p><b>{resource.type}</b> - {resource.description}</p>
 
-        <div className="modal-actions">
-          <button onClick={onClose}>Cancel</button>
-          <button
-            className="delete-btn"
-            onClick={() => {
-              onConfirm(resource);
-              onClose();
-            }}
-          >
-            Delete
-          </button>
+          <div className="modal-actions">
+            <button onClick={onClose}>Cancel</button>
+            <button
+              className="delete-btn"
+              onClick={() => {
+                onConfirm(resource);
+                onClose();
+              }}
+            >
+              Delete
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   function EditResourceModal({ open, resource, onClose, onEdit }) {
     const [amount, setAmount] = useState(resource?.totalAmount || "");
@@ -188,8 +208,6 @@ export default function SupplierPage() {
       onClose();
     };
 
-    
-
     return (
       <div className="modal-bg">
 
@@ -204,9 +222,16 @@ export default function SupplierPage() {
             {resource.reservedAmount > 0 && (<label>Current reserved amount: <b>{resource.reservedAmount}</b></label> )}
             <input
               type="number"
+              step={1}
               value={amount}
               className="new-amount"
-              onChange={e => setAmount(e.target.value)}
+              inputMode="numeric"
+              onChange={e => {
+                const val = e.target.value;
+                if (val === "" || Number(val) >= 0) {
+                  setAmount(val);
+                }
+              }}
             />
             {error && <div className="input-error" style={{ color: "#e63c3c", marginTop: 6 }}>{error}</div>}
 
@@ -320,7 +345,9 @@ export default function SupplierPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="sd-empty">No resources.</div>
+          <div className="sd-empty">
+            {tab === "unreserved" ? "No unreserved resources yet." : "No reserved resources."}
+          </div>
         ) : (
           filtered.map(r => {
            
@@ -360,6 +387,7 @@ export default function SupplierPage() {
                       <button
                         className="delete-btn"
                         disabled={r.reservedAmount > 0}
+                        aria-disabled={r.reservedAmount > 0}
                         onClick={() => setConfirmDeleteResource(r)}
                         title={r.reservedAmount > 0 ? "Cannot delete: resource is reserved" : "Delete resource"}
                         style={r.reservedAmount > 0 ? { opacity: 0.6, cursor: "not-allowed" } : {}}
