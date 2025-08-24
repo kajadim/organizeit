@@ -1,5 +1,13 @@
 # OrganizeIt
 
+## Aplikacija
+
+- Web aplikacija se moze naći na adresi:
+  [http://softeng.pmf.kg.ac.rs:11042/](http://softeng.pmf.kg.ac.rs:11042/)
+- Mobilna aplikacija se može preuzeti na adresi:
+  [http://softeng.pmf.kg.ac.rs:11043/download](http://softeng.pmf.kg.ac.rs:11043/download)
+- Port backenda : 11041
+
 ## Opis projekta
 
 OrganizeIt je full-stack platforma koja povezuje organizatore događaja, dobavljače resursa i učesnike na jednom mestu. Organizatori mogu da kreiraju i upravljaju događajima, dobavljači mogu da nude resurse, dok učesnici mogu da kupuju karte i rezervišu dodatne resurse.
