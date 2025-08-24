@@ -11,6 +11,9 @@ import { Calendar } from "react-native-calendars";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import axios from "axios";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
 import { useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 

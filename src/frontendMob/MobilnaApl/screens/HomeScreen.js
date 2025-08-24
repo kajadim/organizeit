@@ -14,6 +14,9 @@ import {
   RefreshControl,
 } from "react-native";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
 import { Ionicons, Feather } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import axios from "axios";
@@ -698,7 +701,7 @@ const HomeScreen = () => {
                     ]}
                   >
                     <Text style={styles.freePaidBadgeText}>
-                      {event.isFree ? "FREE" : "PAID"}
+                      {event.isFree ? "FREE" : "TICKETED"}
                     </Text>
                   </View>
                 </TouchableOpacity>

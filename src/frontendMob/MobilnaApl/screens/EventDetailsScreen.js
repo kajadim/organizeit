@@ -11,14 +11,12 @@ import {
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import MapView, {
-  Marker,
-  UrlTile,
-  PROVIDER_DEFAULT,
-  Circle,
-} from "react-native-maps";
+
 import { useLoader } from "../contexts/LoaderContext";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+import MapLeafletWeb from "./MapLeafletWeb";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
 const MAP_HEIGHT = 256;
@@ -97,57 +95,19 @@ export default function EventDetailsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
-      {/* MAPA */}
       <View style={styles.mapBox}>
         <TouchableOpacity
           activeOpacity={0.96}
           onPress={openInMaps}
           style={styles.mapTouchable}
         >
-          <MapView
-            style={styles.map}
-            provider={PROVIDER_DEFAULT}
-            initialRegion={{
-              latitude: event.latitude,
-              longitude: event.longitude,
-              latitudeDelta: 0.01,
-              longitudeDelta: 0.01,
-            }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            pitchEnabled={false}
-            rotateEnabled={false}
-            pointerEvents="none"
-          >
-            <UrlTile
-              urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              maximumZ={19}
-              flipY={false}
-            />
-            <Marker
-              coordinate={{
-                latitude: event.latitude,
-                longitude: event.longitude,
-              }}
-              title={event.name}
-              description={event.location}
-            >
-              <Text style={{ fontSize: 36, bottom: 10 }}>📍</Text>
-            </Marker>
-            {/* DODAJ ZONU */}
-            {event.zoneRadius > 0 && (
-              <Circle
-                center={{
-                  latitude: event.latitude,
-                  longitude: event.longitude,
-                }}
-                radius={event.zoneRadius}
-                strokeColor="#5678ff"
-                fillColor="rgba(86,77,254,0.22)" // svetlo plava providna
-                strokeWidth={2}
-              />
-            )}
-          </MapView>
+          <MapLeafletWeb
+            latitude={event.latitude}
+            longitude={event.longitude}
+            zoneRadius={event.zoneRadius}
+            name={event.name}
+            location={event.location}
+          />
           <View style={styles.mapOverlayText}>
             <Feather name="map-pin" size={20} color="#fff" />
             <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>
@@ -281,7 +241,7 @@ const styles = StyleSheet.create({
   },
   mapTouchable: {
     width: "100%",
-    height: MAP_HEIGHT,
+    aspectRatio: 16 / 9,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     overflow: "hidden",
@@ -301,8 +261,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(60,60,60,0.58)",
     borderRadius: 14,
-    paddingVertical: 7,
-    paddingHorizontal: 17,
+    paddingVertical: "2.5%",
+    paddingHorizontal: "5%",
   },
   headerOverlay: {
     position: "absolute",

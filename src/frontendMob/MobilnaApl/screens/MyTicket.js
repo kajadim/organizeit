@@ -11,6 +11,8 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
 
 const API_BASE = `${API_URL}/User`;
 const API_TICKET_TYPE = `${API_URL}/ticket-types`;
@@ -130,9 +132,7 @@ export default function TicketTypeScreen({ route, navigation }) {
                   <Text style={styles.ticketName}>
                     {ticket.type} x{ticket.amountReserved}
                   </Text>
-                  <Text style={styles.ticketPrice}>
-                    Price: {ticket.price}$
-                  </Text>
+                  <Text style={styles.ticketPrice}>Price: {ticket.price}$</Text>
                 </View>
               </View>
             </View>

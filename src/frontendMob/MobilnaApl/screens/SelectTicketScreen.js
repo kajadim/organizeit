@@ -10,17 +10,13 @@ import {
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import MapView, {
-  Marker,
-  UrlTile,
-  PROVIDER_DEFAULT,
-  Circle,
-} from "react-native-maps";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
 
-const MAP_HEIGHT = 256;
+import MapLeafletWeb from "./MapLeafletWeb";
 
 export default function BuyTicketScreen() {
   const navigation = useNavigation();
@@ -75,61 +71,25 @@ export default function BuyTicketScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      {/* MAPA SA MARKEROM */}
+      {/* MAPA SA MARKEROM (Leaflet preko WebView) */}
       <View style={{ position: "relative" }}>
         <TouchableOpacity
           style={styles.mapContainer}
           onPress={openInMaps}
           activeOpacity={0.88}
         >
-          {event.latitude && event.longitude ? (
-            <MapView
-              style={styles.map}
-              provider={PROVIDER_DEFAULT}
-              initialRegion={{
-                latitude: event.latitude,
-                longitude: event.longitude,
-                latitudeDelta: 0.01,
-                longitudeDelta: 0.01,
-              }}
-              scrollEnabled={false}
-              zoomEnabled={false}
-              pitchEnabled={false}
-              rotateEnabled={false}
-              pointerEvents="none"
-            >
-              <UrlTile
-                urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                maximumZ={19}
-                flipY={false}
-              />
-              <Marker
-                coordinate={{
-                  latitude: event.latitude,
-                  longitude: event.longitude,
-                }}
-                title={event.name}
-                description={event.location}
-              >
-                <Text style={{ fontSize: 32, bottom: 8 }}>📍</Text>
-              </Marker>
-              {event.zoneRadius > 0 && (
-                <Circle
-                  center={{
-                    latitude: event.latitude,
-                    longitude: event.longitude,
-                  }}
-                  radius={event.zoneRadius}
-                  strokeColor="#5678ff"
-                  fillColor="rgba(86,77,254,0.22)"
-                  strokeWidth={2}
-                />
-              )}
-            </MapView>
+          {event?.latitude && event?.longitude ? (
+            <MapLeafletWeb
+              latitude={event.latitude}
+              longitude={event.longitude}
+              zoneRadius={event.zoneRadius}
+              name={event.name}
+              location={event.location}
+            />
           ) : (
             <View
               style={[
-                styles.map,
+                styles.fallbackMap,
                 {
                   justifyContent: "center",
                   alignItems: "center",
@@ -293,9 +253,10 @@ export default function BuyTicketScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
+
   mapContainer: {
     width: "100%",
-    height: MAP_HEIGHT,
+    aspectRatio: 16 / 9,
     overflow: "hidden",
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
@@ -303,12 +264,14 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     marginBottom: 5,
   },
-  map: {
+
+  fallbackMap: {
     width: "100%",
-    height: MAP_HEIGHT,
+    aspectRatio: 16 / 9,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
   },
+
   mapOverlayText: {
     position: "absolute",
     bottom: 12,
@@ -317,9 +280,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(60,60,60,0.58)",
     borderRadius: 14,
-    paddingVertical: 7,
-    paddingHorizontal: 17,
+    paddingVertical: "2.5%",
+    paddingHorizontal: "5%",
   },
+
   headerOverlay: {
     position: "absolute",
     top: 0,

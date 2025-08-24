@@ -17,6 +17,8 @@ import { useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
 
 const API_BASE = `${API_URL}/User`;
 const API_EVENTS = `${API_URL}/Events`;

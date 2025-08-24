@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
 import {
   View,
   Text,

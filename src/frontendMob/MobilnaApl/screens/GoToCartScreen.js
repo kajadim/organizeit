@@ -11,6 +11,9 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
 import { useNotification } from "../contexts/NotificationContext";
 
 export default function GoToCartScreen() {
@@ -41,7 +44,7 @@ export default function GoToCartScreen() {
   );
 
   const hasAnySelection =
-    ticketsSelectedCount > 0 || resourcesSelectedCount > 0;
+    event?.isFree || ticketsSelectedCount > 0 || resourcesSelectedCount > 0;
 
   // TOTAL PRICE
   const cardTotalPrice = cards.reduce(
