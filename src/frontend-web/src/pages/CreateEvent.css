@@ -143,8 +143,9 @@ body, html, #root {
 }
 
 textarea {
-  min-height: 110px;
-  max-height: 150px;
+  min-height: 150px;
+  max-height: 300px;
+  resize: vertical;
 }
 
 .event-desc-area {
@@ -653,4 +654,43 @@ textarea {
   .ticket-table tbody td:nth-child(2),
   .ticket-table thead th:nth-child(3),
   .ticket-table tbody td:nth-child(3) { width: 27%; }
+}
+
+@media (max-width: 576px) {
+  .ticket-table { 
+    table-layout: auto; 
+  }
+
+  .ticket-table thead th:nth-child(1),
+  .ticket-table tbody td:nth-child(1),
+  .ticket-table thead th:nth-child(2),
+  .ticket-table tbody td:nth-child(2),
+  .ticket-table thead th:nth-child(3),
+  .ticket-table tbody td:nth-child(3) { 
+    width: auto; 
+  }
+
+  .ticket-table th, 
+  .ticket-table td { 
+    padding: 8px 6px; 
+  }
+
+  .ticket-table td input {
+    min-width: 100px;           
+  }
+}
+
+@media (min-width: 768px) {
+  .leaflet-container {
+    max-width: 420px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .leaflet-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
 }
