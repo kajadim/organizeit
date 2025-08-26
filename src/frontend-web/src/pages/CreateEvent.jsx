@@ -66,6 +66,8 @@ async function getAddressFromCoords(lat, lng) {
   return await res.json();
 }
 
+const EVENT_TYPES = ["Protest", "Utakmica", "Festival", "Koncert", "Ostalo"];
+
 export default function CreateEvent() {
 
   const { id } = useParams();
@@ -345,7 +347,17 @@ export default function CreateEvent() {
               </div>
               <div className="input-group">
                 <label className="input-label">Event type</label>
-                <input name="type" className="input" value={form.type} onChange={handleChange} autoComplete="off" placeholder="Type..." />
+                <select
+                  name="type"
+                  className="input"
+                  value={form.type}
+                  onChange={handleChange}
+                >
+                  <option value="">Choose type…</option>
+                  {EVENT_TYPES.map(t => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
                 {fieldErrors.type && <div className="input-error">{fieldErrors.type}</div>}
               </div>
             </div>
