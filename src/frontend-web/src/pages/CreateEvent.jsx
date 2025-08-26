@@ -79,7 +79,6 @@ export default function CreateEvent() {
     type: "",
     description: "",
     location: "",
-    maxPeople: "",
     freeEvent: false,
     startDate: "",
     startTime: "",
@@ -181,7 +180,6 @@ export default function CreateEvent() {
           ticketTypes: checked ? [] : prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }],
         };
       }
-      if (name === "maxPeople" && prev.freeEvent) return prev;
       return { ...prev, [name]: value };
     });
   };
@@ -212,7 +210,6 @@ export default function CreateEvent() {
     if (!form.description.trim()) errors.description = "Description is required.";
     if (!form.location.trim()) errors.location = "Location is required.";
     if (!zoneCenter) errors.zone = "You must select the event zone on the map!";
-    if (!form.freeEvent && (!form.maxPeople || form.maxPeople <= 0)) errors.maxPeople = "Max people must be greater than zero.";
     if (!form.startDate) errors.startDate = "Start date is required.";
     if (!form.startTime) errors.startTime = "Start time is required.";
     if (!form.endDate) errors.endDate = "End date is required.";
@@ -225,9 +222,6 @@ export default function CreateEvent() {
         if (!t.quantity || Number(t.quantity) <= 0) errors[`ticket-quantity-${index}`] = "Amount must be > 0";
       });
       const totalTickets = form.ticketTypes.reduce((sum, t) => sum + Number(t.quantity || 0), 0);
-      if (form.maxPeople && totalTickets > Number(form.maxPeople)) {
-        errors.ticketTotal = `Total number of tickets (${totalTickets}) exceeds max participants (${form.maxPeople}).`;
-      }
     }
 
     if (form.startDate && form.endDate) {
@@ -290,7 +284,6 @@ export default function CreateEvent() {
       fd.append("Latitude", String(zoneCenter.lat));
       fd.append("Longitude", String(zoneCenter.lng));
       fd.append("ZoneRadius", String(zoneRadius));
-      fd.append("MaxPeople", String(form.freeEvent ? 0 : parseInt(form.maxPeople || "0", 10)));
       fd.append("StartDate", form.startDate);
       fd.append("StartTime", form.startTime);
       fd.append("EndDate", form.endDate);
@@ -503,27 +496,6 @@ export default function CreateEvent() {
                   </div>
                 </div>
                 <div className="row-inline" style={{ marginTop: 0, alignItems: 'flex-start' }}>
-                  <div className="input-group no-gap" style={{ flex: 1, minWidth: 200, marginBottom: 0 }}>
-                    <label className="input-label">Maximum number of participants</label>
-                    <input
-                      name="maxPeople"
-                      className="input"
-                      type="number"
-                      min="1"
-                      value={form.maxPeople}
-                      onChange={handleChange}
-                      onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Max number of people..."
-                      disabled={form.freeEvent}
-                      style={{
-                        background: form.freeEvent ? "#ececec" : undefined,
-                        color: form.freeEvent ? "#8b929d" : undefined
-                      }}
-                    />
-                    <div className="input-error-static">
-                      {fieldErrors.maxPeople && <span className="input-error">{fieldErrors.maxPeople}</span>}
-                    </div>
-                  </div>
                   <div className="input-group" style={{ marginBottom: 0, marginLeft: 18 }}>
                     <label className="custom-checkbox-wrapper" style={{ marginTop: 32 }}>
                       <span className={"custom-checkbox" + (form.freeEvent ? " custom-checkbox-checked" : "")}>

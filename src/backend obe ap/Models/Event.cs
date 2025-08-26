@@ -35,9 +35,6 @@ namespace backend_obe_ap.Models
         [BsonElement("ZoneRadius")]
         public int? ZoneRadius { get; set; }
 
-        [BsonElement("MaxPeople")]
-        public int MaxPeople { get; set; }
-
         [BsonElement("StartDate")]
         public string StartDate { get; set; }
 

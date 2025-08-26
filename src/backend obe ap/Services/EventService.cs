@@ -36,7 +36,6 @@ namespace backend_obe_ap.Services
                 EndDate = dto.EndDate,
                 EndTime = dto.EndTime,
                 IsFree = dto.IsFree,
-                MaxPeople = dto.IsFree ? 0 : dto.MaxPeople,
                 ImageUrl = imageUrl,
                 IsCanceled = false
             };

@@ -20,9 +20,6 @@ namespace backend_obe_ap.DTOs
         public int? ZoneRadius { get; set; }
 
         [Required]
-        public int MaxPeople { get; set; }
-
-        [Required]
         public string? StartDate { get; set; } 
 
         [Required]
