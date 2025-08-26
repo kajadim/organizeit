@@ -40,6 +40,24 @@ async function getAddressFromCoords(lat, lng) {
   return data.display_name || "";
 }
 
+function fmtDate(d) {
+  if (!d) return "-";
+  const [y,m,day] = d.split("-");
+  return `${day}.${m}.${y}.`;
+}
+function padHhmm(t) {
+  if (!t) return "";
+  const hhmm = t.slice(0,5);
+  return `${hhmm}h`;
+}
+function formatEventRange(sd, st, ed, et) {
+  const sameDay = sd === ed;
+  if (sameDay) {
+    return `${fmtDate(sd)} ${padHhmm(st)} – ${padHhmm(et)}`;
+  }
+  return `${fmtDate(sd)} ${padHhmm(st)} – ${fmtDate(ed)} ${padHhmm(et)}`;
+}
+
 export default function AddSubeventModal({
   open,
   onClose,
@@ -50,7 +68,7 @@ export default function AddSubeventModal({
   eventStartDate,
   eventEndDate,
   eventStartTime,
-  eventEndTime
+  eventEndTime 
 }) {
   const [name, setName] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -109,50 +127,66 @@ export default function AddSubeventModal({
   };
 
   return (
-    <div className="modal-bg">
-      <div className="modal">
-        <h3>Add new subevent</h3>
-        <form onSubmit={handleSubmit}>
-          <label>Name</label>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Subevent name" />
-          <label>Date from</label>
-          <input type="date" value={dateFrom} min={eventStartDate} max={eventEndDate} onChange={e => setDateFrom(e.target.value)} />
-          <label>Date to</label>
-          <input type="date" value={dateTo} min={dateFrom || eventStartDate} max={eventEndDate} onChange={e => setDateTo(e.target.value)} />
-          <div className="row">
-            <div style={{ flex: 1 }}>
-              <label>Time from</label>
-              <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+  <div className="modal-bg">
+    <div className="modal">
+      <h3>Add new subevent</h3>
+
+      <div className="modal-content">
+        <div className="event-summary">
+          <div className="event-summary-title">Main event</div>
+          <div className="event-summary-row">
+            <span>🗓️</span>
+            <div>{formatEventRange(eventStartDate, eventStartTime, eventEndDate, eventEndTime)}</div>
+          </div>
+        </div>
+
+        <div className="modal-scroll">
+          <form onSubmit={handleSubmit}>
+            <label>Name</label>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Subevent name" />
+
+            <label>Date from</label>
+            <input type="date" value={dateFrom} min={eventStartDate} max={eventEndDate} onChange={e => setDateFrom(e.target.value)} />
+
+            <label>Date to</label>
+            <input type="date" value={dateTo} min={dateFrom || eventStartDate} max={eventEndDate} onChange={e => setDateTo(e.target.value)} />
+
+            <div className="row">
+              <div style={{ flex: 1 }}>
+                <label>Time from</label>
+                <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label>Time to</label>
+                <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+              </div>
             </div>
-            <div style={{ flex: 1 }}>
-              <label>Time to</label>
-              <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+
+            <label>Location (choose on map)</label>
+            <div className="loc">
+              <MapContainer center={eventZoneCenter} zoom={15}>
+                <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <PinSelector
+                  zoneCenter={eventZoneCenter}
+                  zoneRadius={eventZoneRadius}
+                  pin={pin}
+                  setPin={setPin}
+                  setError={setError}
+                />
+              </MapContainer>
             </div>
-          </div>
-          <label>Location (choose on map)</label>
-          <div className="loc">
-            <MapContainer
-              center={eventZoneCenter}
-              zoom={15}
-              style={{ height: "100%", width: "100%" }}
-            >
-              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              <PinSelector
-                zoneCenter={eventZoneCenter}
-                zoneRadius={eventZoneRadius}
-                pin={pin}
-                setPin={setPin}
-                setError={setError}
-              />
-            </MapContainer>
-          </div>
-          {error && <div className="input-error">{error}</div>}
-          <div className="modal-actions">
-            <button type="button" onClick={onClose}>Cancel</button>
-            <button type="submit" disabled={!isValid}>Add subevent</button>
-          </div>
-        </form>
+
+            {error && <div className="input-error">{error}</div>}
+
+          </form>
+        </div>
+      </div>
+
+      <div className="modal-actions">
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" formAction="" onClick={handleSubmit} disabled={!isValid}>Add subevent</button>
       </div>
     </div>
-  );
+  </div>
+);
 }
