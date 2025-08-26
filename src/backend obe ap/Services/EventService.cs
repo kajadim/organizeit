@@ -252,7 +252,24 @@ namespace backend_obe_ap.Services
             }
         }
 
+        public async Task<bool> UpdateZoneAsync(string eventId, double latitude, double longitude, int zoneRadius)
+        {
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
+                return false;
 
+            if (zoneRadius < 0) return false;
+            if (latitude < -90 || latitude > 90) return false;
+            if (longitude < -180 || longitude > 180) return false;
+
+            var filter = Builders<Event>.Filter.Eq(e => e.Id, eventId);
+            var update = Builders<Event>.Update
+                .Set(e => e.Latitude, latitude)
+                .Set(e => e.Longitude, longitude)
+                .Set(e => e.ZoneRadius, zoneRadius);
+
+            var result = await _events.UpdateOneAsync(filter, update);
+            return result.IsAcknowledged && result.MatchedCount > 0;
+        }
 
 
     }

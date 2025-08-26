@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import L from "leaflet";
 import "./EventMapPage.css";
+import { nowBelgradeStrings, statusForEvent } from "./EventStatus";
 import { Circle, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 
 const eventIcon = new L.Icon({
@@ -56,6 +57,41 @@ function MapAutoResize({ depsKey }) {
   return null;
 }
 
+function distanceMeters(a, b) {
+  const toRad = (x) => (x * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function collectConstraintPins(subevents, resources) {
+  const arr = [];
+  for (const s of subevents) {
+    if (Number.isFinite(s.latitude) && Number.isFinite(s.longitude)) {
+      arr.push({ lat: s.latitude, lng: s.longitude, kind: "subevent", id: s.id || s._id });
+    }
+  }
+  for (const r of resources) {
+    if (!r.subeventId && Number.isFinite(r.latitude) && Number.isFinite(r.longitude)) {
+      arr.push({ lat: r.latitude, lng: r.longitude, kind: "resource", id: r.reservationId || r._id });
+    }
+  }
+  return arr;
+}
+
+function minRadiusToCoverAll(center, pins) {
+  if (!center || !pins?.length) return 0;
+  let maxD = 0;
+  for (const p of pins) maxD = Math.max(maxD, distanceMeters(center, p));
+  return Math.ceil(maxD);
+}
+
 export default function EventMapPage()
 {
 
@@ -66,6 +102,34 @@ export default function EventMapPage()
     const [resources, setResources] = useState([]);
     const [selected, setSelected] = useState(null);
     const [resIndex, setResIndex] = useState(0);
+
+    const nowBg = useMemo(() => nowBelgradeStrings(), []);
+
+    const [editZone, setEditZone] = useState(false);  
+    const [draftCenter, setDraftCenter] = useState(null);
+    const [draftRadius, setDraftRadius] = useState(0); 
+
+    const isUpcoming = useMemo(() => {
+        if (!event) return false;
+        const s = statusForEvent(event, nowBg).text;
+        return s === "Upcoming" && !event.isCanceled;
+    }, [event, nowBg]);
+
+    useEffect(() => {
+        if (event) {
+            setDraftCenter({ lat: event.latitude, lng: event.longitude });
+            setDraftRadius(event.zoneRadius ?? 0);
+        }
+    }, [event]);
+
+    const pins = useMemo(() => collectConstraintPins(subevents, resources), [subevents, resources]);
+
+    const minNeeded = useMemo(
+        () => (draftCenter ? minRadiusToCoverAll(draftCenter, pins) : 0),
+        [draftCenter, pins]
+    );
+
+    const isZoneValid = useMemo(() => draftRadius >= minNeeded, [draftRadius, minNeeded]);
 
     const formatDateTime = (dateStr, timeStr) => {
         if (!dateStr) return "-";
@@ -134,6 +198,16 @@ export default function EventMapPage()
                             </div>
                         </div>
                 </div>
+                <div className="eventmap-legend-actions">
+                    <button
+                        className={`zone-edit-btn ${editZone ? 'on' : ''}`}
+                        onClick={() => setEditZone(v => !v)}
+                        disabled={!isUpcoming}
+                        title={isUpcoming ? "" : "Zone can be edited only for Upcoming events"}
+                    >
+                        {editZone ? "Done editing" : "Edit zone"}
+                    </button>
+                </div>
             </div>
 
             <div className="eventmap-content">
@@ -147,21 +221,39 @@ export default function EventMapPage()
                             className="map"
                         >
                             <MapAutoResize depsKey={`${selected?.type ?? ''}-${event?.id ?? ''}-${subevents.length}-${resources.length}`} />
-                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-
-                            {event.zoneRadius > 0 && (
-                            <Circle
-                                center={eventCenter}
-                                radius={event.zoneRadius}
-                                pathOptions={{ color: "#295bec", fillOpacity: 0.18 }}
+                            <TileLayer
+                                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors'
                             />
-                            )}
+
+                            {editZone
+                                ? (draftCenter && draftRadius > 0 && (
+                                    <Circle
+                                        center={[draftCenter.lat, draftCenter.lng]}
+                                        radius={draftRadius}
+                                        pathOptions={{ color: isZoneValid ? "#295bec" : "#e11d48", fillOpacity: 0.18 }}
+                                    />
+                                ))
+                                : (event && event.zoneRadius > 0 && (
+                                    <Circle
+                                        center={[event.latitude, event.longitude]}
+                                        radius={event.zoneRadius}
+                                        pathOptions={{ color: "#295bec", fillOpacity: 0.18 }}
+                                    />
+                                ))
+                            }
             
                             <Marker
-                                position={eventCenter}
+                                position={draftCenter ? [draftCenter.lat, draftCenter.lng] : eventCenter}
                                 icon={eventIcon}
+                                draggable={isUpcoming && editZone}
                                 eventHandlers={{
-                                    click: () => handleMarkerClick('event', event)
+                                    dragend: (e) => {
+                                    if (!(isUpcoming && editZone)) return;
+                                    const { lat, lng } = e.target.getLatLng();
+                                    setDraftCenter({ lat, lng });
+                                    },
+                                    click: () => !editZone && handleMarkerClick('event', event)
                                 }}
                             />
             
@@ -306,6 +398,86 @@ export default function EventMapPage()
                         </div>
                     )}
                 </div>
+                {editZone && isUpcoming && (
+                    <div className="eventmap-zone-card">
+                        <h3>Zone settings</h3>
+
+                        <div className="z-row">
+                        <b>Center:</b>{" "}
+                        {draftCenter ? `${draftCenter.lat.toFixed(6)}, ${draftCenter.lng.toFixed(6)}` : "-"}
+                        </div>
+
+                        <div className="z-row">
+                        <label>Radius (m):</label>
+                        <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={draftRadius}
+                            onChange={e => setDraftRadius(Math.max(0, Number(e.target.value) || 0))}
+                            style={{ width: 120, marginLeft: 10 }}
+                        />
+                        </div>
+
+                        <input
+                        type="range"
+                        min={0}
+                        max={Math.max(5000, minNeeded + 200)}
+                        value={draftRadius}
+                        onChange={e => setDraftRadius(Number(e.target.value))}
+                        />
+
+                        <div className="z-row">
+                        <small>Min needed to cover all pins: <b>{minNeeded} m</b></small>
+                        </div>
+
+                        {!isZoneValid && (
+                        <div className="z-error">
+                            ❗ Current radius does not cover all subevents/resources.
+                        </div>
+                        )}
+
+                        <div className="z-actions">
+                        <button
+                            type="button"
+                            onClick={() => setDraftRadius(minNeeded)}
+                            className="z-btn"
+                        >
+                            Snap to cover all
+                        </button>
+
+                        <button
+                            type="button"
+                            className="z-btn primary"
+                            disabled={!isZoneValid}
+                            onClick={async () => {
+                            try {
+                                await api.put(`/events/${eventId}/zone`, {
+                                latitude: draftCenter.lat,
+                                longitude: draftCenter.lng,
+                                zoneRadius: draftRadius
+                                });
+                                setEvent(prev => prev ? ({
+                                ...prev,
+                                latitude: draftCenter.lat,
+                                longitude: draftCenter.lng,
+                                zoneRadius: draftRadius
+                                }) : prev);
+                                setEditZone(false);
+                            } catch (e) {
+                                alert("Failed to save zone.");
+                            }
+                            }}
+                        >
+                            Save zone
+                        </button>
+                        </div>
+
+                        <div className="z-tip">
+                        Tip: drag the blue marker to move center while editing.
+                        </div>
+                    </div>
+                )}
             </div>
             
             <div className="eventmap-footer">

@@ -129,5 +129,81 @@ namespace backend_obe_ap.Controllers
 
             return NoContent(); // 204
         }
+
+        private static double DistanceMeters(double lat1, double lon1, double lat2, double lon2)
+        {
+            double R = 6371000.0;
+            double ToRad(double x) => x * Math.PI / 180.0;
+
+            var dLat = ToRad(lat2 - lat1);
+            var dLon = ToRad(lon2 - lon1);
+            var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                    Math.Cos(ToRad(lat1)) * Math.Cos(ToRad(lat2)) *
+                    Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            var c = 2 * Math.Asin(Math.Min(1, Math.Sqrt(a)));
+            return R * c;
+        }
+
+        private static bool IsFinite(double x) => !(double.IsNaN(x) || double.IsInfinity(x));
+
+        [Authorize(Roles = "organizer")]
+        [HttpPut("{id}/zone")]
+        public async Task<IActionResult> UpdateZone(string id, [FromBody] UpdateEventZoneDto dto)
+        {
+            if (dto == null) return BadRequest("Invalid payload.");
+
+            var ev = await _eventService.GetById(id);
+            if (ev == null) return NotFound("Event not found.");
+
+            if (ev.IsCanceled) return BadRequest("Cannot edit zone of a cancelled event.");
+            var isActive = await _eventService.IsActiveAsync(id);
+            if (isActive) return BadRequest("Cannot edit zone while the event is ongoing.");
+
+            // 1) Subevent pinovi (imaju lat/lng u DTO-u koji već vraćaš)
+            var subevents = await _subeventService.GetByEventId(id); // vraća List<SubeventDto>
+            var pins = new List<(double lat, double lng, string kind, string idStr)>();
+            if (subevents != null)
+            {
+                foreach (var s in subevents)
+                {
+                    if (IsFinite(s.Latitude) && IsFinite(s.Longitude))
+                        pins.Add((s.Latitude, s.Longitude, "subevent", s.Id));
+                }
+            }
+
+            // 2) Resource pinovi koji NISU vezani za subevent (imaju sopstvenu lokaciju)
+            var rawReservations = await _resourceReservationService.GetAllByEventIdRaw(id);
+            if (rawReservations != null)
+            {
+                foreach (var r in rawReservations)
+                {
+                    if (!string.IsNullOrEmpty(r.SubeventId)) continue; // resurs vezan za subevent -> pokriva ga subevent pin
+                    if (IsFinite(r.Latitude) && IsFinite(r.Longitude))
+                        pins.Add((r.Latitude, r.Longitude, "resource", r.Id));
+                }
+            }
+
+            // 3) Validacija: svaki pin mora biti unutar kruga (dto.Latitude/dto.Longitude, dto.ZoneRadius)
+            foreach (var p in pins)
+            {
+                var d = DistanceMeters(dto.Latitude, dto.Longitude, p.lat, p.lng);
+                if (d > dto.ZoneRadius)
+                {
+                    // FE će prikazati ovu poruku; "neededRadius" pomaže za "Snap to cover all"
+                    return BadRequest(new
+                    {
+                        message = "Zone does not cover all subevents/resources.",
+                        offending = new { p.kind, id = p.idStr, distance = Math.Round(d), neededRadius = Math.Ceiling(d) }
+                    });
+                }
+            }
+
+            // 4) Upis – menja samo centar i radius
+            var ok = await _eventService.UpdateZoneAsync(id, dto.Latitude, dto.Longitude, dto.ZoneRadius);
+            if (!ok) return BadRequest("Failed to update zone.");
+
+            return NoContent();
+        }
+
     }
 }
