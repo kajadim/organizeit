@@ -140,6 +140,10 @@
   font-size: 14px;
 }
 
+.ecp-back,
+.ecp-month-nav button {
+  cursor: pointer;
+}
 
 @media (max-width: 1000px) {
   .ecp-grid-layout { grid-template-columns: 1fr; }
