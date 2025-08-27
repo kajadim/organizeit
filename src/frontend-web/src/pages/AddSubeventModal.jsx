@@ -116,17 +116,53 @@ export default function AddSubeventModal({
           <label>Name</label>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Subevent name" />
           <label>Date from</label>
-          <input type="date" value={dateFrom} min={eventStartDate} max={eventEndDate} onChange={e => setDateFrom(e.target.value)} />
+          <div className="subevent-clickable-input" onClick={() => document.getElementById("subevent-date-from").showPicker()}>
+            <input
+              type="date"
+              id="subevent-date-from"
+              value={dateFrom}
+              min={eventStartDate}
+              max={eventEndDate}
+              onChange={e => setDateFrom(e.target.value)}
+            />
+          </div>
+
           <label>Date to</label>
-          <input type="date" value={dateTo} min={dateFrom || eventStartDate} max={eventEndDate} onChange={e => setDateTo(e.target.value)} />
+          <div className="subevent-clickable-input" onClick={() => document.getElementById("subevent-date-to").showPicker()}>
+            <input
+              type="date"
+              id="subevent-date-to"
+              value={dateTo}
+              min={dateFrom || eventStartDate}
+              max={eventEndDate}
+              onChange={e => setDateTo(e.target.value)}
+            />
+          </div>
+
           <div className="row">
             <div style={{ flex: 1 }}>
               <label>Time from</label>
-              <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+              <div className="subevent-clickable-input" onClick={() => document.getElementById("subevent-time-from").showPicker()}>
+                <input
+                  type="time"
+                  id="subevent-time-from"
+                  value={timeFrom}
+                  onChange={e => setTimeFrom(e.target.value)}
+                />
+              </div>
+
             </div>
             <div style={{ flex: 1 }}>
               <label>Time to</label>
-              <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                <div className="subevent-clickable-input" onClick={() => document.getElementById("subevent-time-to").showPicker()}>
+                  <input
+                    type="time"
+                    id="subevent-time-to"
+                    value={timeTo}
+                    onChange={e => setTimeTo(e.target.value)}
+                  />
+                </div>
+
             </div>
           </div>
           <label>Location (choose on map)</label>

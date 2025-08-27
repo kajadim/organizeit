@@ -502,17 +502,21 @@ export default function OrganizerPage() {
                 ))}
               </select>
               <input
-                type="date"
-                value={dateFrom}
-                onChange={e => setDateFrom(e.target.value)}
-                placeholder="Date from"
-              />
-              <input
-                type="date"
-                value={dateTo}
-                onChange={e => setDateTo(e.target.value)}
-                placeholder="Date to"
-              />
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              placeholder="Date from"
+              onClick={(e) => e.target.showPicker && e.target.showPicker()}
+            />
+
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              placeholder="Date to"
+              onClick={(e) => e.target.showPicker && e.target.showPicker()}
+            />
+
 
             </div>
 
@@ -524,11 +528,15 @@ export default function OrganizerPage() {
 
         {filtered.length === 0 && <p>No events yet.</p>}
         {filtered.map(event => {
-          const status = statusForEvent(event, nowBg); // koristi memo-izračunato vreme
+          const status = statusForEvent(event, nowBg);
 
           return (
-            <div key={event.id} className="event-list-card">
-
+            <div
+              key={event.id}
+              className="event-list-card"
+              onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}
+              style={{ cursor: "pointer" }}
+            >
               <div className="event-name-row">
                 <span className="event-title with-badge">
                   {event.name}
@@ -540,19 +548,26 @@ export default function OrganizerPage() {
                 <span>📅 {formatEventDateTime(event.startDate, event.startTime, event.endDate, event.endTime)}</span>
                 <span>🏙️ {event.location}</span>
                 <span>
-                  👤 {event.isFree ? "Free event" :
-                    `${ticketMap[event.id]?.reduce((sum, t) => sum + t.sold, 0) ?? 0}/${ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}`}
+                  👤 {event.isFree
+                    ? "Free event"
+                    : `${ticketMap[event.id]?.reduce((sum, t) => sum + t.sold, 0) ?? 0}/${ticketMap[event.id]?.reduce((sum, t) => sum + t.quantity, 0) ?? 0}`}
                 </span>
-
                 <span>🅣 {event.type}</span>
-                <button className="manage-btn" onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}>
+
+                <button
+                  className="manage-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/organizer/${id}/event/${event.id}`);
+                  }}
+                >
                   Manage event
                 </button>
               </div>
-
             </div>
           );
         })}
+
 
       </div>
 

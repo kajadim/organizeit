@@ -354,22 +354,58 @@ export default function ResourceReservationPage({
               </select>
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
-                  <label>Date from</label>
-                  <input type="date" value={dateFrom} min={dateMin} max={dateMax} onChange={e => setDateFrom(e.target.value)} />
+                 <label>Date from</label>
+                  <div className="rrp-clickable-input" onClick={() => document.getElementById("dateFrom").showPicker()}>
+                    <input
+                      type="date"
+                      id="dateFrom"
+                      value={dateFrom}
+                      min={dateMin}
+                      max={dateMax}
+                      onChange={e => setDateFrom(e.target.value)}
+                    />
+                  </div>
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Date to</label>
-                  <input type="date" value={dateTo} min={dateFrom || dateMin} max={dateMax} onChange={e => setDateTo(e.target.value)} />
+                  <div className="rrp-clickable-input" onClick={() => document.getElementById("dateTo").showPicker()}>
+                    <input
+                      type="date"
+                      id="dateTo"
+                      value={dateTo}
+                      min={dateFrom || dateMin}
+                      max={dateMax}
+                      onChange={e => setDateTo(e.target.value)}
+                    />
+                  </div>
+
                 </div>
               </div>
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
-                  <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                  <div className="rrp-clickable-input" onClick={() => document.getElementById("timeFrom").showPicker()}>
+                    <input
+                      type="time"
+                      id="timeFrom"
+                      value={timeFrom}
+                      onChange={e => setTimeFrom(e.target.value)}
+                    />
+                  </div>
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Time to</label>
-                  <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                  <div className="rrp-clickable-input" onClick={() => document.getElementById("timeTo").showPicker()}>
+                    <input
+                      type="time"
+                      id="timeTo"
+                      value={timeTo}
+                      onChange={e => setTimeTo(e.target.value)}
+                    />
+                  </div>
+
                 </div>
               </div>
             </div>

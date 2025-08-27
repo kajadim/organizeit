@@ -285,8 +285,9 @@ export default function CreateEvent() {
       fd.append("Type", form.type);
       fd.append("Description", form.description);
       fd.append("Location", form.location);
-      fd.append("Latitude", String(zoneCenter.lat));
-      fd.append("Longitude", String(zoneCenter.lng));
+      fd.append("Latitude", (zoneCenter.lat));
+      fd.append("Longitude", (zoneCenter.lng));
+      console.log(String(zoneCenter.lng))
       fd.append("ZoneRadius", String(zoneRadius));
       fd.append("MaxPeople", String(form.freeEvent ? 0 : parseInt(form.maxPeople || "0", 10)));
       fd.append("StartDate", form.startDate);
@@ -453,7 +454,12 @@ export default function CreateEvent() {
                 <div className="date-row" style={{ marginTop: 10, marginBottom: 0 }}>
                   <div className="date-time-col">
                     <label className="input-label">Start date</label>
-                    <input name="startDate" className="date-input" type="date" min={todayISO} value={form.startDate}
+                    <input
+                      name="startDate"
+                      className="date-input"
+                      type="date"
+                      min={todayISO}
+                      value={form.startDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -461,18 +467,33 @@ export default function CreateEvent() {
                           e.target.value = parts.join("-");
                         }
                       }}
+                      onClick={(e) => e.target.showPicker && e.target.showPicker()}
                       onChange={handleChange}
                     />
+
                     {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">Start time</label>
-                    <input name="startTime" className="time-input" type="time" value={form.startTime} min={form.startDate === todayISO ? nowTime : undefined} onChange={handleChange} />
+                    <input
+                      name="startTime"
+                      className="time-input"
+                      type="time"
+                      value={form.startTime}
+                      onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                      onChange={handleChange}
+                    />
+
                     {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End date</label>
-                    <input name="endDate" className="date-input" type="date" min={form.startDate || todayISO} value={form.endDate}
+                    <input
+                      name="endDate"
+                      className="date-input"
+                      type="date"
+                      min={form.startDate || todayISO}
+                      value={form.endDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -480,13 +501,23 @@ export default function CreateEvent() {
                           e.target.value = parts.join("-");
                         }
                       }}
+                      onClick={(e) => e.target.showPicker && e.target.showPicker()}
                       onChange={handleChange}
                     />
+
                     {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End time</label>
-                    <input name="endTime" className="time-input" type="time" value={form.endTime} onChange={handleChange} />
+                    <input
+                      name="endTime"
+                      className="time-input"
+                      type="time"
+                      value={form.endTime}
+                      onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                      onChange={handleChange}
+                    />
+
                     {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
                   </div>
                 </div>
@@ -542,7 +573,7 @@ export default function CreateEvent() {
                   Select event zone on map <span style={{ color: "#dc2b0e" }}>*</span>
                 </label>
                 <MapContainer
-                  center={zoneCenter ? [zoneCenter.lat, zoneCenter.lng] : [44.01, 20.91]}
+                  center={zoneCenter ? [+zoneCenter.lat, +zoneCenter.lng] : [44.01, 20.91]}
                   zoom={13}
                   style={{
                   height: 240,

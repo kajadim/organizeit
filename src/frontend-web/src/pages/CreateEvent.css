@@ -654,3 +654,8 @@ textarea {
   .ticket-table thead th:nth-child(3),
   .ticket-table tbody td:nth-child(3) { width: 27%; }
 }
+
+input[type="date"]:hover,
+input[type="time"]:hover {
+  cursor: pointer;
+}
