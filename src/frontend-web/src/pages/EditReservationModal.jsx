@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from "react-leaflet";
+import api from "../api";
 import "./EditReservationModal.css";
 
 function getDistance(a, b) {
@@ -86,6 +87,7 @@ export default function EditReservationModal({
           : null;
 
     return {
+      sold: Number(reservation.sold || 0),
       amount: Number(reservation.amount || 0),
       dateFrom: normDate(reservation.dateFrom),
       dateTo: normDate(reservation.dateTo),
@@ -96,11 +98,11 @@ export default function EditReservationModal({
       isForPurchase: !!reservation.isForPurchase,
       isFree: !!reservation.isFree,
       price: reservation.price != null ? Number(reservation.price) : null,
+      totalAmount: Number(reservation.totalAmount || 0)
     };
   }, [reservation]);
 
-  // state (inicijalno normalizovan)
-  const [amount, setAmount] = useState(orig.amount || "");
+  const [newSold, setNewSold] = useState(orig.sold);  
   const [timeFrom, setTimeFrom] = useState(orig.timeFrom);
   const [timeTo, setTimeTo] = useState(orig.timeTo);
   const [subeventId, setSubeventId] = useState(orig.subeventId);
@@ -108,25 +110,38 @@ export default function EditReservationModal({
   const [dateTo, setDateTo] = useState(orig.dateTo);
   const [pin, setPin] = useState(orig.pin);
   const [error, setError] = useState("");
-  const [isForPurchase, setIsForPurchase] = useState(orig.isForPurchase);
-  const [isFree, setIsFree] = useState(orig.isFree);
-  const [price, setPrice] = useState(orig.price ?? "");
+
+  const [minSold, setMinSold] = useState(Math.max(0, (orig.sold || 0) - (orig.amount || 0)));
+  const [maxSold, setMaxSold] = useState(orig.totalAmount || 0);
+  const [purchased, setPurchased] = useState(Math.max(0, (orig.sold || 0) - (orig.amount || 0)));
 
   useEffect(() => {
     if (open) {
-      setAmount(orig.amount || "");
+      setNewSold(orig.sold);
       setTimeFrom(orig.timeFrom);
       setTimeTo(orig.timeTo);
       setSubeventId(orig.subeventId);
       setDateFrom(orig.dateFrom);
       setDateTo(orig.dateTo);
       setPin(orig.pin);
-      setIsForPurchase(orig.isForPurchase);
-      setIsFree(orig.isFree);
-      setPrice(orig.price ?? "");
       setError("");
+
+      const id = reservation.reservationId || reservation.id;
+      if (id) {
+        api.get(`/resourcereservation/limits/${id}`)
+          .then(({ data }) => {
+            setMinSold(Number(data?.minSold ?? Math.max(0, (orig.sold || 0) - (orig.amount || 0))));
+            setMaxSold(Number(data?.maxSold ?? (orig.totalAmount || 0)));
+            setPurchased(Number(data?.purchased ?? Math.max(0, (orig.sold || 0) - (orig.amount || 0))));
+          })
+          .catch(() => {
+            setMinSold(Math.max(0, (orig.sold || 0) - (orig.amount || 0)));
+            setMaxSold(orig.totalAmount || 0);
+            setPurchased(Math.max(0, (orig.sold || 0) - (orig.amount || 0)));
+          });
+      }
     }
-  }, [open, orig]);
+  }, [open, reservation?.reservationId]);
 
   useEffect(() => {
     if (subeventId) {
@@ -136,19 +151,13 @@ export default function EditReservationModal({
     } else {
       setPin(orig.pin || null);
     }
-  }, [subeventId, subevents]);
+  }, [subeventId, subevents, orig.pin]);
 
   const selectedSubevent = subevents.find(s => (s.id || s._id) === subeventId);
   const dateMin = selectedSubevent ? selectedSubevent.dateFrom : eventStartDate;
   const dateMax = selectedSubevent ? selectedSubevent.dateTo : eventEndDate;
   const timeMin = selectedSubevent ? selectedSubevent.timeFrom : (eventStartTime || "00:00");
   const timeMax = selectedSubevent ? selectedSubevent.timeTo : (eventEndTime || "23:59");
-
-  const reservedExceptCurrent = resources
-    .filter(r => r.resourceId === reservation.resourceId && r.reservationId !== reservation.reservationId)
-    .reduce((sum, r) => sum + (r.amount || 0), 0);
-
-  const maxAmount = (reservation.totalAmount || 0) - reservedExceptCurrent;
 
   if (!open) return null;
 
@@ -160,26 +169,29 @@ export default function EditReservationModal({
   }
 
   useEffect(() => {
-    if (Number(amount) > maxAmount) {
-      setError(`Maximum allowed: ${maxAmount}`);
-    } else if (error && error.startsWith("Maximum allowed")) {
-      setError("");
-    }
-  }, [amount, maxAmount, error]);
+    const ns = Number(newSold);
+    if (!Number.isFinite(ns)) { setError("Enter valid number."); return; }
+    if (ns > maxSold) setError(`Maximum allowed: ${maxSold}`);
+    else if (ns < minSold) setError(`Minimum allowed: ${minSold} (already purchased)`);
+    else if (error) setError("");
+  }, [newSold, maxSold, minSold]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     try {
-      if (!amount || isNaN(amount) || Number(amount) < 1)
-        return setError("Enter valid amount.");
+      const ns = Number(newSold);
+      if (!Number.isFinite(ns)) return setError("Enter valid number.");
+      if (ns < minSold) return setError(`Minimum allowed: ${minSold} (already purchased)`);
+      if (ns > maxSold) return setError(`Maximum allowed: ${maxSold}`);
+
       if (!dateFrom || !dateTo) return setError("Select date interval.");
       if (dateFrom > dateTo) return setError("Start date cannot be after end date.");
       if (dateFrom < dateMin || dateTo > dateMax)
         return setError(`Date range must be within ${formatDate(dateMin)} - ${formatDate(dateMax)}.`);
-      if (!timeFrom || !timeTo) return setError("Select time from and to.");
 
+      if (!timeFrom || !timeTo) return setError("Select time from and to.");
       if (dateFrom === dateMin && timeFrom < timeMin)
         return setError(`Time from cannot be before ${timeMin} on the first day.`);
       if (dateTo === dateMax && timeTo > timeMax)
@@ -190,9 +202,6 @@ export default function EditReservationModal({
       if (!subeventId && !pin)
         return setError("You must pick a location on the event zone map.");
 
-      if (isForPurchase && !isFree && (!price || isNaN(price) || Number(price) <= 0))
-        return setError("Enter valid price for paid resource.");
-
       let address = reservation.location;
       if (!subeventId && pin) {
         address = await getAddressFromCoords(pin.lat, pin.lng);
@@ -200,7 +209,7 @@ export default function EditReservationModal({
 
       await onUpdate({
         ReservationId: reservation.reservationId || reservation.id,
-        Amount: Number(amount),
+        Sold: ns,
         Location: address,
         DateFrom: dateFrom,
         DateTo: dateTo,
@@ -211,22 +220,20 @@ export default function EditReservationModal({
         Longitude: pin ? pin.lng : undefined,
       });
     } catch (err) {
+      const msg = err?.response?.data || "Failed to update reservation";
       console.error("Update failed", err);
-      setError("Failed to update reservation");
+      setError(String(msg));
     }
   };
 
   const isChanged = useMemo(() => {
-    const amountChanged = Number(amount) !== orig.amount;
+    const soldChanged   = Number(newSold) !== orig.sold;
     const dateChanged   = normDate(dateFrom) !== orig.dateFrom || normDate(dateTo) !== orig.dateTo;
     const timeChanged   = normTime(timeFrom) !== orig.timeFrom || normTime(timeTo) !== orig.timeTo;
     const subChanged    = (subeventId || "") !== (orig.subeventId || "");
     const pinChanged    = !subeventId && !samePin(pin, orig.pin);
-    const flagsChanged  = (isForPurchase !== orig.isForPurchase) || (isFree !== orig.isFree);
-    const priceChanged  = isForPurchase ? (Number(price || 0) !== Number(orig.price || 0)) : false;
-
-    return amountChanged || dateChanged || timeChanged || subChanged || pinChanged || flagsChanged || priceChanged;
-  }, [amount, dateFrom, dateTo, timeFrom, timeTo, subeventId, pin, isForPurchase, isFree, price, orig]);
+    return soldChanged || dateChanged || timeChanged || subChanged || pinChanged;
+  }, [newSold, dateFrom, dateTo, timeFrom, timeTo, subeventId, pin, orig]);
 
   return (
     <div className="ermodal-bg">
@@ -238,14 +245,18 @@ export default function EditReservationModal({
         <form onSubmit={handleSubmit}>
           <div className="ermodal-mainrow">
             <div className="ermodal-section">
-              <label>Amount</label>
+              <label>Reserved quantity (total)</label>
               <input
                 type="number"
-                min="1"
-                max={maxAmount}
-                value={amount}
-                onChange={e => setAmount(e.target.value)}
+                min={minSold}
+                max={maxSold}
+                value={newSold}
+                onChange={e => setNewSold(e.target.value)}
               />
+              <div className="ermodal-hint">
+                Min: <b>{minSold}</b> (already purchased), Max: <b>{maxSold}</b> (supplier limit)
+              </div>
+
               <label>Assign to subevent</label>
               <select value={subeventId} onChange={e => setSubeventId(e.target.value)}>
                 <option value="">Main event</option>
@@ -253,6 +264,7 @@ export default function EditReservationModal({
                   <option key={s.id || s._id} value={s.id || s._id}>{s.name}</option>
                 ))}
               </select>
+
               <div className="ermodal-row">
                 <div style={{ flex: 1 }}>
                   <label>Date from</label>
@@ -263,6 +275,7 @@ export default function EditReservationModal({
                   <input type="date" value={dateTo} min={dateFrom || dateMin} max={dateMax} onChange={e => setDateTo(e.target.value)} />
                 </div>
               </div>
+
               <div className="ermodal-row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
@@ -273,7 +286,16 @@ export default function EditReservationModal({
                   <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
                 </div>
               </div>
+
+              <div className="ermodal-row" style={{marginTop: 8, fontSize: 13, color: "#444"}}>
+                <div style={{flex: 1}}>
+                  <div><b>Currently reserved (sold):</b> {orig.sold}</div>
+                  <div><b>Purchased by users:</b> {purchased}</div>
+                  <div><b>Remaining to users (amount):</b> {orig.amount}</div>
+                </div>
+              </div>
             </div>
+
             <div className="ermodal-section ermodal-map-section">
               <label style={{ marginBottom: 6 }}>
                 {subeventId ? "Location (readonly)" : "Edit location (pick pin)"}
@@ -310,10 +332,12 @@ export default function EditReservationModal({
               </div>
             </div>
           </div>
+
           {error && <div className="ermodal-error">{error}</div>}
+
           <div className="ermodal-actions">
             <button type="button" className="ermodal-btn ermodal-cancel" onClick={onClose}>Cancel</button>
-            <button type="submit" className="ermodal-btn ermodal-save" disabled={!isChanged}>
+            <button type="submit" className="ermodal-btn ermodal-save" disabled={!isChanged || !!error}>
               Save
             </button>
           </div>

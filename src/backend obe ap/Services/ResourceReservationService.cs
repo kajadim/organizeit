@@ -36,7 +36,7 @@ namespace backend_obe_ap.Services
             var filter = Builders<ResourceReservation>.Filter.And(
                 Builders<ResourceReservation>.Filter.Eq(rr => rr.EventId, eventId),
                 Builders<ResourceReservation>.Filter.Eq(rr => rr.IsForPurchase, true),
-                Builders<ResourceReservation>.Filter.Where(rr => rr.Amount > rr.Sold)
+                Builders<ResourceReservation>.Filter.Where(rr => rr.Amount > 0)
             );
 
             var reservations = await _reservations.Find(filter).ToListAsync();
@@ -54,7 +54,7 @@ namespace backend_obe_ap.Services
 
                 int totalReserved = reservations
                 .Where(r => r.ResourceId == res.ResourceId)
-                .Sum(r => r.Amount);
+                .Sum(r => r.Sold);
 
                 result.Add(new ResourceReservationView
                 {
@@ -131,7 +131,7 @@ namespace backend_obe_ap.Services
 
                 int totalReserved = reservations
                 .Where(r => r.ResourceId == res.ResourceId)
-                .Sum(r => r.Amount);
+                .Sum(r => r.Sold);
 
                 result.Add(new ResourceReservationView
                 {
@@ -199,6 +199,15 @@ namespace backend_obe_ap.Services
             var resource = await _resources.Find(r => r.Id == dto.ResourceId).FirstOrDefaultAsync();
             if (resource == null) return false;
 
+            var alreadySold = await _reservations
+                .Find(r => r.ResourceId == dto.ResourceId)
+                .Project(r => r.Sold)
+                .ToListAsync();
+            var sumSold = alreadySold.Sum();
+
+            if (dto.Amount <= 0) return false;
+            if (sumSold + dto.Amount > resource.TotalAmount) return false;
+
             if (!string.IsNullOrEmpty(dto.SubeventId))
             {
                 var db = _resources.Database;
@@ -216,8 +225,8 @@ namespace backend_obe_ap.Services
             {
                 EventId = dto.EventId,
                 ResourceId = dto.ResourceId,
-                Amount = dto.Amount,
-                Sold = dto.Amount,
+                Amount = dto.Amount,       
+                Sold = dto.Amount,        
                 Location = dto.Location,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
@@ -237,6 +246,32 @@ namespace backend_obe_ap.Services
 
         public async Task<bool> EditReservation(EditReservationDto dto)
         {
+            var rr = await _reservations.Find(r => r.Id == dto.ReservationId).FirstOrDefaultAsync();
+            if (rr == null) return false;
+
+            var resource = await _resources.Find(r => r.Id == rr.ResourceId).FirstOrDefaultAsync();
+            if (resource == null) return false;
+
+            var purchased = rr.Sold - rr.Amount;
+            if (purchased < 0) purchased = 0; 
+
+            var otherSold = await _reservations
+                .Find(r => r.ResourceId == rr.ResourceId && r.Id != rr.Id)
+                .Project(r => r.Sold)
+                .ToListAsync();
+            var sumOtherSold = otherSold.Sum();
+
+            var maxSold = resource.TotalAmount - sumOtherSold;
+            var minSold = purchased;
+
+            if (dto.Sold < minSold || dto.Sold > maxSold)
+            {
+                return false;
+            }
+
+            var newAmount = dto.Sold - purchased;
+            if (newAmount < 0) newAmount = 0;
+
             var filter = Builders<ResourceReservation>.Filter.Eq(r => r.Id, dto.ReservationId);
 
             var update = Builders<ResourceReservation>.Update
@@ -245,10 +280,11 @@ namespace backend_obe_ap.Services
                 .Set(r => r.Longitude, dto.Longitude)
                 .Set(r => r.TimeFrom, dto.TimeFrom)
                 .Set(r => r.TimeTo, dto.TimeTo)
-                .Set(r => r.Amount, dto.Amount)
                 .Set(r => r.SubeventId, dto.SubeventId)
                 .Set(r => r.DateFrom, dto.DateFrom)
-                .Set(r => r.DateTo, dto.DateTo);
+                .Set(r => r.DateTo, dto.DateTo)
+                .Set(r => r.Sold, dto.Sold)
+                .Set(r => r.Amount, newAmount);
 
             var result = await _reservations.UpdateOneAsync(filter, update);
             return result.ModifiedCount > 0;
@@ -285,7 +321,7 @@ namespace backend_obe_ap.Services
             {
                 int reserved = reservations
                     .Where(rz => rz.ResourceId == res.Id)
-                    .Sum(rz => rz.Amount);
+                    .Sum(rz => rz.Sold);
 
                 if (reserved > 0)
                 {
@@ -322,7 +358,7 @@ namespace backend_obe_ap.Services
             {
                 int reserved = reservations
                     .Where(rz => rz.ResourceId == res.Id)
-                    .Sum(rz => rz.Amount);
+                    .Sum(rz => rz.Sold);
 
                 int available = res.TotalAmount - reserved;
 
@@ -362,7 +398,7 @@ namespace backend_obe_ap.Services
                 {
                     int reserved = allReservations
                         .Where(rz => rz.ResourceId == res.Id)
-                        .Sum(rz => rz.Amount);
+                        .Sum(rz => rz.Sold);
 
                     int available = res.TotalAmount - reserved;
 
@@ -460,7 +496,7 @@ namespace backend_obe_ap.Services
 
                 int totalReserved = reservations
                     .Where(r => r.ResourceId == res.ResourceId)
-                    .Sum(r => r.Amount);
+                    .Sum(r => r.Sold);
 
                 result.Add(new ResourceReservationView
                 {
@@ -518,7 +554,39 @@ namespace backend_obe_ap.Services
 
             return await _reservations.Find(r => r.EventId == eventId).ToListAsync();
         }
+        public async Task<ReservationLimitsDto?> GetLimits(string reservationId)
+        {
+            if (!ObjectId.TryParse(reservationId, out _))
+                return null;
+
+            var rr = await _reservations.Find(r => r.Id == reservationId).FirstOrDefaultAsync();
+            if (rr == null) return null;
+
+            var resource = await _resources.Find(r => r.Id == rr.ResourceId).FirstOrDefaultAsync();
+            if (resource == null) return null;
+
+            var purchased = Math.Max(0, rr.Sold - rr.Amount);
+
+            var otherSold = await _reservations
+                .Find(r => r.ResourceId == rr.ResourceId && r.Id != rr.Id)
+                .Project(r => r.Sold)
+                .ToListAsync();
+            var sumOtherSold = otherSold.Sum();
+
+            var maxSold = Math.Max(0, resource.TotalAmount - sumOtherSold);
+            var minSold = purchased;
+
+            return new ReservationLimitsDto
+            {
+                MinSold = minSold,
+                MaxSold = maxSold,
+                Purchased = purchased,
+                TotalAmount = resource.TotalAmount
+            };
+        }
 
     }
+
+
 
 }
