@@ -467,3 +467,38 @@ body, html {
   .event-meta { font-size: 0.92rem; }
   .edit-btn, .delete-btn { font-size: 0.9rem; padding: 9px 10px; }
 }
+
+@media (max-width: 576px) {
+  .event-flex-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .event-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+    gap: 10px;
+  }
+
+  .edit-btn, .delete-btn {
+    flex: 1 1 auto;
+    min-width: unset;
+    width: 48%;
+    padding: 10px 0;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .event-actions {
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .edit-btn, .delete-btn {
+    width: 100%;
+  }
+}

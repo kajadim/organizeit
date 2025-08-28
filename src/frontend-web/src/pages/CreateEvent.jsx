@@ -170,23 +170,70 @@ export default function CreateEvent() {
   };
 
   const handleChange = (e) => {
-    const { name, value, checked } = e.target;
-    setForm((prev) => {
-      if (name === "freeEvent") {
-        return {
-          ...prev,
-          freeEvent: checked,
-          ticketTypes: checked ? [] : prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }],
-        };
+  const { name, value, checked } = e.target;
+
+  setForm(prev => {
+    if (name === "freeEvent") {
+      const next = {
+        ...prev,
+        freeEvent: checked,
+        maxPeople: checked ? "" : prev.maxPeople,
+        ticketTypes: checked
+          ? []
+          : (prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }]),
+      };
+
+      if (checked) {
+        setFieldErrors(errs => {
+          const { maxPeople, ...rest } = errs;
+          return rest;
+        });
       }
-      if (name === "maxPeople" && prev.freeEvent) return prev;
-      return { ...prev, [name]: value };
-    });
-  };
+
+      return next;
+    }
+
+    if (name === "maxPeople") {
+      if (prev.freeEvent) return prev;
+
+      let cleaned = value.replace(/\D/g, ""); 
+      if (cleaned && Number(cleaned) < 1) {
+        cleaned = ""; 
+      }
+
+      return { ...prev, maxPeople: cleaned };
+    }
+
+    return { ...prev, [name]: value };
+  });
+};
 
   const handleTicketChange = (index, e) => {
+    const { name, value } = e.target;
+    let cleaned = value;
+
+    if (name === "price") {
+      cleaned = cleaned.replace(",", ".").replace(/[^0-9.]/g, "");
+      const parts = cleaned.split(".");
+      if (parts.length > 2) {
+        cleaned = parts[0] + "." + parts.slice(1).join("");
+      }
+
+      if (!cleaned.includes(".")) {
+        cleaned = cleaned.replace(/^0+/, "");
+      }
+
+      const numeric = Number(cleaned);
+      const isPureZero = cleaned !== "" && (numeric === 0) && !cleaned.endsWith(".");
+      if (isPureZero) cleaned = "";
+    }
+
+    if (name === "quantity") {
+      cleaned = cleaned.replace(/\D/g, "").replace(/^0+/, "");
+    }
+
     const newTickets = form.ticketTypes.map((t, i) =>
-      i === index ? { ...t, [e.target.name]: e.target.value } : t
+      i === index ? { ...t, [name]: cleaned } : t
     );
     setForm({ ...form, ticketTypes: newTickets });
   };
@@ -352,7 +399,7 @@ export default function CreateEvent() {
 
             <div className="input-group event-desc-area" style={{ marginTop: 10 }}>
               <label className="input-label">Event description</label>
-              <textarea name="description" className="input" value={form.description} onChange={handleChange} maxLength={250} autoComplete="off" placeholder="Write event description..." />
+              <textarea name="description" className="input" value={form.description} onChange={handleChange} maxLength={1000} autoComplete="off" placeholder="Write event description..." />
               {fieldErrors.description && <div className="input-error">{fieldErrors.description}</div>}
             </div>
 
@@ -496,8 +543,8 @@ export default function CreateEvent() {
                     <input
                       name="maxPeople"
                       className="input"
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={form.maxPeople}
                       onChange={handleChange}
                       onWheel={(e) => e.currentTarget.blur()}
@@ -547,8 +594,6 @@ export default function CreateEvent() {
                   style={{
                   height: 240,
                   width: "100%",
-                  maxWidth: 420,
-                  minWidth: 320,
                   borderRadius: 10,
                   border: "1.5px solid #cfd8dc",
                   margin: "0 auto"
@@ -620,22 +665,27 @@ export default function CreateEvent() {
                       <td>
                         <input
                           name="price"
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           placeholder="Price"
                           min="0"
                           value={ticket.price}
                           className="input"
                           onChange={e => handleTicketChange(index, e)}
                           onWheel={(e) => e.currentTarget.blur()}
+                          onKeyDown={(e) => {
+                            if (["e","E","+","-"].includes(e.key)) e.preventDefault();
+                          }}
                         />
                         {fieldErrors[`ticket-price-${index}`] && <div className="input-error">{fieldErrors[`ticket-price-${index}`]}</div>}
                       </td>
                       <td>
                         <input
                           name="quantity"
-                          type="number"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
                           placeholder="Amount"
-                          min="1"
                           value={ticket.quantity}
                           className="input"
                           onChange={e => handleTicketChange(index, e)}
