@@ -9,6 +9,9 @@ import {
   Switch,
 } from "react-native";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";

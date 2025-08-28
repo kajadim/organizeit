@@ -1,4 +1,4 @@
-import React, { useState ,useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -10,7 +10,9 @@ import {
 import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import {API_URL} from '@env';
+import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
 
 const PASSWORD_REGEX =
   /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+=\[\]{};':"\\|,.<>/?]).{8,}$/;
@@ -53,26 +55,23 @@ const RegisterScreen = ({ navigation }) => {
 
     try {
       setLoading(true);
-      const response = await fetch(
-        `${API_URL}/Auth/register`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
+      const response = await fetch(`${API_URL}/Auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
           name: ime,
           surname: prezime,
           email: email,
           password: password,
           role: "user",
           balance: 0,
-          userTicket: []    
-      }),
-        }
-      );
+          userTicket: [],
+        }),
+      });
 
-     if (response.ok) {
+      if (response.ok) {
         setMsgType("success");
         setMessage("Registration successful!");
         const user = await response.json();
@@ -84,8 +83,7 @@ const RegisterScreen = ({ navigation }) => {
             routes: [{ name: "Home" }],
           });
         }, 1200);
-      }
- else {
+      } else {
         const text = await response.text();
         setMsgType("error");
         setMessage(text || "Registration failed.");

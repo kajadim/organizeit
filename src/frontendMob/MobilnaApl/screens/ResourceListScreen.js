@@ -9,12 +9,17 @@ import {
   RefreshControl,
   TouchableOpacity,
 } from "react-native";
-import MapView, { Marker, UrlTile, Circle, Callout } from "react-native-maps";
+
 import { useNavigation, useRoute } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
 import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+
+import MapLeafletWebMarkers from "./MapLeafletWebMarkers";
 
 const PALETTE = [
   "#5B8DEF",
@@ -29,16 +34,6 @@ const PALETTE = [
   "#118AB2",
 ];
 
-// BLIŽI ZOOM
-function metersToDeltas(radiusMeters, latitude) {
-  const oneDegreeLatMeters = 111_320;
-  const latDelta = (radiusMeters * 2) / oneDegreeLatMeters;
-  const lonDelta =
-    (radiusMeters * 2) /
-    (oneDegreeLatMeters * Math.cos((latitude * Math.PI) / 180));
-  return { latitudeDelta: latDelta * 1.1, longitudeDelta: lonDelta * 0.95 };
-}
-
 export default function ResourceListScreen() {
   const navigation = useNavigation();
   const route = useRoute();
@@ -52,7 +47,6 @@ export default function ResourceListScreen() {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-
       const userRaw = await AsyncStorage.getItem("user");
       const parsed = userRaw ? JSON.parse(userRaw) : null;
       const userId = parsed?.userId || parsed?._id || parsed?.id;
@@ -110,33 +104,25 @@ export default function ResourceListScreen() {
     setRefreshing(false);
   };
 
-  const initialRegion = useMemo(() => {
-    if (event?.latitude && event?.longitude) {
-      const radius = Math.max(Number(event.zoneRadius || 0), 200);
-      const deltas = metersToDeltas(radius, event.latitude);
-      return {
-        latitude: event.latitude,
-        longitude: event.longitude,
-        ...deltas,
-      };
-    }
-    const firstWithCoords = resources.find(
-      (r) =>
-        typeof r.latitude === "number" &&
-        typeof r.longitude === "number" &&
-        !Number.isNaN(r.latitude) &&
-        !Number.isNaN(r.longitude)
-    );
-    if (firstWithCoords) {
-      return {
-        latitude: firstWithCoords.latitude,
-        longitude: firstWithCoords.longitude,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      };
-    }
-    return undefined;
-  }, [event, resources]);
+  // pripremi markere za Leaflet
+  const leafletMarkers = useMemo(() => {
+    return resources
+      .filter(
+        (r) =>
+          typeof r.latitude === "number" &&
+          typeof r.longitude === "number" &&
+          !Number.isNaN(r.latitude) &&
+          !Number.isNaN(r.longitude)
+      )
+      .map((r) => ({
+        id: String(r.reservationId),
+        lat: r.latitude,
+        lng: r.longitude,
+        color: r.color,
+        title: r.resourceType,
+        desc: r.resourceDescription || "",
+      }));
+  }, [resources]);
 
   const goToAddResource = () => {
     if (event) {
@@ -176,68 +162,16 @@ export default function ResourceListScreen() {
         <Text style={styles.headerTitle}>My reserved resources</Text>
       </View>
 
-      {/* MAPA */}
+      {/* MAPA (Leaflet preko WebView) */}
       <View style={styles.mapCard}>
-        {initialRegion ? (
-          <MapView
-            style={styles.map}
-            initialRegion={initialRegion}
-            showsCompass={false}
-          >
-            <UrlTile
-              urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              maximumZ={19}
-            />
+        <MapLeafletWebMarkers
+          centerLat={event?.latitude || 0}
+          centerLng={event?.longitude || 0}
+          zoneRadius={Number(event?.zoneRadius) || 0}
+          markers={leafletMarkers}
+        />
 
-            {Number(event?.zoneRadius) > 0 && (
-              <Circle
-                center={{
-                  latitude: event.latitude,
-                  longitude: event.longitude,
-                }}
-                radius={Number(event.zoneRadius)}
-                strokeColor="rgba(86,77,254,0.9)"
-                fillColor="rgba(86,77,254,0.14)"
-                strokeWidth={2}
-              />
-            )}
-
-            {resources.map((res) => (
-              <Marker
-                key={String(res.reservationId)}
-                coordinate={{
-                  latitude: res.latitude,
-                  longitude: res.longitude,
-                }}
-                tracksViewChanges={false}
-              >
-                <View style={styles.pinWrap}>
-                  <MaterialCommunityIcons
-                    name="map-marker"
-                    size={30}
-                    color={res.color}
-                  />
-                  <View style={styles.pinBadge} />
-                </View>
-
-                <Callout tooltip>
-                  <View style={styles.callout}>
-                    <Text style={styles.calloutTitle}>{res.resourceType}</Text>
-                    <Text style={styles.calloutDesc} numberOfLines={2}>
-                      {res.resourceDescription}
-                    </Text>
-                  </View>
-                </Callout>
-              </Marker>
-            ))}
-          </MapView>
-        ) : (
-          <View style={[styles.map, styles.center]}>
-            <Text style={{ color: "#888" }}>No coordinates</Text>
-          </View>
-        )}
-
-        {/* NAZIV EVENTA – gornji levi ugao */}
+        {/* NAZIV EVENTA – gore levo */}
         {event?.name && (
           <View style={styles.eventTitleBox}>
             <Text style={styles.eventTitleText} numberOfLines={1}>
@@ -246,7 +180,7 @@ export default function ResourceListScreen() {
           </View>
         )}
 
-        {/* LEGENDA – gornji desni ugao */}
+        {/* LEGENDA – gore desno */}
         {resources.length > 0 && (
           <View style={styles.legend}>
             <Text style={styles.legendTitle}>Resources</Text>
@@ -311,8 +245,6 @@ export default function ResourceListScreen() {
   );
 }
 
-const MAP_HEIGHT = 220;
-
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 
@@ -347,9 +279,45 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
-  map: { width: "100%", height: MAP_HEIGHT },
 
-  // CTA dugme
+  // Overlays na mapi – padding u procentima
+  eventTitleBox: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    backgroundColor: "rgba(255,255,255,0.98)",
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    paddingHorizontal: "4%",
+    paddingVertical: "2.5%",
+  },
+  eventTitleText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#222",
+    maxWidth: 160,
+  },
+
+  legend: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    backgroundColor: "rgba(255,255,255,0.98)",
+    borderLeftWidth: 2,
+    borderBottomWidth: 2,
+    paddingHorizontal: "4%",
+    paddingVertical: "2.5%",
+  },
+  legendTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#444",
+    marginBottom: 6,
+  },
+  legendRow: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
+  legendDot: { width: 10, height: 10, marginRight: 6 },
+  legendText: { fontSize: 12, color: "#333", maxWidth: 170 },
+
   addBtn: {
     marginHorizontal: 16,
     marginBottom: 6,
@@ -374,73 +342,6 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 8,
   },
-
-  pinWrap: { alignItems: "center", justifyContent: "center" },
-  pinBadge: {
-    position: "absolute",
-    bottom: 14,
-    right: -6,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
-  },
-  pinBadgeTxt: { fontSize: 10, fontWeight: "700", color: "#222" },
-
-  callout: {
-    backgroundColor: "#fff",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
-    maxWidth: 220,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  calloutTitle: { fontWeight: "bold", fontSize: 14, marginBottom: 2 },
-  calloutDesc: { fontSize: 12, color: "#555" },
-
-  eventTitleBox: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    backgroundColor: "rgba(255,255,255,0.98)",
-    borderRadius: 0,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRightWidth: 2,
-    borderBottomWidth: 2,
-  },
-  eventTitleText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#222",
-    maxWidth: 160,
-  },
-
-  legend: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    backgroundColor: "rgba(255,255,255,0.98)",
-    borderRadius: 0,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderLeftWidth: 2,
-    borderBottomWidth: 2,
-  },
-  legendTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#444",
-    marginBottom: 6,
-  },
-  legendRow: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
-  legendDot: { width: 10, height: 10, marginRight: 6 },
-  legendText: { fontSize: 12, color: "#333", maxWidth: 170 },
 
   empty: { alignItems: "center", marginTop: 26 },
   card: {

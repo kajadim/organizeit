@@ -7,16 +7,17 @@ import {
   TouchableOpacity,
   Linking,
   Platform,
-  Dimensions,
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import MapView, { Marker, UrlTile, PROVIDER_DEFAULT, Circle } from "react-native-maps";
 import { useLoader } from "../contexts/LoaderContext";
-import { API_URL } from '@env';
+import { API_URL } from "@env";
+//import Constants from "expo-constants";
+//const { API_URL } = Constants.expoConfig.extra;
+
+import MapLeafletWeb from "./MapLeafletWeb";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
-const MAP_HEIGHT = 256;
 
 export default function EventDetailsScreen() {
   const route = useRoute();
@@ -97,49 +98,24 @@ export default function EventDetailsScreen() {
           onPress={openInMaps}
           style={styles.mapTouchable}
         >
-          <MapView
-            style={styles.map}
-            provider={PROVIDER_DEFAULT}
-            initialRegion={{
-              latitude: event.latitude,
-              longitude: event.longitude,
-              latitudeDelta: 0.01,
-              longitudeDelta: 0.01,
-            }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            pitchEnabled={false}
-            rotateEnabled={false}
-            pointerEvents="none"
-          >
-            <UrlTile
-              urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              maximumZ={19}
-              flipY={false}
+          {event?.latitude && event?.longitude ? (
+            <MapLeafletWeb
+              latitude={event.latitude}
+              longitude={event.longitude}
+              zoneRadius={event.zoneRadius}
+              name={event.name}
+              location={event.location}
             />
-            <Marker
-              coordinate={{
-                latitude: event.latitude,
-                longitude: event.longitude,
-              }}
-              title={event.name}
-              description={event.location}
+          ) : (
+            <View
+              style={[
+                styles.fallbackMap,
+                { alignItems: "center", justifyContent: "center" },
+              ]}
             >
-              <Text style={{ fontSize: 36, bottom: 10 }}>📍</Text>
-            </Marker>
-            {event.zoneRadius > 0 && (
-              <Circle
-                center={{
-                  latitude: event.latitude,
-                  longitude: event.longitude,
-                }}
-                radius={event.zoneRadius}
-                strokeColor="#5678ff"
-                fillColor="rgba(86,77,254,0.22)" // svetlo plava providna
-                strokeWidth={2}
-              />
-            )}
-          </MapView>
+              <Text>Map unavailable</Text>
+            </View>
+          )}
           <View style={styles.mapOverlayText}>
             <Feather name="map-pin" size={20} color="#fff" />
             <Text style={{ color: "#fff", marginLeft: 6, fontWeight: "bold" }}>
@@ -199,34 +175,44 @@ export default function EventDetailsScreen() {
           subtitle="Organizer"
         />
         <InfoCard
-        icon={<Feather name="calendar" size={28} color="#564DFE" />}
-        label="Time table"
-        subtitle="Click to see details"
-        onPress={() =>
-          navigation.navigate("TimeTable", {
-            eventId: event.id ?? event._id, // samo ID
-          })
-        }
+          icon={<Feather name="calendar" size={28} color="#564DFE" />}
+          label="Time table"
+          subtitle="Click to see details"
+          onPress={() =>
+            navigation.navigate("TimeTable", {
+              eventId: event.id ?? event._id,
+            })
+          }
         />
 
-        {/* DODATNA DVA KLIKABILNA INFOCARDA */}
         {!event.isFree && (
           <InfoCard
-            icon={<MaterialCommunityIcons name="ticket-confirmation-outline" size={28} color="#564DFE" />}
+            icon={
+              <MaterialCommunityIcons
+                name="ticket-confirmation-outline"
+                size={28}
+                color="#564DFE"
+              />
+            }
             label="Ticket type"
             subtitle="Click to see your ticket"
-            onPress={() => navigation.navigate("MyTicket", { eventId: event.id })}
+            onPress={() =>
+              navigation.navigate("MyTicket", { eventId: event.id })
+            }
           />
         )}
+
         <InfoCard
           icon={<Feather name="archive" size={28} color="#564DFE" />}
           label="Resource list"
           subtitle="Click to see or add resource"
-          onPress={() => navigation.navigate("ResourceListScreen", { eventId: event.id })}
+          onPress={() =>
+            navigation.navigate("ResourceListScreen", { eventId: event.id })
+          }
         />
       </View>
 
-       <View style={{ paddingHorizontal: 24 }}>
+      <View style={{ paddingHorizontal: 24 }}>
         <Text style={styles.sectionTitle}>About Event</Text>
         <Text style={styles.descText}>
           {event.description ||
@@ -247,14 +233,13 @@ function InfoCard({ icon, label, subtitle, onPress }) {
       </View>
     </View>
   );
-  if (onPress) {
-    return (
-      <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
-        {content}
-      </TouchableOpacity>
-    );
-  }
-  return content;
+  return onPress ? (
+    <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
+      {content}
+    </TouchableOpacity>
+  ) : (
+    content
+  );
 }
 
 const styles = StyleSheet.create({
@@ -264,26 +249,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#fff",
   },
+
   mapBox: {
     width: "100%",
     alignItems: "center",
     backgroundColor: "#f9f9f9",
     marginBottom: 12,
   },
+
   mapTouchable: {
     width: "100%",
-    height: MAP_HEIGHT,
+    aspectRatio: 16 / 9,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     overflow: "hidden",
     backgroundColor: "#e7e8ec",
-  },descText: { fontSize: 17, color: "#444", lineHeight: 22, marginBottom: 30,marginLeft:15 },
-  map: {
+  },
+
+  fallbackMap: {
     width: "100%",
-    height: MAP_HEIGHT,
+    aspectRatio: 16 / 9,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
+    backgroundColor: "#e7e8ec",
   },
+
   mapOverlayText: {
     position: "absolute",
     bottom: 12,
@@ -292,9 +282,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(60,60,60,0.58)",
     borderRadius: 14,
-    paddingVertical: 7,
-    paddingHorizontal: 17,
+    paddingVertical: "2.5%",
+    paddingHorizontal: "5%",
   },
+
   headerOverlay: {
     position: "absolute",
     top: 0,
@@ -315,12 +306,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 10,
   },
-   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 8,
-    color: "#222",
-  },
   overlayTitle: {
     color: "#fff",
     fontWeight: "bold",
@@ -330,6 +315,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 4,
     letterSpacing: 0.3,
   },
+
   bigTitle: {
     fontSize: 28,
     fontWeight: "bold",
@@ -337,7 +323,9 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     fontFamily: "System",
   },
+
   cardWrap: { paddingHorizontal: 18, marginBottom: 14 },
+
   infoCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -357,5 +345,19 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: 16, fontWeight: "bold", color: "#222" },
   infoSubtitle: { fontSize: 13, color: "#929292" },
-});
 
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 8,
+    color: "#222",
+  },
+
+  descText: {
+    fontSize: 17,
+    color: "#444",
+    lineHeight: 22,
+    marginBottom: 30,
+    marginLeft: 15,
+  },
+});
