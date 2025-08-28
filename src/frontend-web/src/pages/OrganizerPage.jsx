@@ -148,31 +148,31 @@ export default function OrganizerPage() {
   }, [id]);
 
   useEffect(() => {
-  if (!id) return;
-  let cancelled = false;
+    if (!id) return;
+    let cancelled = false;
 
-  (async function fetchSalesSummary() {
-    try {
-      const { data } = await api.get(`/organizers/${id}/sales-summary`);
+    (async function fetchSalesSummary() {
+      try {
+        const { data } = await api.get(`/organizers/${id}/sales-summary`);
 
-      const tickets = data?.ticketsSold ?? data?.TicketsSold ?? 0;
-      const income  = data?.totalIncome ?? data?.TotalIncome ?? 0;
+        const tickets = data?.ticketsSold ?? data?.TicketsSold ?? 0;
+        const income  = data?.totalIncome ?? data?.TotalIncome ?? 0;
 
-      if (!cancelled) {
-        setTotalTicketsSold(tickets);
-        setTotalRevenue(income);
+        if (!cancelled) {
+          setTotalTicketsSold(tickets);
+          setTotalRevenue(income);
+        }
+      } catch (err) {
+        console.error("Failed to load sales summary", err);
+        if (!cancelled) {
+          setTotalTicketsSold(0);
+          setTotalRevenue(0);
+        }
       }
-    } catch (err) {
-      console.error("Failed to load sales summary", err);
-      if (!cancelled) {
-        setTotalTicketsSold(0);
-        setTotalRevenue(0);
-      }
-    }
-  })();
+    })();
 
-  return () => { cancelled = true; };
-}, [id]);
+    return () => { cancelled = true; };
+  }, [id]);
 
 
 
@@ -230,6 +230,13 @@ export default function OrganizerPage() {
     [events]
   );
 
+  function toMsLocal(dateStr, timeStr) {
+    if (!dateStr) return NaN;
+    const [y, m, d] = dateStr.slice(0, 10).split("-").map(Number);
+    const [hh, mm] = (timeStr || "00:00").slice(0, 5).split(":").map(Number);
+    return new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0).getTime();
+  }
+
   useEffect(() => {
     let result = [...events];
 
@@ -253,10 +260,28 @@ export default function OrganizerPage() {
       });
     }
 
-    if (sortOrder === "asc") {
+    if (sortOrder === "asc") 
+    {
       result.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortOrder === "desc") {
+    } 
+    else if (sortOrder === "desc") 
+    {
       result.sort((a, b) => b.name.localeCompare(a.name));
+    } 
+    else if (sortOrder === "dateAsc" || sortOrder === "dateDesc") 
+    {
+      const dir = sortOrder === "dateAsc" ? 1 : -1;
+      result.sort((a, b) => {
+        const ta = toMsLocal(a.startDate, a.startTime);
+        const tb = toMsLocal(b.startDate, b.startTime);
+
+        if (isNaN(ta) && isNaN(tb)) return a.name.localeCompare(b.name);
+        if (isNaN(ta)) return 1;
+        if (isNaN(tb)) return -1;
+
+        if (ta === tb) return a.name.localeCompare(b.name);
+        return dir * (ta - tb);
+      });
     }
 
     setFiltered(result);
@@ -479,6 +504,8 @@ export default function OrganizerPage() {
                 <option value="">Choose sort</option>
                 <option value="asc">Name A-Z</option>
                 <option value="desc">Name Z-A</option>
+                <option value="dateAsc">Start date ↑</option>
+                <option value="dateDesc">Start date ↓</option>
               </select>
 
             </div>

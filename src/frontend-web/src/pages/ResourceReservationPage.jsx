@@ -196,7 +196,7 @@ export default function ResourceReservationPage({
     if (!description) return setError("Select description.");
     if (!supplierId) return setError("Select supplier.");
     if (!amount || isNaN(amount) || Number(amount) < 1 || Number(amount) > maxAmount)
-      return setError("Enter valid amount.");
+      return setError("Enter valid amount of resource.");
     if (!dateFrom || !dateTo) return setError("Select date interval.");
     if (dateFrom > dateTo) return setError("Start date cannot be after end date.");
     if (dateFrom < dateMin || dateTo > dateMax)
