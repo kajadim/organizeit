@@ -140,6 +140,10 @@
   font-size: 14px;
 }
 
+.ecp-back,
+.ecp-month-nav button {
+  cursor: pointer;
+}
 
 @media (max-width: 1000px) {
   .ecp-grid-layout { grid-template-columns: 1fr; }
@@ -176,3 +180,24 @@
 }
 
 .ecp-day > * { min-width: 0; }
+
+@media (min-width: 1000px) {
+  .cal-modal {
+    height: auto;       
+    max-height: 90vh;   
+  }
+
+  .ecp-calendar {
+    grid-template-rows: auto auto auto; 
+  }
+
+  .ecp-days {
+    overflow: visible;   
+    margin-bottom: 6px;  
+  }
+}
+
+.ecp-day.ecp-selected {
+  outline: 2px solid #4f46e5;
+  outline-offset: -3px;
+}

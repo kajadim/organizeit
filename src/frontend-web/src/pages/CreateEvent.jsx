@@ -66,6 +66,8 @@ async function getAddressFromCoords(lat, lng) {
   return await res.json();
 }
 
+const EVENT_TYPES = ["Protest", "Utakmica", "Festival", "Koncert", "Ostalo"];
+
 export default function CreateEvent() {
 
   const { id } = useParams();
@@ -77,7 +79,6 @@ export default function CreateEvent() {
     type: "",
     description: "",
     location: "",
-    maxPeople: "",
     freeEvent: false,
     startDate: "",
     startTime: "",
@@ -170,73 +171,26 @@ export default function CreateEvent() {
   };
 
   const handleChange = (e) => {
-  const { name, value, checked } = e.target;
-
-  setForm(prev => {
-    if (name === "freeEvent") {
-      const next = {
-        ...prev,
-        freeEvent: checked,
-        maxPeople: checked ? "" : prev.maxPeople,
-        ticketTypes: checked
-          ? []
-          : (prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }]),
-      };
-
-      if (checked) {
-        setFieldErrors(errs => {
-          const { maxPeople, ...rest } = errs;
-          return rest;
-        });
+    const { name, value, checked } = e.target;
+    setForm((prev) => {
+      if (name === "freeEvent") {
+        return {
+          ...prev,
+          freeEvent: checked,
+          ticketTypes: checked ? [] : prev.ticketTypes.length ? prev.ticketTypes : [{ type: "", price: "", quantity: "" }],
+        };
       }
+      return { ...prev, [name]: value };
+    });
+  };
 
-      return next;
-    }
-
-    if (name === "maxPeople") {
-      if (prev.freeEvent) return prev;
-
-      let cleaned = value.replace(/\D/g, ""); 
-      if (cleaned && Number(cleaned) < 1) {
-        cleaned = ""; 
-      }
-
-      return { ...prev, maxPeople: cleaned };
-    }
-
-    return { ...prev, [name]: value };
-  });
-};
-
-  const handleTicketChange = (index, e) => {
-    const { name, value } = e.target;
-    let cleaned = value;
-
-    if (name === "price") {
-      cleaned = cleaned.replace(",", ".").replace(/[^0-9.]/g, "");
-      const parts = cleaned.split(".");
-      if (parts.length > 2) {
-        cleaned = parts[0] + "." + parts.slice(1).join("");
-      }
-
-      if (!cleaned.includes(".")) {
-        cleaned = cleaned.replace(/^0+/, "");
-      }
-
-      const numeric = Number(cleaned);
-      const isPureZero = cleaned !== "" && (numeric === 0) && !cleaned.endsWith(".");
-      if (isPureZero) cleaned = "";
-    }
-
-    if (name === "quantity") {
-      cleaned = cleaned.replace(/\D/g, "").replace(/^0+/, "");
-    }
-
+   const handleTicketChange = (index, e) => {
     const newTickets = form.ticketTypes.map((t, i) =>
-      i === index ? { ...t, [name]: cleaned } : t
+      i === index ? { ...t, [e.target.name]: e.target.value } : t
     );
     setForm({ ...form, ticketTypes: newTickets });
   };
+
 
   const addTicketType = () =>
     setForm({
@@ -257,7 +211,6 @@ export default function CreateEvent() {
     if (!form.description.trim()) errors.description = "Description is required.";
     if (!form.location.trim()) errors.location = "Location is required.";
     if (!zoneCenter) errors.zone = "You must select the event zone on the map!";
-    if (!form.freeEvent && (!form.maxPeople || form.maxPeople <= 0)) errors.maxPeople = "Max people must be greater than zero.";
     if (!form.startDate) errors.startDate = "Start date is required.";
     if (!form.startTime) errors.startTime = "Start time is required.";
     if (!form.endDate) errors.endDate = "End date is required.";
@@ -265,14 +218,25 @@ export default function CreateEvent() {
 
     if (!form.freeEvent) {
       form.ticketTypes.forEach((t, index) => {
-        if (!t.type.trim()) errors[`ticket-type-${index}`] = "Type required";
-        if (!t.price || Number(t.price) <= 0) errors[`ticket-price-${index}`] = "Price must be > 0";
-        if (!t.quantity || Number(t.quantity) <= 0) errors[`ticket-quantity-${index}`] = "Amount must be > 0";
+        const priceNum = Number(t.price);
+        const qtyNum = Number(t.quantity);
+
+        if (!t.type.trim()) {
+          errors[`ticket-type-${index}`] = "Type required";
+        }
+
+        if (Number.isNaN(priceNum) || priceNum < 0) {
+          errors[`ticket-price-${index}`] = "Price must be ≥ 0";
+        }
+
+        if (
+          Number.isNaN(qtyNum) ||
+          qtyNum < 1 ||
+          qtyNum > 1_000_000
+        ) {
+          errors[`ticket-quantity-${index}`] = "Amount must be 1–1,000,000";
+        }
       });
-      const totalTickets = form.ticketTypes.reduce((sum, t) => sum + Number(t.quantity || 0), 0);
-      if (form.maxPeople && totalTickets > Number(form.maxPeople)) {
-        errors.ticketTotal = `Total number of tickets (${totalTickets}) exceeds max participants (${form.maxPeople}).`;
-      }
     }
 
     if (form.startDate && form.endDate) {
@@ -335,7 +299,6 @@ export default function CreateEvent() {
       fd.append("Latitude", String(zoneCenter.lat));
       fd.append("Longitude", String(zoneCenter.lng));
       fd.append("ZoneRadius", String(zoneRadius));
-      fd.append("MaxPeople", String(form.freeEvent ? 0 : parseInt(form.maxPeople || "0", 10)));
       fd.append("StartDate", form.startDate);
       fd.append("StartTime", form.startTime);
       fd.append("EndDate", form.endDate);
@@ -351,13 +314,19 @@ export default function CreateEvent() {
       });
       const newEventId = eventRes.data.eventId;
       if (!form.freeEvent) {
-        const ticketPayloads = form.ticketTypes.map((t) => ({
-          eventId: newEventId,
-          type: t.type,
-          price: parseFloat(t.price),
-          quantity: parseInt(t.quantity),
-          sold: 0,
-        }));
+        const ticketPayloads = form.ticketTypes.map((t) => {
+          const price = Math.max(0, Number.isFinite(+t.price) ? +t.price : 0);
+          let quantity = parseInt(t.quantity, 10);
+          if (!Number.isFinite(quantity)) quantity = 1;
+          quantity = Math.min(1_000_000, Math.max(1, quantity));
+          return {
+            eventId: newEventId,
+            type: t.type,
+            price,
+            quantity,
+            sold: 0,
+          };
+        });
         await api.post("/ticket-types", ticketPayloads);
       }
       navigate(`/organizer/${id}`);
@@ -392,7 +361,17 @@ export default function CreateEvent() {
               </div>
               <div className="input-group">
                 <label className="input-label">Event type</label>
-                <input name="type" className="input" value={form.type} onChange={handleChange} autoComplete="off" placeholder="Type..." />
+                <select
+                  name="type"
+                  className="input"
+                  value={form.type}
+                  onChange={handleChange}
+                >
+                  <option value="">Choose type…</option>
+                  {EVENT_TYPES.map(t => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
                 {fieldErrors.type && <div className="input-error">{fieldErrors.type}</div>}
               </div>
             </div>
@@ -537,36 +516,22 @@ export default function CreateEvent() {
                     {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
                   </div>
                 </div>
-                <div className="row-inline" style={{ marginTop: 0, alignItems: 'flex-start' }}>
-                  <div className="input-group no-gap" style={{ flex: 1, minWidth: 200, marginBottom: 0 }}>
-                    <label className="input-label">Maximum number of participants</label>
-                    <input
-                      name="maxPeople"
-                      className="input"
-                      type="text"
-                      inputMode="numeric"
-                      value={form.maxPeople}
-                      onChange={handleChange}
-                      onWheel={(e) => e.currentTarget.blur()}
-                      placeholder="Max number of people..."
-                      disabled={form.freeEvent}
-                      style={{
-                        background: form.freeEvent ? "#ececec" : undefined,
-                        color: form.freeEvent ? "#8b929d" : undefined
-                      }}
-                    />
-                    <div className="input-error-static">
-                      {fieldErrors.maxPeople && <span className="input-error">{fieldErrors.maxPeople}</span>}
-                    </div>
-                  </div>
+                <div className="row-inline" style={{ marginTop: 0, alignItems: "flex-start" }}>
                   <div className="input-group" style={{ marginBottom: 0, marginLeft: 18 }}>
-                    <label className="custom-checkbox-wrapper" style={{ marginTop: 32 }}>
-                      <span className={"custom-checkbox" + (form.freeEvent ? " custom-checkbox-checked" : "")}>
+                    <label className="input-label" htmlFor="freeEvent">Pricing</label>
+
+                    <label className="custom-checkbox-wrapper" htmlFor="freeEvent" style={{ marginTop: 4 }}>
+                      <span
+                        className={"custom-checkbox" + (form.freeEvent ? " custom-checkbox-checked" : "")}
+                        aria-hidden="true"
+                      >
                         <input
+                          id="freeEvent"
                           type="checkbox"
                           name="freeEvent"
                           checked={form.freeEvent}
                           onChange={handleChange}
+                          aria-describedby="freeEventHelp"
                         />
                         <svg viewBox="0 0 20 20">
                           <polyline
@@ -579,30 +544,38 @@ export default function CreateEvent() {
                           />
                         </svg>
                       </span>
-                      <span className="free-event">Free event</span>
+
+                      <span className="free-event">Event is free</span>
                     </label>
+
+                    <div id="freeEventHelp" className="free-event-subtext">
+                      Check if the event is free (no paid ticket types will be created).
+                    </div>
                   </div>
                 </div>
               </div>
               <div style={{ minWidth: 290, minHeight: 240, background: "#fff", borderRadius: 10, boxShadow: "0 1px 5px #0001", padding: 0 }}>
-                <label className="input-label" style={{ margin: 8, display: "block" }}>
+                <label className="input-label map-label">
                   Select event zone on map <span style={{ color: "#dc2b0e" }}>*</span>
                 </label>
-                <MapContainer
-                  center={zoneCenter ? [zoneCenter.lat, zoneCenter.lng] : [44.01, 20.91]}
-                  zoom={13}
-                  style={{
-                  height: 240,
-                  width: "100%",
-                  borderRadius: 10,
-                  border: "1.5px solid #cfd8dc",
-                  margin: "0 auto"
-                }}
-                >
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <CircleSelector center={zoneCenter} setCenter={setZoneCenter} radius={zoneRadius} setRadius={setZoneRadius} onMapClick={handleMapClick} />
-                  <MapAutoCenter coords={zoneCenter} />
-                </MapContainer>
+
+                <div className="map-wrap">
+                  <MapContainer
+                    className="leaflet-map"
+                    center={zoneCenter ? [zoneCenter.lat, zoneCenter.lng] : [44.01, 20.91]}
+                    zoom={13}
+                  >
+                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <CircleSelector
+                      center={zoneCenter}
+                      setCenter={setZoneCenter}
+                      radius={zoneRadius}
+                      setRadius={setZoneRadius}
+                      onMapClick={handleMapClick}
+                    />
+                    <MapAutoCenter coords={zoneCenter} />
+                  </MapContainer>
+                </div>
                 {zoneCenter && (
                   <div style={{ padding: "10px 0 0 12px", color: "#295bec", fontWeight: 500 }}>
                     Center: {zoneCenter.lat.toFixed(5)}, {zoneCenter.lng.toFixed(5)} | Radius: {zoneRadius} m
@@ -635,11 +608,6 @@ export default function CreateEvent() {
                 </div>
                 <button type="button" className="add-type-btn" onClick={addTicketType}>+ Add type</button>
               </div>
-              {fieldErrors.ticketTotal && (
-                <div className="input-error" style={{ marginTop: "12px" }}>
-                  {fieldErrors.ticketTotal}
-                </div>
-              )}
               <table className="ticket-table">
                 <thead>
                   <tr>
@@ -686,6 +654,8 @@ export default function CreateEvent() {
                           inputMode="numeric"
                           pattern="[0-9]*"
                           placeholder="Amount"
+                          min="1"
+                          max="1000000"
                           value={ticket.quantity}
                           className="input"
                           onChange={e => handleTicketChange(index, e)}

@@ -62,25 +62,22 @@ namespace backend_obe_ap.Controllers
             return Ok("Reserved successfully.");
         }
 
+
         [Authorize(Roles = "organizer")]
         [HttpPut("reservation")]
         public async Task<ActionResult> EditReservation([FromBody] EditReservationDto dto)
         {
             var ok = await _reservationService.EditReservation(dto);
-            if (!ok) return NotFound();
+            if (!ok) return BadRequest("Reservation update violates limits or reservation not found.");
 
             var reservation = await _reservationService.GetMinimalViewById(dto.ReservationId);
-            if (reservation == null)
-                return NotFound();
+            if (reservation == null) return NotFound();
 
             bool ok_user = true;
-
             if (reservation.IsForPurchase)
-            {
                 ok_user = await _userService.NotifyUsersAboutReservationEdit(reservation);
-            }
 
-            if (!ok_user) return NotFound();
+            if (!ok_user) return BadRequest("Failed to notify users.");
             return Ok();
         }
 
@@ -156,6 +153,14 @@ namespace backend_obe_ap.Controllers
         {
             var res = await _reservationService.GetReservationViewsBySubeventId(subeventId);
             return Ok(res ?? new List<ResourceReservationView>());
+        }
+
+        [HttpGet("limits/{reservationId}")]
+        public async Task<ActionResult> GetReservationLimits(string reservationId)
+        {
+            var lim = await _reservationService.GetLimits(reservationId);
+            if (lim == null) return NotFound();
+            return Ok(lim);
         }
     }
 

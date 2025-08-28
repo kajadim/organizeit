@@ -409,7 +409,7 @@ async function handleDeleteEvent() {
                         <span className="resource-type">{r.resourceDescription}</span>
                       </div>
                       <div className="resource-info">
-                        { r.isForPurchase && ( !r.isFree ? <span> Price: { r.price} </span> : <span> Free </span> ) }
+                        { r.isForPurchase && ( !r.isFree ? <span> Price: { r.price}$ </span> : <span> Free </span> ) }
                         <span>Reserved: {r.sold} </span> 
                         { r.isForPurchase &&  <span>Reserved by users: {r.sold - r.amount}</span> }
                         <span>Supplier: {suppliers.find(s => s.supplierId === r.supplierId)?.name || "-"}</span>
