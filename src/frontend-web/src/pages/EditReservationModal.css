@@ -264,3 +264,14 @@
   .ermodal-section input,
   .ermodal-btn { font-size: 16px; }
 }
+
+.ermodal-eventinfo {
+  margin: 10px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #1e293b;
+}
+.ermodal-eventinfo b { color:#1e40af; }
+
