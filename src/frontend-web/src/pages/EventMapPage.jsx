@@ -420,6 +420,7 @@ export default function EventMapPage()
                         </div>
 
                         <input
+                        className="z-range"
                         type="range"
                         min={0}
                         max={Math.max(5000, minNeeded + 200)}
@@ -431,11 +432,10 @@ export default function EventMapPage()
                         <small>Min needed to cover all pins: <b>{minNeeded} m</b></small>
                         </div>
 
-                        {!isZoneValid && (
-                        <div className="z-error">
+                        
+                        <div className={`z-error ${!isZoneValid ? 'show' : ''}`}>
                             ❗ Current radius does not cover all subevents/resources.
                         </div>
-                        )}
 
                         <div className="z-actions">
                         <button
