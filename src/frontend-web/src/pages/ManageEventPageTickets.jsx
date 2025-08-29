@@ -8,12 +8,19 @@ const colorMap = {
   backstage: '#63ab67',
 };
 
-function ManageEventPageTickets({ ticketTypes, isFree, ticketStats, freeEventAttendees }) {
+function ManageEventPageTickets({
+  ticketTypes,
+  isFree,
+  ticketStats,
+  freeEventAttendees,
+  onEditTicket,
+  locked,
+}) {
   const tickets = ticketTypes || [];
 
-  const totalSold = tickets.reduce((acc, t) => acc + t.sold, 0);
-  const totalAvailable = tickets.reduce((acc, t) => acc + t.quantity, 0);
-  const totalIncome = tickets.reduce((acc, t) => acc + t.sold * t.price, 0);
+  const totalSold = tickets.reduce((acc, t) => acc + (t.sold ?? 0), 0);
+  const totalAvailable = tickets.reduce((acc, t) => acc + (t.quantity ?? 0), 0);
+  const totalIncome = tickets.reduce((acc, t) => acc + (t.sold ?? 0) * (t.price ?? 0), 0);
 
   const ticketsAvailable = totalAvailable - totalSold;
 
@@ -53,22 +60,36 @@ function ManageEventPageTickets({ ticketTypes, isFree, ticketStats, freeEventAtt
           <div style={{ color: "#888" }}>No tickets available.</div>
         ) : (
           tickets.map((ticket, i) => (
-            <div key={ticket.id || i} className="ticket-item">
+            <div key={ticket.id || ticket._id || i} className="ticket-item">
               <div className="ticket-info">
                 <div className="ticket-type">
                   <span
                     className="sticker"
-                    style={{ backgroundColor: colorMap[ticket.type.toLowerCase()] || '#999' }}
+                    style={{ backgroundColor: colorMap[(ticket.type || "").toLowerCase()] || '#999' }}
                   />
                   {ticket.type}
                 </div>
                 <div className="ticket-details">
-                  {ticket.price}$ - {ticket.sold} sold / {ticket.quantity} total tickets
+                  {ticket.price}$ — {ticket.sold} sold / {ticket.quantity} total
                 </div>
               </div>
-              <div className="ticket-income">
-                {ticket.sold * ticket.price}$
-                <div className="income-subtext">Total income</div>
+
+              {/* Desni stub: total income + Edit dugme skroz desno */}
+              <div className="ticket-right">
+                <div className="ticket-income">
+                  {(ticket.sold ?? 0) * (ticket.price ?? 0)}$
+                  <div className="income-subtext">Total income</div>
+                </div>
+                {typeof onEditTicket === "function" && (
+                  <button
+                    className="ticket-edit-btn"
+                    onClick={() => onEditTicket(ticket)}
+                    title={locked ? "Editing is locked for this event" : "Edit type & quantity"}
+                    disabled={locked}
+                  >
+                    Edit
+                  </button>
+                )}
               </div>
             </div>
           ))

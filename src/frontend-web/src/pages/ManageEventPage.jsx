@@ -16,7 +16,8 @@ import ConfirmReservationDeleteModal from "./ConfirmReservationDeleteModal";
 import ManageEventPageUsers from "./ManageEventPageUsers";
 import { nowBelgradeStrings, isEventLocked, statusForEvent } from "./EventStatus";
 import ConfirmActionModal from "./ConfirmActionModal";
-
+import AddTicketTypeModal from "./AddTicketTypeModal";
+import EditTicketTypeModal from "./EditTicketTypeModal";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -71,15 +72,18 @@ export default function ManageEventPage() {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  const [showAddTicketModal, setShowAddTicketModal] = useState(false);
+  const [showEditTicketModal, setShowEditTicketModal] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState(null);
 
   const canDelete = useMemo(() => {
-  if (!event) return false;
-  const s = statusForEvent(event, nowBg).text; // "Upcoming" | "Ongoing" | "Ended" | "Canceled"
-  return event.isCanceled || s === "Ended";
-}, [event, nowBg]);
+    if (!event) return false;
+    const s = statusForEvent(event, nowBg).text; // "Upcoming" | "Ongoing" | "Ended" | "Canceled"
+    return event.isCanceled || s === "Ended";
+  }, [event, nowBg]);
 
-const disableDelete = deleting || !canDelete;
-const disableCancel = canceling || locked;
+  const disableDelete = deleting || !canDelete;
+  const disableCancel = canceling || locked;
 
   const resourceTypes = useMemo(() => {
     const set = new Set();
@@ -147,76 +151,74 @@ const disableCancel = canceling || locked;
     }
   }, [confirmDeleteReservation]);
 
-async function handleCancelEvent() {
-  if (!event) return;
-  try {
-    setApiError("");
-    setCanceling(true);
-    await api.post(`/events/${eventId}/cancel`);
-    
-    setEvent(prev => (prev ? { ...prev, isCanceled: true } : prev));
+  async function handleCancelEvent() {
+    if (!event) return;
+    try {
+      setApiError("");
+      setCanceling(true);
+      await api.post(`/events/${eventId}/cancel`);
+      
+      setEvent(prev => (prev ? { ...prev, isCanceled: true } : prev));
 
-    const [supplierRes, reservationsRes] = await Promise.all([
-      api.get(`/resourcereservation/suppliers-with-available-resources`),
-      api.get(`/resourcereservation/event/${eventId}`)
-    ]);
-    setSuppliers(supplierRes.data);
-    setResources(reservationsRes.data);
-  } catch (err) {
-    setApiError(err.response?.data || "Failed to cancel event.");
-  } finally {
-    setCanceling(false);
+      const [supplierRes, reservationsRes] = await Promise.all([
+        api.get(`/resourcereservation/suppliers-with-available-resources`),
+        api.get(`/resourcereservation/event/${eventId}`)
+      ]);
+      setSuppliers(supplierRes.data);
+      setResources(reservationsRes.data);
+    } catch (err) {
+      setApiError(err.response?.data || "Failed to cancel event.");
+    } finally {
+      setCanceling(false);
+    }
   }
-}
 
-async function handleDeleteEvent() {
-  if (!event) return;
-  try {
-    setApiError("");
-    setDeleting(true);
-    await api.delete(`/events/${eventId}`);
-    navigate(`/organizer/${orgId}`, { replace: true });
-  } catch (err) {
-    setApiError(err.response?.data || "Failed to delete event.");
-  } finally {
-    setDeleting(false);
+  async function handleDeleteEvent() {
+    if (!event) return;
+    try {
+      setApiError("");
+      setDeleting(true);
+      await api.delete(`/events/${eventId}`);
+      navigate(`/organizer/${orgId}`, { replace: true });
+    } catch (err) {
+      setApiError(err.response?.data || "Failed to delete event.");
+    } finally {
+      setDeleting(false);
+    }
   }
-}
-
 
   async function handleAddResource({
-      resourceId, amount, location, latitude, longitude, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
-    }) 
-    {
-      setApiError("");
-      try {
-        await api.post("/resourcereservation/reserve", {
-          eventId,
-          resourceId,
-          amount,
-          location,
-          latitude,
-          longitude,
-          timeFrom,
-          timeTo,
-          subeventId: subeventId || null,
-          dateFrom,
-          dateTo,
-          isForPurchase,
-          isFree,
-          price
-        });
-        setShowResourcePage(false);
-        const [supplierRes, reservationsRes] = await Promise.all([
-          api.get(`/resourcereservation/suppliers-with-available-resources`),
-          api.get(`/resourcereservation/event/${eventId}`)
-        ]);
-        setSuppliers(supplierRes.data);
-        setResources(reservationsRes.data);
-      } catch (err) {
-        setApiError(err.response?.data?.title || "Failed to reserve resource.");
-      }
+    resourceId, amount, location, latitude, longitude, timeFrom, timeTo, subeventId, dateFrom, dateTo, isForPurchase, isFree, price
+  }) {
+    setApiError("");
+    try {
+      await api.post("/resourcereservation/reserve", {
+        eventId,
+        resourceId,
+        amount,
+        location,
+        latitude,
+        longitude,
+        timeFrom,
+        timeTo,
+        subeventId: subeventId || null,
+        dateFrom,
+        dateTo,
+        isForPurchase,
+        isFree,
+        price
+      });
+      setShowResourcePage(false);
+      const [supplierRes, reservationsRes] = await Promise.all([
+        api.get(`/resourcereservation/suppliers-with-available-resources`),
+        api.get(`/resourcereservation/event/${eventId}`)
+      ]);
+      setSuppliers(supplierRes.data);
+      setResources(reservationsRes.data);
+    } catch (err) {
+      setApiError(err.response?.data?.title || "Failed to reserve resource.");
     }
+  }
 
   const getSubeventName = (subeventId) => {
     if (!subeventId) return "Main event";
@@ -289,6 +291,41 @@ async function handleDeleteEvent() {
     localStorage.setItem(`eventTab:${eventId}`, next);
   }
 
+  // ADD TICKET TYPE
+  async function handleAddTicketType({ type, price, quantity }) {
+    const payload = [{
+      EventId: eventId,
+      Type: type,
+      Price: price,
+      Quantity: quantity,
+      Sold: 0
+    }];
+    await api.post(`/ticket-types`, payload);
+    const [ticketRes, ticketStatsRes] = await Promise.all([
+      api.get(`/ticket-types/event/${eventId}`),
+      api.get(`/ticket-types/stats/${eventId}`)
+    ]);
+    setTicketTypes(ticketRes.data);
+    setTicketStats(ticketStatsRes.data);
+  }
+
+  // EDIT TICKET TYPE (type & quantity)
+  async function handleSaveTicketType({ id, type, quantity }) {
+    try {
+    await api.put(`/ticket-types/${id}`, { type, quantity });
+  } catch (err) {
+    const msg = err?.response?.data?.message || "Update failed.";
+    // važno: bacamo Error da modal može da ga prikaže ispod polja
+    throw new Error(msg);
+  }
+    const [ticketRes, ticketStatsRes] = await Promise.all([
+      api.get(`/ticket-types/event/${eventId}`),
+      api.get(`/ticket-types/stats/${eventId}`)
+    ]);
+    setTicketTypes(ticketRes.data);
+    setTicketStats(ticketStatsRes.data);
+  }
+
   if (loading) return <Loader />;
 
   if (showResourcePage) {
@@ -296,7 +333,6 @@ async function handleDeleteEvent() {
     if (!event) return <Loader />;
 
     return (
-      
       <ResourceReservationPage
         open={true}
         onClose={() => setShowResourcePage(false)}
@@ -441,14 +477,47 @@ async function handleDeleteEvent() {
               </div>
             </div>
           )}
-          {tab === "tickets" && !event?.isFree &&(
-            <ManageEventPageTickets
-              ticketTypes={ticketTypes}
-              isFree={event?.isFree}
-              ticketStats={ticketStats}
-              freeEventAttendees={freeEventAttendees}
-              maxPeople={event?.maxPeople}
-            />
+          {tab === "tickets" && !event?.isFree && (
+            <>
+              <div className="event-resources-title-row" style={{marginTop: "-8px"}}>
+                <div>
+                  <div className="event-resources-title">Tickets</div>
+                  <div className="event-resources-sub">Manage ticket types for this event</div>
+                </div>
+                <button
+                  className="add-resource-btn"
+                  onClick={() => setShowAddTicketModal(true)}
+                  disabled={locked}
+                >
+                  Add ticket type
+                </button>
+              </div>
+
+              <ManageEventPageTickets
+                ticketTypes={ticketTypes}
+                isFree={event?.isFree}
+                ticketStats={ticketStats}
+                freeEventAttendees={freeEventAttendees}
+                maxPeople={event?.maxPeople}
+                onEditTicket={(t) => { setSelectedTicket(t); setShowEditTicketModal(true); }}
+                locked={locked}  
+              />
+
+              <AddTicketTypeModal
+                open={showAddTicketModal}
+                onClose={() => setShowAddTicketModal(false)}
+                onAdd={handleAddTicketType}
+                eventName={event?.name}
+              />
+
+              <EditTicketTypeModal
+                open={showEditTicketModal}
+                onClose={() => setShowEditTicketModal(false)}
+                ticket={selectedTicket}
+                onSave={handleSaveTicketType}
+                eventName={event?.name}
+              />
+            </>
           )}
           {tab === "schedule" && (
             <div>
@@ -564,39 +633,38 @@ async function handleDeleteEvent() {
               isFree={event?.isFree} 
             />
           )}
-
-
-
         </div>
-          {editModalOpen && (
-            <EditReservationModal
-              open={editModalOpen}
-              onClose={() => setEditModalOpen(false)}
-              reservation={editReservation}
-              onUpdate={async (updatedReservation) => {
-                try {
-                  await api.put(
-                    `/resourcereservation/reservation`,
-                    camelToPascal(updatedReservation)
-                  );
-                  setEditModalOpen(false);
-                  setEditReservation(null);
-                  const res = await api.get(`/resourcereservation/event/${eventId}`);
-                  setResources(res.data);
-                } catch {
-                  alert("Failed to update reservation");
-                }
-              }}
-              subevents={subevents}
-              eventStartDate={event?.startDate}
-              eventEndDate={event?.endDate}
-              eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
-              eventZoneRadius={event?.zoneRadius}
-              eventStartTime={event?.startTime}
-              eventEndTime={event?.endTime}
-              resources={resources}
-            />
-          )}
+
+        {editModalOpen && (
+          <EditReservationModal
+            open={editModalOpen}
+            onClose={() => setEditModalOpen(false)}
+            reservation={editReservation}
+            onUpdate={async (updatedReservation) => {
+              try {
+                await api.put(
+                  `/resourcereservation/reservation`,
+                  camelToPascal(updatedReservation)
+                );
+                setEditModalOpen(false);
+                setEditReservation(null);
+                const res = await api.get(`/resourcereservation/event/${eventId}`);
+                setResources(res.data);
+              } catch {
+                alert("Failed to update reservation");
+              }
+            }}
+            subevents={subevents}
+            eventStartDate={event?.startDate}
+            eventEndDate={event?.endDate}
+            eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
+            eventZoneRadius={event?.zoneRadius}
+            eventStartTime={event?.startTime}
+            eventEndTime={event?.endTime}
+            resources={resources}
+          />
+        )}
+
         <ConfirmSubeventDeleteModal
           open={showDeleteSubeventModal}
           resources={resources.filter(r => r.subeventId === pendingSubeventId)}
@@ -625,6 +693,7 @@ async function handleDeleteEvent() {
             setPendingSubeventId(null);
           }}
         />
+
         <ConfirmReservationDeleteModal
           reservation={confirmDeleteReservation}
           userReservationCount={userReservationCount}
@@ -634,6 +703,7 @@ async function handleDeleteEvent() {
             setConfirmDeleteReservation(null);
           }}
         />
+
         <ConfirmActionModal
           open={showCancelConfirm}
           title="Cancel this event?"

@@ -69,5 +69,21 @@ namespace backend_obe_ap.Controllers
             var total = await _ticketTypeService.GetTotalSoldByEventId(eventId);
             return Ok(total);
         }
+
+        [HttpPut("{ticketId}")]
+        public async Task<IActionResult> Update(string ticketId, [FromBody] EditTicketTypeDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(ticketId) || !ObjectId.TryParse(ticketId, out _))
+                return BadRequest(new { message = "Nevažeći ticketId." });
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.Type))
+                return BadRequest(new { message = "Type is required." });
+
+            var ok = await _ticketTypeService.UpdateTypeAndQuantityAsync(ticketId, dto.Type, dto.Quantity);
+            if (!ok) return BadRequest(new { message = "Quantity cannot be lower than already sold." });
+
+            return Ok(new { message = "Updated" });
+        }
+
     }
 }
