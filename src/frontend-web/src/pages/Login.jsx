@@ -14,7 +14,7 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [sessionMsg, setSessionMsg] = useState('');
-
+  console.log("Volim Jovana");
   useEffect(() => {
     if (location.state?.reason === 'expired') {
       setSessionMsg('Your session has expired. Please log in again.');
@@ -56,6 +56,18 @@ export default function Login() {
     });
   };
 
+  function getServerMessage(resOrErr) {
+  
+  const d = resOrErr?.data ?? resOrErr;
+  if (!d) return null;
+  return (
+    d.message ||
+    d.error ||
+    d.title ||         
+    (typeof d === 'string' ? d : null)
+  );
+}
+
   const handleSubmit = async e => {
     e.preventDefault();
 
@@ -84,8 +96,9 @@ export default function Login() {
         validateStatus: (s) => s < 500,
       });
 
-    if (res.status === 401) {
-      setApiError('Invalid email or password.');
+    if (res.status >= 400) {
+     const m = getServerMessage(res) || (res.status === 401 ? 'Unauthorized' : 'Request error');
+     setApiError(String(m));
       return;
     }
 
