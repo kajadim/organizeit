@@ -67,6 +67,7 @@ export default function EditReservationModal({
   reservation,
   onUpdate,
   subevents,
+  eventName,
   eventStartDate,
   eventEndDate,
   eventZoneCenter,
@@ -308,7 +309,7 @@ export default function EditReservationModal({
             </>
           ) : (
             <>
-              <span><b>Main event:</b> {reservation.eventName || "Event"}</span>
+              <span><b>Main event:</b> {eventName || "Event"}</span>
               <span>
                 <b>Date and time:</b> {formatDate(eventStartDate)} {eventStartTime} – {formatDate(eventEndDate)} {eventEndTime}
               </span>

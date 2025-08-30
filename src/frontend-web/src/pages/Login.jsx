@@ -14,7 +14,6 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [sessionMsg, setSessionMsg] = useState('');
-  console.log("Volim Jovana");
   useEffect(() => {
     if (location.state?.reason === 'expired') {
       setSessionMsg('Your session has expired. Please log in again.');
