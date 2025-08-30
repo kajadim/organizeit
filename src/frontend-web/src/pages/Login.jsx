@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import './Register.css';
 import api from '../api'; 
 import Loader from './Loader';
@@ -7,11 +7,19 @@ import Loader from './Loader';
 export default function Login() {
 
   const navigate = useNavigate();
-
+  const location = useLocation();
+  
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
+  const [sessionMsg, setSessionMsg] = useState('');
+
+  useEffect(() => {
+    if (location.state?.reason === 'expired') {
+      setSessionMsg('Your session has expired. Please log in again.');
+    }
+  }, [location.state]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -189,6 +197,11 @@ export default function Login() {
 
         {apiError && <div className="api-error">{apiError}</div>}
         
+        {sessionMsg && (
+          <div className="api-error" style={{ marginBottom: '1rem' }}>
+            {sessionMsg}
+          </div>
+        )}
         <p className="login-link">
           Don't have an account?{' '}
           <span onClick={() => navigate('/register')}>Register</span>
