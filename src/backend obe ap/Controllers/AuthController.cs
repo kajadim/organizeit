@@ -6,6 +6,7 @@ using MongoDB.Driver;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Data;
 
 namespace backend_obe_ap.Controllers
 {
@@ -123,9 +124,14 @@ namespace backend_obe_ap.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
+            var ua = Request.Headers["User-Agent"].ToString();
+            bool isMobileClient = IsMobileUserAgent(ua);
+
             var org = await _organizers.Find(x => x.Email == dto.Email).FirstOrDefaultAsync();
             if (org != null && BCrypt.Net.BCrypt.Verify(dto.Password, org.PasswordHash))
             {
+                if (isMobileClient)
+                    return Unauthorized( "Organizer accounts are supported on the web application only." );
 
                 return Ok(new
                 {
@@ -138,6 +144,8 @@ namespace backend_obe_ap.Controllers
             var sup = await _suppliers.Find(x => x.Email == dto.Email).FirstOrDefaultAsync();
             if (sup != null && BCrypt.Net.BCrypt.Verify(dto.Password, sup.PasswordHash))
             {
+                if (isMobileClient)
+                    return Unauthorized("Supplier accounts are supported on the web application only.");
 
                 return Ok(new
                 {
@@ -148,8 +156,11 @@ namespace backend_obe_ap.Controllers
             }
 
             var usr = await _users.Find(x => x.Email == dto.Email).FirstOrDefaultAsync();
+
             if (usr != null && BCrypt.Net.BCrypt.Verify(dto.Password, usr.PasswordHash))
             {
+                if (!isMobileClient)
+                    return Unauthorized(new { message = "This account type is supported on the mobile app only." });
 
                 return Ok(new
                 {
@@ -159,8 +170,38 @@ namespace backend_obe_ap.Controllers
                 });
             }
 
-            return Unauthorized("Invalid credentials");
+            return Unauthorized(new { message = "Invalid credentials" });
         }
+
+        private static bool IsMobileUserAgent(string ua)
+        {
+            if (string.IsNullOrWhiteSpace(ua)) return false;
+            ua = ua.ToLowerInvariant();
+
+           
+            string[] mobileHints =
+            {
+                "okhttp",       
+                "dalvik",       
+                "android",      
+                "expo",         
+                "reactnative",  
+                "mobile"        
+            };
+
+           
+            string[] browserHints =
+            {
+                "mozilla", "chrome", "safari", "firefox", "edg", "trident", "gecko",
+                "brave", "opr", "opera"   
+            };
+
+            bool looksMobile = mobileHints.Any(h => ua.Contains(h));
+            bool looksBrowser = browserHints.Any(h => ua.Contains(h));
+
+            return looksMobile && !looksBrowser;
+        }
+
 
         private async Task<bool> EmailExistsInAnyCollection(string email)
         {
