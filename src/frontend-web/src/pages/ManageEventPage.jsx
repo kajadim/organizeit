@@ -360,7 +360,6 @@ export default function ManageEventPage() {
         </button>
         <img src={logo} className="main-logo2" alt="logo" />
         <div className="manageevent-title">Manage event</div>
-        <button className="confirm-btn" onClick={() => navigate(`/organizer/${orgId}`)}>Confirm</button>
       </div>
 
       <div className="manageevent-container">

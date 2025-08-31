@@ -36,21 +36,6 @@
   flex: 1;
 }
 
-.confirm-btn {
-  background: #1132f4;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  padding: 9px 30px;
-  font-size: 1.15rem;
-  cursor: pointer;
-}
-
-.confirm-btn:hover {
- background: #1937c0; 
-}
-
 .manageevent-container {
   max-width: 1400px;
   margin: 0 auto;
@@ -360,8 +345,6 @@ button:disabled {
   .main-logo2 { height: 30px; margin-right: 10px; }
   .manageevent-title { font-size: 1.4rem; }
 
-  .confirm-btn { padding: 8px 14px; font-size: 0.95rem; white-space: nowrap; }
-
   .event-name { font-size: 1.35rem; }
   .event-name .map-btn,
   .event-title-row .cancel-btn,
@@ -445,7 +428,7 @@ button:disabled {
 
 @supports (-webkit-touch-callout: none) {
   .cancel-btn, .map-btn, .event-trash-btn,
-  .add-resource-btn, .confirm-btn, .tab-bar button { font-size: 16px; }
+  .add-resource-btn, .tab-bar button { font-size: 16px; }
   .event-title-row .map-btn,
   .event-title-row .cancel-btn,
   .event-title-row .event-trash-btn { font-size: 16px; }
