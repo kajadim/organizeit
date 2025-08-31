@@ -655,6 +655,7 @@ export default function ManageEventPage() {
               }
             }}
             subevents={subevents}
+            eventName={event?.name}
             eventStartDate={event?.startDate}
             eventEndDate={event?.endDate}
             eventZoneCenter={{ lat: event?.latitude, lng: event?.longitude }}
