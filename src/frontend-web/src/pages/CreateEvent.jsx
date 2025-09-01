@@ -47,19 +47,35 @@ function nowHHMM() {
 function CircleSelector({ center, setCenter, radius, onMapClick }) {
   useMapEvents({
     click(e) {
-      setCenter({ lat: e.latlng.lat, lng: e.latlng.lng });
-      onMapClick?.(e.latlng);
+      const { lat, lng } = e.latlng;
+      setCenter({ lat, lng });
+      onMapClick?.({ lat, lng });
     }
   });
 
-  return center ? (
-    <>
-      <Marker position={[center.lat, center.lng]} />
-      <Circle center={[center.lat, center.lng]} radius={radius} pathOptions={{ color: "#295bec" }} />
-    </>
-  ) : null;
-}
+  if (!center) return null;
 
+  return (
+    <>
+      <Marker
+        position={[center.lat, center.lng]}
+        draggable={true}
+        eventHandlers={{
+          dragend: (e) => {
+            const { lat, lng } = e.target.getLatLng();
+            setCenter({ lat, lng });
+            onMapClick?.({ lat, lng });
+          }
+        }}
+      />
+      <Circle
+        center={[center.lat, center.lng]}
+        radius={radius}
+        pathOptions={{ color: "#295bec" }}
+      />
+    </>
+  );
+}
 async function getAddressFromCoords(lat, lng) {
   const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
   if (!res.ok) return {};
@@ -523,7 +539,6 @@ export default function CreateEvent() {
                     <label className="custom-checkbox-wrapper" htmlFor="freeEvent" style={{ marginTop: 4 }}>
                       <span
                         className={"custom-checkbox" + (form.freeEvent ? " custom-checkbox-checked" : "")}
-                        aria-hidden="true"
                       >
                         <input
                           id="freeEvent"
