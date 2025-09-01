@@ -258,53 +258,6 @@ export default function GoToCartScreen() {
           </Text>
         )}
 
-        {/* RESOURCE LIST */}
-        <Text style={styles.section}>Resource List</Text>
-        {cart.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>
-              There are no selected resources, go back and select some!
-            </Text>
-            <TouchableOpacity
-              style={styles.chooseBtn}
-              onPress={() =>
-                navigation.navigate("ChooseResources", {
-                  event,
-                  eventId,
-                  selectedCards: cards,
-                  selectedResources: cart,
-                })
-              }
-            >
-              <Text style={styles.chooseBtnText}>Choose Resources</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          cart.map((r, index) => (
-            <View key={r.reservationId} style={styles.card}>
-              <View style={styles.cardContent}>
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>{r.name}</Text>
-                  <Text style={styles.cardSubtitle}>{r.subevent}</Text>
-                  <Text style={styles.cardSubtitle}>
-                    Selected amount: {r.quantity}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => handleRemoveResource(index)}
-                  style={styles.removeIcon}
-                >
-                  <Ionicons
-                    name="close-circle-outline"
-                    size={26}
-                    color="#000"
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
-          ))
-        )}
-
         {/* TICKET LIST - prikazuj samo ako nije besplatan događaj */}
         {!event.isFree && (
           <>
@@ -357,6 +310,53 @@ export default function GoToCartScreen() {
               ))
             )}
           </>
+        )}
+
+        {/* RESOURCE LIST */}
+        <Text style={styles.section}>Resource List</Text>
+        {cart.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyText}>
+              There are no selected resources, go back and select some!
+            </Text>
+            <TouchableOpacity
+              style={styles.chooseBtn}
+              onPress={() =>
+                navigation.navigate("ChooseResources", {
+                  event,
+                  eventId,
+                  selectedCards: cards,
+                  selectedResources: cart,
+                })
+              }
+            >
+              <Text style={styles.chooseBtnText}>Choose Resources</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          cart.map((r, index) => (
+            <View key={r.reservationId} style={styles.card}>
+              <View style={styles.cardContent}>
+                <View style={styles.cardText}>
+                  <Text style={styles.cardTitle}>{r.name}</Text>
+                  <Text style={styles.cardSubtitle}>{r.subevent}</Text>
+                  <Text style={styles.cardSubtitle}>
+                    Selected amount: {r.quantity}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => handleRemoveResource(index)}
+                  style={styles.removeIcon}
+                >
+                  <Ionicons
+                    name="close-circle-outline"
+                    size={26}
+                    color="#000"
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))
         )}
 
         {/* SUMMARY */}
