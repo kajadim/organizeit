@@ -479,7 +479,12 @@ export default function CreateEvent() {
                 <div className="date-row" style={{ marginTop: 10, marginBottom: 0 }}>
                   <div className="date-time-col">
                     <label className="input-label">Start date</label>
-                    <input name="startDate" className="date-input" type="date" min={todayISO} value={form.startDate}
+                    <input
+                      name="startDate"
+                      className="date-input"
+                      type="date"
+                      min={todayISO}
+                      value={form.startDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -488,17 +493,34 @@ export default function CreateEvent() {
                         }
                       }}
                       onChange={handleChange}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
+                      onFocus={(e) => e.currentTarget.showPicker?.()}
                     />
+
                     {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">Start time</label>
-                    <input name="startTime" className="time-input" type="time" value={form.startTime} min={form.startDate === todayISO ? nowTime : undefined} onChange={handleChange} />
+                    <input
+                      name="startTime"
+                      className="time-input"
+                      type="time"
+                      value={form.startTime}
+                      onChange={handleChange}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
+                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                    />
+
                     {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End date</label>
-                    <input name="endDate" className="date-input" type="date" min={form.startDate || todayISO} value={form.endDate}
+                    <input
+                      name="endDate"
+                      className="date-input"
+                      type="date"
+                      min={form.startDate || todayISO}
+                      value={form.endDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -507,12 +529,24 @@ export default function CreateEvent() {
                         }
                       }}
                       onChange={handleChange}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
+                      onFocus={(e) => e.currentTarget.showPicker?.()}
                     />
+
                     {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End time</label>
-                    <input name="endTime" className="time-input" type="time" value={form.endTime} onChange={handleChange} />
+                    <input
+                      name="endTime"
+                      className="time-input"
+                      type="time"
+                      value={form.endTime}
+                      onChange={handleChange}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
+                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                    />
+
                     {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
                   </div>
                 </div>

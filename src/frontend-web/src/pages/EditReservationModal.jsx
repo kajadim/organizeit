@@ -342,22 +342,70 @@ export default function EditReservationModal({
               <div className="ermodal-row">
                 <div style={{ flex: 1 }}>
                   <label>Date from</label>
-                  <input type="date" value={dateFrom} min={dateMin} max={dateMax} onChange={e => { const v = e.target.value; setDateFrom(v); runValidateTime({ dateFrom: v }); }} />
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    min={dateMin}
+                    max={dateMax}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setDateFrom(v);
+                      runValidateTime({ dateFrom: v });
+                    }}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Date to</label>
-                  <input type="date" value={dateTo} min={dateFrom || dateMin} max={dateMax} onChange={e => { const v = e.target.value; setDateTo(v); runValidateTime({ dateTo: v }); }} />
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || dateMin}
+                    max={dateMax}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setDateTo(v);
+                      runValidateTime({ dateTo: v });
+                    }}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
               </div>
 
               <div className="ermodal-row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
-                  <input type="time" value={timeFrom} onChange={e => { const v = e.target.value; setTimeFrom(v); runValidateTime({ timeFrom: v }); }} />
+                  <input
+                    type="time"
+                    value={timeFrom}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setTimeFrom(v);
+                      runValidateTime({ timeFrom: v });
+                    }}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Time to</label>
-                  <input type="time" value={timeTo} onChange={e => { const v = e.target.value; setTimeTo(v); runValidateTime({ timeTo: v }); }} />
+                  <input
+                    type="time"
+                    value={timeTo}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setTimeTo(v);
+                      runValidateTime({ timeTo: v });
+                    }}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
               </div>
 
