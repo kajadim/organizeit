@@ -216,7 +216,7 @@ const HomeScreen = () => {
   // --- DRAWER LOGIKA ---
   const handleSignOut = async () => {
     setMenuVisible(false); // Zatvori meni
-    await AsyncStorage.removeItem("user"); // Obriši user podatke iz AsyncStorage
+    await AsyncStorage.clear(); // Obriši user podatke iz AsyncStorage
     navigation.reset({
       index: 0,
       routes: [{ name: "Login" }],

@@ -357,7 +357,8 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: "#444",
     lineHeight: 22,
-    marginBottom: 30,
+    marginBottom: 50,
+    paddingBottom: 30,
     marginLeft: 15,
   },
 });

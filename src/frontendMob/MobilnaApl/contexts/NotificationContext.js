@@ -138,23 +138,12 @@ function normalize(n) {
   };
 }
 
-// merge local notifikacije
-function mergeById(prev, serverList) {
-  const locals = prev.filter((n) => n.local === true);
-
-  const makeKey = (n) =>
-    `${n.type || ""}|${n.eventId || ""}|${(n.fullMsg || n.msg || "").slice(
-      0,
-      80
-    )}`;
-
-  const serverKeys = new Set(serverList.map(makeKey));
-  const keepLocals = locals.filter((l) => !serverKeys.has(makeKey(l)));
+// merge
+function mergeById(prev, serverList, uid) {
+  const localsForMe = prev.filter((n) => n.local === true && n.userId === uid);
 
   const map = new Map();
-  [...serverList, ...keepLocals, ...prev.filter((n) => !n.local)].forEach((n) =>
-    map.set(n.id, n)
-  );
+  [...serverList, ...localsForMe].forEach((n) => map.set(n.id, n));
 
   return Array.from(map.values()).sort(
     (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
@@ -171,6 +160,7 @@ export function NotificationProvider({ children }) {
   const startingRef = useRef(false);
   const connectedRef = useRef(false);
   const retryTimerRef = useRef(null);
+  const currentUidRef = useRef(null);
 
   const recalcUnread = (list) =>
     setUnreadCount(list.filter((x) => !x.read).length);
@@ -184,6 +174,11 @@ export function NotificationProvider({ children }) {
         return;
       }
 
+      if (currentUidRef.current && currentUidRef.current !== uid) {
+        setNotifications([]);
+      }
+      currentUidRef.current = uid;
+
       const url = `${API_URL}/notification/user/${uid}`;
       const res = await axios.get(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -194,10 +189,13 @@ export function NotificationProvider({ children }) {
         : Array.isArray(res.data?.data)
         ? res.data.data
         : [];
-      const serverList = rawList.map(normalize);
+
+      const serverList = rawList
+        .map(normalize)
+        .filter((n) => n.userId && n.userId === uid);
 
       setNotifications((prev) => {
-        const merged = mergeById(prev, serverList);
+        const merged = mergeById(prev, serverList, uid);
         recalcUnread(merged);
         return merged;
       });
@@ -244,22 +242,25 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  const addLocalNotification = useCallback((payload) => {
+  const addLocalNotification = useCallback(async (payload) => {
+    const uid = await getUserId();
+    if (!uid) return;
+
     const n = normalize({
       ...payload,
+      userId: payload?.userId ?? payload?.UserId ?? uid,
       local: true,
-      type: payload.type || "ticket_purchase",
-      eventId: payload.eventId ?? null,
+      type: payload?.type || payload?.Type || "ticket_purchase",
+      eventId: payload?.eventId ?? payload?.EventId ?? null,
       id:
-        payload.id ??
+        payload?.id ??
+        payload?.Id ??
         `local_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       timestamp: new Date().toISOString(),
     });
 
-    //console.log("[LOCAL NOTIF ADDED]", n);
-
     setNotifications((prev) => {
-      const next = [n, ...prev];
+      const next = [n, ...prev.filter((x) => x.userId === uid || x.local)];
       recalcUnread(next);
       return next;
     });
@@ -268,6 +269,14 @@ export function NotificationProvider({ children }) {
   const markAllRead = useCallback(() => {
     setNotifications((prev) => {
       const next = prev.map((n) => ({ ...n, read: true }));
+      recalcUnread(next);
+      return next;
+    });
+  }, []);
+
+  const markAsRead = useCallback((id) => {
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
       recalcUnread(next);
       return next;
     });
@@ -282,11 +291,16 @@ export function NotificationProvider({ children }) {
       return;
     }
 
-    //sklanjanje /api
+    // reset ako se promenio user
+    if (currentUidRef.current && currentUidRef.current !== uid) {
+      setNotifications([]);
+    }
+    currentUidRef.current = uid;
+
+    // sklanjanje /api
     const baseUrl = API_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
     const hubUrl = `${baseUrl}/hubs/notifications`;
 
-    // LOGOVI pre konekcije
     console.log("[NOTIF] hub url:", hubUrl);
     console.log("[NOTIF] token?", Boolean(token));
 
@@ -296,7 +310,11 @@ export function NotificationProvider({ children }) {
         .withAutomaticReconnect()
         .build();
 
-      connection.on("NotificationCreated", (payload) => {
+      // Guard
+      connection.on("NotificationCreated", async (payload) => {
+        const target = payload?.userId ?? payload?.UserId ?? null;
+        const me = await getUserId();
+        if (!target || target !== me) return;
         addLocalNotification(payload);
       });
 

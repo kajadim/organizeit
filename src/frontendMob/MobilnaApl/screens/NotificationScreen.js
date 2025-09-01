@@ -11,7 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useNotification } from "../contexts/NotificationContext";
 import { API_URL } from "@env";
 //import Constants from "expo-constants";
@@ -37,8 +37,27 @@ function formatDate(d) {
 
 export default function NotificationScreen() {
   const navigation = useNavigation();
-  const { notifications, fetchNotifications, clearNotifications, unreadCount } =
-    useNotification();
+  const {
+    notifications,
+    fetchNotifications,
+    clearNotifications,
+    unreadCount,
+    //markAsRead,
+  } = useNotification();
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        try {
+          await fetchNotifications?.();
+        } catch {}
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [fetchNotifications])
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);

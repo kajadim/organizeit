@@ -121,10 +121,13 @@ export default function EventDetailsScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => {
-              if (navigation.canGoBack()) {
+              const id = event?.id ?? event?._id;
+              if (id) {
+                navigation.replace("Home");
+              } else if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
-                navigation.navigate("Home");
+                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
               }
             }}
           >
