@@ -33,7 +33,7 @@ const HomeScreen = () => {
   const navigation = useNavigation();
   const { setLoading } = useLoader();
   const [events, setEvents] = useState([]);
-  const { unreadCount } = useNotification();
+  const { hasNew } = useNotification();
 
   // FILTER STATE
   const [selectedTypes, setSelectedTypes] = useState([]);
@@ -592,10 +592,10 @@ const HomeScreen = () => {
             <Feather
               name="bell"
               size={24}
-              color={unreadCount > 0 ? "#F44E4E" : "#fff"}
-              style={unreadCount > 0 && { fontWeight: "bold" }}
+              color={hasNew ? "#F44E4E" : "#fff"}
+              style={hasNew && { fontWeight: "bold" }}
             />
-            {unreadCount > 0 && <View style={styles.bellDot} />}
+            {hasNew && <View style={styles.bellDot} />}
           </TouchableOpacity>
         </View>
 

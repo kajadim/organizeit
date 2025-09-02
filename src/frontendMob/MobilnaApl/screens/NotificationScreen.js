@@ -42,11 +42,13 @@ export default function NotificationScreen() {
     fetchNotifications,
     clearNotifications,
     unreadCount,
-    //markAsRead,
+    markAsRead,
+    acknowledgeNew,
   } = useNotification();
 
   useFocusEffect(
     useCallback(() => {
+      acknowledgeNew?.();
       let cancelled = false;
       (async () => {
         try {
@@ -56,7 +58,7 @@ export default function NotificationScreen() {
       return () => {
         cancelled = true;
       };
-    }, [fetchNotifications])
+    }, [fetchNotifications, acknowledgeNew])
   );
 
   const [refreshing, setRefreshing] = useState(false);
@@ -79,6 +81,7 @@ export default function NotificationScreen() {
     const iconName = iconMap[item.icon] || "notifications-outline";
 
     const openModal = async (notif) => {
+      markAsRead?.(notif.id);
       const n = {
         id: notif.id ?? notif._id ?? notif.Id ?? null,
         type: notif.type ?? notif.Type ?? null,
@@ -168,7 +171,13 @@ export default function NotificationScreen() {
 
     return (
       <TouchableOpacity onPress={() => openModal(item)} activeOpacity={0.85}>
-        <View style={[styles.card, { borderLeftColor: color }]}>
+        <View
+          style={[
+            styles.card,
+            { borderLeftColor: color },
+            item.read && { opacity: 0.6 },
+          ]}
+        >
           <Ionicons
             name={iconName}
             size={24}

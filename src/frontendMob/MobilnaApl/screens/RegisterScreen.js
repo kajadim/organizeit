@@ -11,6 +11,7 @@ import {
   ScrollView,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "@env";
@@ -96,105 +97,115 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: "#fff" }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1 }}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
+      <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: "#fff" }}
-        keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="automatic"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <View style={styles.container}>
-          <Image source={require("../assets/logo.png")} style={styles.logo} />
-          <Text style={styles.title}>Sign up</Text>
+        <ScrollView
+          style={{ flex: 1, backgroundColor: "#fff" }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            backgroundColor: "#fff",
+            paddingBottom: 20,
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.container}>
+            <Image source={require("../assets/logo.png")} style={styles.logo} />
+            <Text style={styles.title}>Sign up</Text>
 
-          {/* Polja */}
-          <View style={styles.inputWrapper}>
-            <Icon name="user" size={20} color="#666" style={styles.icon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Full name"
-              value={fullName}
-              onChangeText={setFullName}
-              placeholderTextColor="#666"
-              returnKeyType="next"
-            />
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <Icon name="envelope" size={20} color="#666" style={styles.icon} />
-            <TextInput
-              style={styles.input}
-              placeholder="example@email.com"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              placeholderTextColor="#666"
-              autoCapitalize="none"
-              returnKeyType="next"
-            />
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <Icon name="lock" size={20} color="#666" style={styles.icon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Your password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              placeholderTextColor="#666"
-              returnKeyType="next"
-            />
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <Icon name="lock" size={20} color="#666" style={styles.icon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Confirm password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry
-              placeholderTextColor="#666"
-              returnKeyType="done"
-            />
-          </View>
-
-          {/* Poruka o grešci ili uspehu */}
-          {message ? (
-            <Text
-              style={[
-                styles.message,
-                msgType === "error" ? styles.errorText : styles.successText,
-              ]}
-            >
-              {message}
-            </Text>
-          ) : null}
-
-          {/* Dugme */}
-          <TouchableOpacity style={styles.button} onPress={handleSignUp}>
-            <Text style={styles.buttonText}>SIGN UP</Text>
-            <View style={styles.circle}>
-              <Text style={styles.arrow}>→</Text>
+            {/* Polja */}
+            <View style={styles.inputWrapper}>
+              <Icon name="user" size={20} color="#666" style={styles.icon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Full name"
+                value={fullName}
+                onChangeText={setFullName}
+                placeholderTextColor="#666"
+                returnKeyType="next"
+              />
             </View>
-          </TouchableOpacity>
 
-          <Text style={styles.footerText}>
-            Already have an account?{" "}
-            <Text
-              style={styles.signInLink}
-              onPress={() => navigation.navigate("Login")}
-            >
-              Sign in
+            <View style={styles.inputWrapper}>
+              <Icon
+                name="envelope"
+                size={20}
+                color="#666"
+                style={styles.icon}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="example@email.com"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                placeholderTextColor="#666"
+                autoCapitalize="none"
+                returnKeyType="next"
+              />
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Icon name="lock" size={20} color="#666" style={styles.icon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Your password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                placeholderTextColor="#666"
+                returnKeyType="next"
+              />
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Icon name="lock" size={20} color="#666" style={styles.icon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Confirm password"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                secureTextEntry
+                placeholderTextColor="#666"
+                returnKeyType="done"
+              />
+            </View>
+
+            {/* Poruka o grešci ili uspehu */}
+            {message ? (
+              <Text
+                style={[
+                  styles.message,
+                  msgType === "error" ? styles.errorText : styles.successText,
+                ]}
+              >
+                {message}
+              </Text>
+            ) : null}
+
+            {/* Dugme */}
+            <TouchableOpacity style={styles.button} onPress={handleSignUp}>
+              <Text style={styles.buttonText}>SIGN UP</Text>
+              <View style={styles.circle}>
+                <Text style={styles.arrow}>→</Text>
+              </View>
+            </TouchableOpacity>
+
+            <Text style={styles.footerText}>
+              Already have an account?{" "}
+              <Text
+                style={styles.signInLink}
+                onPress={() => navigation.navigate("Login")}
+              >
+                Sign in
+              </Text>
             </Text>
-          </Text>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 

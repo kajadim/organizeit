@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     justifyContent: "center",
     marginTop: 20,
-    marginBottom: 40,
+    marginBottom: 60,
     shadowColor: "#564DFE",
     shadowOpacity: 0.2,
     shadowRadius: 8,

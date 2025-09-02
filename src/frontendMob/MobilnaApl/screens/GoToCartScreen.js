@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -387,14 +388,20 @@ export default function GoToCartScreen() {
             styles.continueBtn,
             {
               opacity: hasAnySelection ? 1 : 0.4,
-              backgroundColor: loading ? "#aaa" : "#564DFE",
+              backgroundColor: "#564DFE",
             },
           ]}
           disabled={!hasAnySelection || loading}
           onPress={handleBuy}
         >
-          <Text style={styles.continueText}>BUY</Text>
-          <Ionicons name="arrow-forward" size={18} color="#fff" />
+          {loading ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <>
+              <Text style={styles.continueText}>BUY</Text>
+              <Ionicons name="arrow-forward" size={18} color="#fff" />
+            </>
+          )}
         </TouchableOpacity>
       </View>
     </View>

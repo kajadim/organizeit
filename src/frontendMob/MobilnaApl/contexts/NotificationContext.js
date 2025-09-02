@@ -155,6 +155,7 @@ function mergeById(prev, serverList, uid) {
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [hasNew, setHasNew] = useState(false);
   const hubRef = useRef(null);
   const backupRef = useRef(null);
   const startingRef = useRef(false);
@@ -197,6 +198,7 @@ export function NotificationProvider({ children }) {
       setNotifications((prev) => {
         const merged = mergeById(prev, serverList, uid);
         recalcUnread(merged);
+        if (merged.length > prev.length) setHasNew(true);
         return merged;
       });
     } catch (err) {
@@ -222,6 +224,7 @@ export function NotificationProvider({ children }) {
         return [];
       });
       setUnreadCount(0);
+      setHasNew(false);
 
       await axios.delete(`${API_URL}/notification/user/${uid}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -262,6 +265,7 @@ export function NotificationProvider({ children }) {
     setNotifications((prev) => {
       const next = [n, ...prev.filter((x) => x.userId === uid || x.local)];
       recalcUnread(next);
+      setHasNew(true);
       return next;
     });
   }, []);
@@ -280,6 +284,10 @@ export function NotificationProvider({ children }) {
       recalcUnread(next);
       return next;
     });
+  }, []);
+
+  const acknowledgeNew = useCallback(() => {
+    setHasNew(false);
   }, []);
 
   // Signalr konekcija
@@ -407,18 +415,24 @@ export function NotificationProvider({ children }) {
     () => ({
       notifications,
       unreadCount,
+      hasNew,
       fetchNotifications,
       clearNotifications,
       addLocalNotification,
       markAllRead,
+      markAsRead,
+      acknowledgeNew,
     }),
     [
       notifications,
       unreadCount,
+      hasNew,
       fetchNotifications,
       clearNotifications,
       addLocalNotification,
       markAllRead,
+      markAsRead,
+      acknowledgeNew,
     ]
   );
 
