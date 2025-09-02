@@ -82,15 +82,27 @@ namespace backend_obe_ap.Controllers
         }
 
         [HttpGet("by-event/{eventId}")]
-        public async Task<ActionResult<List<UserByEventView>>> GetUsersByEvent(string eventId)
+        public async Task<ActionResult<PagedResult<UserByEventView>>> GetUsersByEvent(
+            string eventId,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? q = null)
         {
             if (!ObjectId.TryParse(eventId, out _))
                 return BadRequest(new { message = "False eventId." });
 
-            var users = await _userService.GetUsersByEvent(eventId);
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
 
+            var (items, total) = await _userService.GetUsersByEventPaged(eventId, page, pageSize, q);
 
-            return Ok(users);
+            return Ok(new PagedResult<UserByEventView>
+            {
+                Items = items,
+                Total = total,
+                Page = page,
+                PageSize = pageSize
+            });
         }
     }
 }

@@ -120,3 +120,39 @@
     padding: 5px 8px;
   }
 }
+
+.users-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.users-search {
+  min-width: 240px;
+  padding: 6px 10px;
+  border: 1px solid #e1e4ea;
+  border-radius: 8px;
+}
+
+.users-page-size {
+  padding: 6px 10px;
+  border: 1px solid #e1e4ea;
+  border-radius: 8px;
+}
+
+.users-pagination {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pager-btn {
+  border: 1px solid #d8dbe5;
+  background: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.pager-btn:disabled { opacity: .5; }
+.pager-page { margin: 0 10px; color: #4a4f66; }
