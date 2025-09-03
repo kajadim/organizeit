@@ -629,7 +629,8 @@ export default function ManageEventPage() {
           {tab === "users" && (
             <ManageEventPageUsers 
               eventId={eventId} 
-              isFree={event?.isFree} 
+              isFree={event?.isFree}
+              eventName={event?.name} 
             />
           )}
         </div>
