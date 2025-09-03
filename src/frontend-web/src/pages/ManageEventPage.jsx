@@ -287,7 +287,7 @@ export default function ManageEventPage() {
     setTab(next);
     const current = new URLSearchParams(searchParams);
     current.set("tab", next);
-    setSearchParams(current);
+    setSearchParams(current, { replace: true });
     localStorage.setItem(`eventTab:${eventId}`, next);
   }
 
@@ -355,7 +355,7 @@ export default function ManageEventPage() {
   return (
     <>
       <div className="manageevent-header">
-        <button className="back-btn" onClick={() => navigate(`/organizer/${orgId}`)}>
+        <button className="back-btn" onClick={() => navigate(`/organizer/${orgId}`, { replace: true })}>
           <FaArrowLeft />
         </button>
         <img src={logo} className="main-logo2" alt="logo" />

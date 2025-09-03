@@ -156,3 +156,8 @@
 
 .pager-btn:disabled { opacity: .5; }
 .pager-page { margin: 0 10px; color: #4a4f66; }
+
+.users-page-size-label {
+  font-size: 14px;
+  color: #4a4f66;
+}

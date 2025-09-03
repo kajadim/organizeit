@@ -533,8 +533,16 @@ export default function OrganizerPage() {
                 value={dateFrom}
                 onChange={e => setDateFrom(e.target.value)}
                 placeholder="Date from"
-                onClick={(e) => e.currentTarget.showPicker?.()}
-                onFocus={(e) => e.currentTarget.showPicker?.()}
+                onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
               />
 
               <input
@@ -542,8 +550,16 @@ export default function OrganizerPage() {
                 value={dateTo}
                 onChange={e => setDateTo(e.target.value)}
                 placeholder="Date to"
-                onClick={(e) => e.currentTarget.showPicker?.()}
-                onFocus={(e) => e.currentTarget.showPicker?.()}
+                onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
               />
 
 
