@@ -355,21 +355,53 @@ export default function ResourceReservationPage({
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
                   <label>Date from</label>
-                  <input type="date" value={dateFrom} min={dateMin} max={dateMax} onChange={e => setDateFrom(e.target.value)} />
+                <input
+                  type="date"
+                  value={dateFrom}
+                  min={dateMin}
+                  max={dateMax}
+                  onChange={e => setDateFrom(e.target.value)}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                  onFocus={(e) => e.currentTarget.showPicker?.()}
+                />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Date to</label>
-                  <input type="date" value={dateTo} min={dateFrom || dateMin} max={dateMax} onChange={e => setDateTo(e.target.value)} />
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || dateMin}
+                    max={dateMax}
+                    onChange={e => setDateTo(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
               </div>
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
-                  <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeFrom}
+                    onChange={e => setTimeFrom(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Time to</label>
-                  <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeTo}
+                    onChange={e => setTimeTo(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
               </div>
             </div>

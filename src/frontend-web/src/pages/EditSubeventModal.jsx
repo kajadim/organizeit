@@ -211,7 +211,10 @@ export default function EditSubeventModal({
                     min={eventStartDate}
                     max={eventEndDate}
                     onChange={e => setDateFrom(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
                   />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Date to</label>
@@ -221,18 +224,35 @@ export default function EditSubeventModal({
                     min={dateFrom || eventStartDate}
                     max={eventEndDate}
                     onChange={e => setDateTo(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
                   />
+
                 </div>
               </div>
 
               <div className="row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
-                  <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeFrom}
+                    onChange={e => setTimeFrom(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Time to</label>
-                  <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeTo}
+                    onChange={e => setTimeTo(e.target.value)}
+                    onClick={(e) => e.currentTarget.showPicker?.()}
+                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                  />
+
                 </div>
               </div>
 

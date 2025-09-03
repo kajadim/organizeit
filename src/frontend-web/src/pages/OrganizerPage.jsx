@@ -533,13 +533,19 @@ export default function OrganizerPage() {
                 value={dateFrom}
                 onChange={e => setDateFrom(e.target.value)}
                 placeholder="Date from"
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                onFocus={(e) => e.currentTarget.showPicker?.()}
               />
+
               <input
                 type="date"
                 value={dateTo}
                 onChange={e => setDateTo(e.target.value)}
                 placeholder="Date to"
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                onFocus={(e) => e.currentTarget.showPicker?.()}
               />
+
 
             </div>
 
@@ -554,7 +560,20 @@ export default function OrganizerPage() {
           const status = statusForEvent(event, nowBg); // koristi memo-izračunato vreme
 
           return (
-            <div key={event.id} className="event-list-card">
+            <div
+              key={event.id}
+              className="event-list-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate(`/organizer/${id}/event/${event.id}`)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  navigate(`/organizer/${id}/event/${event.id}`);
+                }
+              }}
+            >
+
 
               <div className="event-name-row">
                 <span className="event-title with-badge">
