@@ -51,18 +51,16 @@ export default function LoginScreen({ navigation }) {
 
         await fetchNotifications();
 
-        setMessage("Login successful!");
-        setMsgColor("#34c759");
         setTimeout(() => {
           setMessage("");
           navigation.reset({
             index: 0,
             routes: [{ name: "Home" }],
           });
-        }, 1100);
+        }, 900);
       } else {
         const text = await response.text();
-        setMessage(text || "Incorrect email or password.");
+        setMessage("Incorrect email or password.");
         setMsgColor("#ff3333");
       }
     } catch (error) {

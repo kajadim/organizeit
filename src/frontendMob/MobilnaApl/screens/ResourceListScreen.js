@@ -98,6 +98,21 @@ export default function ResourceListScreen() {
     fetchData();
   }, [fetchData]);
 
+  const getEventStartLocal = (ev) => {
+    if (!ev) return null;
+    const dateStr = ev.startDate;
+    if (!dateStr) return null;
+    const timeStr = (ev.startTime && ev.startTime.slice(0, 5)) || "00:00";
+    const [y, m, d] = dateStr.split("-").map((n) => parseInt(n, 10));
+    const [hh, mm] = timeStr.split(":").map((n) => parseInt(n, 10));
+    return new Date(y, m - 1, d, hh, mm);
+  };
+
+  const eventStarted = (() => {
+    const start = getEventStartLocal(event);
+    return start ? Date.now() >= start.getTime() : false;
+  })();
+
   const onRefresh = async () => {
     setRefreshing(true);
     await fetchData();
@@ -200,12 +215,18 @@ export default function ResourceListScreen() {
 
       {/* CTA: Add new resource */}
       <TouchableOpacity
-        style={styles.addBtn}
+        style={[styles.addBtn, eventStarted && { opacity: 0.5 }]}
         activeOpacity={0.9}
-        onPress={goToAddResource}
+        onPress={() => {
+          if (eventStarted) return;
+          goToAddResource();
+        }}
+        disabled={eventStarted}
       >
         <MaterialCommunityIcons name="plus-circle" size={20} color="#fff" />
-        <Text style={styles.addBtnTxt}>Add new resource</Text>
+        <Text style={styles.addBtnTxt}>
+          {eventStarted ? "Event finished" : "Add new resource"}
+        </Text>
         <Ionicons name="chevron-forward" size={18} color="#fff" />
       </TouchableOpacity>
 
@@ -348,7 +369,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f6f6fc",
     padding: 14,
     borderRadius: 12,
-    marginBottom: 12,
+    marginBottom: 32,
   },
   title: { fontSize: 16, fontWeight: "bold", marginBottom: 4 },
   desc: { fontSize: 14, color: "#555", marginBottom: 6 },

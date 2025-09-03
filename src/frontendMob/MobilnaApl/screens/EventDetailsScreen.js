@@ -121,10 +121,13 @@ export default function EventDetailsScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => {
-              if (navigation.canGoBack()) {
+              const id = event?.id ?? event?._id;
+              if (id) {
+                navigation.replace("Home");
+              } else if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
-                navigation.navigate("Home");
+                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
               }
             }}
           >
@@ -337,7 +340,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     justifyContent: "center",
     marginTop: 20,
-    marginBottom: 40,
+    marginBottom: 60,
     shadowColor: "#564DFE",
     shadowOpacity: 0.2,
     shadowRadius: 8,

@@ -11,7 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useNotification } from "../contexts/NotificationContext";
 import { API_URL } from "@env";
 //import Constants from "expo-constants";
@@ -37,8 +37,29 @@ function formatDate(d) {
 
 export default function NotificationScreen() {
   const navigation = useNavigation();
-  const { notifications, fetchNotifications, clearNotifications, unreadCount } =
-    useNotification();
+  const {
+    notifications,
+    fetchNotifications,
+    clearNotifications,
+    unreadCount,
+    markAsRead,
+    acknowledgeNew,
+  } = useNotification();
+
+  useFocusEffect(
+    useCallback(() => {
+      acknowledgeNew?.();
+      let cancelled = false;
+      (async () => {
+        try {
+          await fetchNotifications?.();
+        } catch {}
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [fetchNotifications, acknowledgeNew])
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -60,6 +81,7 @@ export default function NotificationScreen() {
     const iconName = iconMap[item.icon] || "notifications-outline";
 
     const openModal = async (notif) => {
+      markAsRead?.(notif.id);
       const n = {
         id: notif.id ?? notif._id ?? notif.Id ?? null,
         type: notif.type ?? notif.Type ?? null,
@@ -149,7 +171,13 @@ export default function NotificationScreen() {
 
     return (
       <TouchableOpacity onPress={() => openModal(item)} activeOpacity={0.85}>
-        <View style={[styles.card, { borderLeftColor: color }]}>
+        <View
+          style={[
+            styles.card,
+            { borderLeftColor: color },
+            item.read && { opacity: 0.6 },
+          ]}
+        >
           <Ionicons
             name={iconName}
             size={24}
