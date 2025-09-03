@@ -352,8 +352,16 @@ export default function EditReservationModal({
                       setDateFrom(v);
                       runValidateTime({ dateFrom: v });
                     }}
-                    onClick={(e) => e.currentTarget.showPicker?.()}
-                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
                   />
 
                 </div>
@@ -369,8 +377,16 @@ export default function EditReservationModal({
                       setDateTo(v);
                       runValidateTime({ dateTo: v });
                     }}
-                    onClick={(e) => e.currentTarget.showPicker?.()}
-                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
                   />
 
                 </div>
@@ -387,8 +403,16 @@ export default function EditReservationModal({
                       setTimeFrom(v);
                       runValidateTime({ timeFrom: v });
                     }}
-                    onClick={(e) => e.currentTarget.showPicker?.()}
-                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
                   />
 
                 </div>
@@ -402,8 +426,16 @@ export default function EditReservationModal({
                       setTimeTo(v);
                       runValidateTime({ timeTo: v });
                     }}
-                    onClick={(e) => e.currentTarget.showPicker?.()}
-                    onFocus={(e) => e.currentTarget.showPicker?.()}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
                   />
 
                 </div>

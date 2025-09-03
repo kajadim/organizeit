@@ -74,15 +74,18 @@ const ManageEventPageUsers = ({ eventId, isFree, eventName }) => {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+
+          <label className="users-page-size-label" htmlFor="usersPageSize">
+            Show per page:
+          </label>
           <select
+            id="usersPageSize"
             className="users-page-size"
             value={pageSize}
             onChange={(e) => setPageSize(Number(e.target.value))}
           >
             {PAGE_SIZES.map((s) => (
-              <option key={s} value={s}>
-                {s}/page
-              </option>
+              <option key={s} value={s}>{s}</option>
             ))}
           </select>
         </div>

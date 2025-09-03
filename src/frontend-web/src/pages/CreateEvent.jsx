@@ -509,8 +509,16 @@ export default function CreateEvent() {
                         }
                       }}
                       onChange={handleChange}
-                      onClick={(e) => e.currentTarget.showPicker?.()}
-                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
                     />
 
                     {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
@@ -523,8 +531,16 @@ export default function CreateEvent() {
                       type="time"
                       value={form.startTime}
                       onChange={handleChange}
-                      onClick={(e) => e.currentTarget.showPicker?.()}
-                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
                     />
 
                     {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
@@ -545,8 +561,16 @@ export default function CreateEvent() {
                         }
                       }}
                       onChange={handleChange}
-                      onClick={(e) => e.currentTarget.showPicker?.()}
-                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
                     />
 
                     {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
@@ -559,8 +583,16 @@ export default function CreateEvent() {
                       type="time"
                       value={form.endTime}
                       onChange={handleChange}
-                      onClick={(e) => e.currentTarget.showPicker?.()}
-                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
                     />
 
                     {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
