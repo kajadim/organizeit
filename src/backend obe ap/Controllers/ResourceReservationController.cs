@@ -106,7 +106,7 @@ namespace backend_obe_ap.Controllers
         }
 
 
-        [Authorize]
+        [Authorize(Roles = "organizer")]
         [HttpGet("reserved/{supplierId}")]
         public async Task<ActionResult> GetReserved(string supplierId)
         {
@@ -115,7 +115,7 @@ namespace backend_obe_ap.Controllers
             return Ok(resources);
         }
 
-        [Authorize]
+        [Authorize(Roles = "organizer")]
         [HttpGet("unreserved/{supplierId}")]
         public async Task<ActionResult> GetUnreserved(string supplierId)
         {
@@ -124,6 +124,7 @@ namespace backend_obe_ap.Controllers
             return Ok(resources);
         }
 
+        [Authorize(Roles = "organizer")]
         [HttpGet("suppliers-with-available-resources")]
         public async Task<ActionResult> GetSuppliersWithAvailableResources()
         {
@@ -148,6 +149,7 @@ namespace backend_obe_ap.Controllers
             return Ok();
         }
 
+        [Authorize(Roles = "organizer")]
         [HttpGet("by-subevent/{subeventId}")]
         public async Task<IActionResult> GetBySubevent(string subeventId)
         {
