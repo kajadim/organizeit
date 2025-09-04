@@ -161,3 +161,95 @@
   font-size: 14px;
   color: #4a4f66;
 }
+
+@media (max-width: 576px) {
+  .users-tab-wrapper {
+    padding: 0 10px;
+  }
+
+  .users-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .users-search,
+  .users-page-size {
+    width: 100%;
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+
+  .users-page-size-label {
+    display: block;
+  }
+
+  .user-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+    gap: 10px;
+  }
+  .user-name { font-size: 15px; }
+  .user-email {
+    font-size: 13px;
+    color: #61657d;
+    overflow-wrap: anywhere;
+  }
+
+  .label-box,
+  .resource-box,
+  .ticket-box {
+    font-size: 12px;
+    padding: 5px 8px;
+    line-height: 1.1;
+  }
+  .user-resources { gap: 8px; }
+
+  .user-tickets ul {
+    align-items: flex-start;
+  }
+
+  .users-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .users-range {
+    text-align: center;
+    font-size: 12.5px;
+    color: #61657d;
+    order: 2;
+  }
+  .users-pager {
+    order: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pager-btn {
+    flex: 1 1 0;
+    padding: 10px 0;
+    border-radius: 10px;
+    min-height: 40px;
+  }
+  .pager-page {
+    display: none;
+  }
+}
+
+@media (min-width: 577px) and (max-width: 768px) {
+  .users-toolbar {
+    gap: 10px;
+  }
+  .users-search { min-width: 0; flex: 1; }
+  .users-page-size { width: auto; }
+  .pager-btn { padding: 8px 10px; }
+  .pager-page { margin: 0 6px; }
+}
+
+.user-name,
+.user-email {
+  white-space: normal;   
+}
+.user-name {
+  overflow-wrap: anywhere;
+}
