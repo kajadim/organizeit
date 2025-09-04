@@ -62,7 +62,7 @@ export default function AddTicketTypeModal({
         </div>
 
         <form onSubmit={handleSubmit} className="modal-body">
-          {err && <div className="modal-error">{err}</div>}
+          {/* NEMA globalne poruke na vrhu */}
 
           <label className="modal-label">
             Type
@@ -71,8 +71,10 @@ export default function AddTicketTypeModal({
               value={type}
               onChange={(e) => setType(e.target.value)}
               placeholder="e.g. Standard / VIP"
-              required
             />
+            {err.toLowerCase().includes("type") && (
+              <div className="field-error">{err}</div>
+            )}
           </label>
 
           <label className="modal-label">
@@ -80,13 +82,14 @@ export default function AddTicketTypeModal({
             <input
               className="modal-input"
               type="number"
-              min="0"
               step="0.01"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="e.g. 25"
-              required
             />
+            {err.toLowerCase().includes("price") && (
+              <div className="field-error">{err}</div>
+            )}
           </label>
 
           <label className="modal-label">
@@ -94,13 +97,14 @@ export default function AddTicketTypeModal({
             <input
               className="modal-input"
               type="number"
-              min="1"
               step="1"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               placeholder="e.g. 100"
-              required
             />
+            {err.toLowerCase().includes("quantity") && (
+              <div className="field-error">{err}</div>
+            )}
           </label>
 
           <div className="modal-actions">
