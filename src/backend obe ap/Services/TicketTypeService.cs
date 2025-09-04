@@ -158,7 +158,6 @@ namespace backend_obe_ap.Services
                 {
                     var filter = Builders<TicketType>.Filter.Eq(x => x.Id, t.Id);
                     var update = Builders<TicketType>.Update
-                        .Set(x => x.Quantity, t.Quantity + t.Sold)
                         .Set(x => x.Sold, 0);
 
                     await _ticketTypes.UpdateOneAsync(filter, update);
