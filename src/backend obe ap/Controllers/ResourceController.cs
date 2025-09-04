@@ -21,7 +21,7 @@ namespace backend_obe_ap.Controllers
             _resourceService = resourceService;
         }
 
-        [Authorize]
+        [Authorize(Roles = "supplier")]
         [HttpPost]
         public async Task<ActionResult> AddResource([FromBody] AddResourceDto dto)
         {
@@ -41,7 +41,7 @@ namespace backend_obe_ap.Controllers
             }
         }
 
-        [Authorize]
+        [Authorize(Roles = "supplier")]
         [HttpGet("{resourceId}")]
         public async Task<ActionResult>GetById(string resourceId)
         {
@@ -49,7 +49,8 @@ namespace backend_obe_ap.Controllers
             if (resource == null) return NotFound();
             return Ok(resource);
         }
-        [Authorize]
+
+        [Authorize(Roles = "supplier")]
         [HttpGet("supplier/{supplierId}")]
         public async Task<ActionResult> GetBySupplierId(string supplierId)
         {
@@ -58,7 +59,7 @@ namespace backend_obe_ap.Controllers
             return Ok(resource);
         }
 
-        [Authorize]
+        [Authorize(Roles = "supplier")]
         [HttpPut("{id}")]
         public async Task<IActionResult> EditResource(string id, [FromBody] EditResourceDto dto)
         {
@@ -69,7 +70,7 @@ namespace backend_obe_ap.Controllers
             return Ok();
         }
 
-        [Authorize]
+        [Authorize(Roles = "supplier")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteResource(string id)
         {

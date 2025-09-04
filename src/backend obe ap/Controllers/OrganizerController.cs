@@ -4,6 +4,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using backend_obe_ap.Services;
 using backend_obe_ap.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend_obe_ap.Controllers
 {
@@ -18,6 +19,7 @@ namespace backend_obe_ap.Controllers
             _organizerService = organizerService;
         }
 
+        [Authorize(Roles = "organizer")]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(string id)
         {
@@ -30,6 +32,8 @@ namespace backend_obe_ap.Controllers
 
             return Ok(organizer);
         }
+
+        [Authorize(Roles = "organizer")]
         [HttpGet("{organizerId}/sales-summary")]
         public async Task<ActionResult<SalesSummaryView>> GetSalesSummary(string organizerId)
         {

@@ -160,12 +160,16 @@ export default function ManageEventPage() {
       
       setEvent(prev => (prev ? { ...prev, isCanceled: true } : prev));
 
-      const [supplierRes, reservationsRes] = await Promise.all([
+      const [supplierRes, reservationsRes, ticketRes, ticketStatsRes] = await Promise.all([
         api.get(`/resourcereservation/suppliers-with-available-resources`),
-        api.get(`/resourcereservation/event/${eventId}`)
+        api.get(`/resourcereservation/event/${eventId}`),
+        api.get(`/ticket-types/event/${eventId}`),
+        api.get(`/ticket-types/stats/${eventId}`)
       ]);
       setSuppliers(supplierRes.data);
       setResources(reservationsRes.data);
+      setTicketTypes(ticketRes.data);
+      setTicketStats(ticketStatsRes.data);
     } catch (err) {
       setApiError(err.response?.data || "Failed to cancel event.");
     } finally {

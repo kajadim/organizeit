@@ -30,7 +30,7 @@ namespace backend_obe_ap.Controllers
             _resourceReservationService = resourceReservationService;
             _subeventService = subeventService;
         }
-
+        [Authorize(Roles = "organizer")]
         [HttpPost]
         public async Task<IActionResult> Create([FromForm] CreateEventDto dto)
         {
@@ -57,7 +57,7 @@ namespace backend_obe_ap.Controllers
             var newEvent = await _eventService.Create(dto, imageUrl);
             return Ok(new { message = "Event created successfully", eventId = newEvent.Id, imageUrl });
         }
-
+        [Authorize(Roles = "organizer")]
         [HttpGet("organizer/{organizerId}")]
         public async Task<IActionResult> GetForOrganizer(string organizerId)
         {
@@ -107,7 +107,11 @@ namespace backend_obe_ap.Controllers
             var deletedRes = await _resourceReservationService.DeleteByEventId(id);
             if (!deletedRes)
                 return BadRequest("Failed to delete resource reservations.");
-                
+
+            var resetTickets = await _ticketTypeService.ResetTicketsByEventId(id);
+            if (!resetTickets)
+                return BadRequest("Failed to reset ticket types.");
+
             return NoContent(); // 204
         }
 

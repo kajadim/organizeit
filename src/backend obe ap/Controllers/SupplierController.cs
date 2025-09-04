@@ -1,5 +1,6 @@
 using backend_obe_ap.Models;
 using backend_obe_ap.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using System.Collections.Generic;
@@ -25,6 +26,7 @@ namespace backend_obe_ap.Controllers
             return Ok(suppliers);
         }
 
+        [Authorize(Roles = "supplier")]
         [HttpGet("{id}")]
         public async Task<ActionResult> GetById(string id)
         {

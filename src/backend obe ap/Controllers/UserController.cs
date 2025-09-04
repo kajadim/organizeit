@@ -1,5 +1,6 @@
 ﻿using backend_obe_ap.DTOs;
 using backend_obe_ap.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 
@@ -54,7 +55,7 @@ namespace backend_obe_ap.Controllers
             var count = await _userService.CountUserReservationsForReservationId(reservationId);
             return Ok(count);
         }
-
+        [Authorize(Roles = "customer")]
         [HttpPost("buy")]
         public async Task<IActionResult> Buy([FromBody] TicketPurchaseDto dto)
         {
@@ -68,6 +69,7 @@ namespace backend_obe_ap.Controllers
             return Ok(new { message = "Kupovina uspela." });
         }
 
+        [Authorize(Roles = "customer")]
         [HttpPost("deposit")]
         public async Task<IActionResult> Deposit([FromBody] DepositRequestDto dto)
         {
