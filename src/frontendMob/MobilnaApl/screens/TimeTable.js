@@ -21,7 +21,7 @@ const COLORS = {
   resBg: "#FFE4E6", // crvena pozadina — RES u subeventu
   subBg: "#EEF2FF", // plava pozadina — SUBEVENT header
 
-  mainDot: "#EF4444", // crveni kružić (po zahtevu) za MAIN STAGE
+  mainDot: "#EF4444", // crveni kružić za MAIN STAGE
   resDot: "#EF4444", // crveni kružić i za RES u subeventima
   subDot: "#6366F1", // plavi kružić za SUBEVENT header
 
@@ -32,6 +32,7 @@ const API_RES_BY_EVENT = (id) => `${API_URL}/ResourceReservation/event/${id}`;
 const API_SUBS_BY_EVENT = (id) => `${API_URL}/subevent/by-event/${id}`;
 const API_SUPPLIER = (id) => `${API_URL}/suppliers/${id}`;
 
+// Helpers
 function toDate(dateStr, timeStr) {
   if (!dateStr) return null;
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -62,7 +63,6 @@ function splitSubeventByDays(start, end) {
   while (dayKey(cur) <= dayKey(e)) {
     const isFirst = dayKey(cur) === dayKey(start);
     const isLast = dayKey(cur) === dayKey(e);
-
     const sliceStart = isFirst ? start : startOfDay(cur);
     const sliceEnd = isLast ? e : endOfDay(cur);
 
@@ -98,6 +98,20 @@ export default function TimetableScreen({ route, navigation }) {
   const [items, setItems] = useState([]); // RES
   const [subs, setSubs] = useState([]); // SUB headers (daily-sliced)
 
+  // FILTERI (aktivni čipovi u legendi)
+  // keys: 'main' (Main stage resource), 'sub' (Subevent headers), 'resSub' (Resources inside subevents)
+  const [activeFilters, setActiveFilters] = useState(new Set());
+
+  const toggleFilter = (key) => {
+    setActiveFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+  const resetFilters = () => setActiveFilters(new Set());
+
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
@@ -113,7 +127,7 @@ export default function TimetableScreen({ route, navigation }) {
         subevents.map((s) => [s.id || s._id, s.name || "Subevent"])
       );
 
-      // (opciono) supplier imena
+      // supplier imena
       const supIds = [
         ...new Set(resources.map((r) => r.supplierId).filter(Boolean)),
       ];
@@ -177,8 +191,36 @@ export default function TimetableScreen({ route, navigation }) {
     fetchAll();
   }, [fetchAll]);
 
+  // Primena filtera
+  const filtered = useMemo(() => {
+    const noFilters = activeFilters.size === 0;
+    if (noFilters) {
+      return { items, subs };
+    }
+
+    const showMain = activeFilters.has("main");
+    const showSubHdr = activeFilters.has("sub") || activeFilters.has("resSub"); // resSub uvek povlači i subevent header-e
+    const showResSub = activeFilters.has("resSub");
+
+    let outItems = [];
+    let outSubs = [];
+
+    if (showMain) {
+      outItems = outItems.concat(items.filter((x) => !x._isSub)); // samo main stage resursi
+    }
+    if (showResSub) {
+      outItems = outItems.concat(items.filter((x) => x._isSub)); // resursi unutar subeventa
+    }
+    if (showSubHdr) {
+      outSubs = subs; // prikaži sve subevent header-e po danima
+    }
+
+    return { items: outItems, subs: outSubs };
+  }, [activeFilters, items, subs]);
+
+  // Sekcije (po danima)
   const sections = useMemo(() => {
-    const timeline = [...subs, ...items];
+    const timeline = [...filtered.subs, ...filtered.items];
     const byDay = new Map();
     for (const it of timeline) {
       const key =
@@ -200,7 +242,7 @@ export default function TimetableScreen({ route, navigation }) {
           return a._type === "SUB" ? -1 : 1; // SUB pre RES na istom vremenu
         }),
       }));
-  }, [items, subs]);
+  }, [filtered]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -228,7 +270,12 @@ export default function TimetableScreen({ route, navigation }) {
           <Ionicons name="arrow-back" size={22} color="#222" />
         </TouchableOpacity>
         <Text style={s.headerTitle}>Time table</Text>
-        <View style={{ flex: 1 }} />
+
+        {/* Reset filtera */}
+        <TouchableOpacity onPress={resetFilters} style={s.resetBtn}>
+          <Ionicons name="refresh" size={18} color="#4B5563" />
+          <Text style={s.resetTxt}>Reset</Text>
+        </TouchableOpacity>
       </View>
 
       <SectionList
@@ -237,7 +284,9 @@ export default function TimetableScreen({ route, navigation }) {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-        ListHeaderComponent={<Legend />}
+        ListHeaderComponent={
+          <Legend activeFilters={activeFilters} onToggle={toggleFilter} />
+        }
         renderSectionHeader={({ section }) => (
           <View style={s.dayHeader}>
             <Text style={s.dayTitle}>
@@ -256,7 +305,6 @@ export default function TimetableScreen({ route, navigation }) {
         )}
         renderItem={({ item }) => {
           if (item._type === "SUB") {
-            // SUBEVENT HEADER (plavo), vreme po pravilima (start/end/middle)
             const timeText = subSliceTimeText(item);
             return (
               <View style={[s.row, { backgroundColor: COLORS.subBg }]}>
@@ -271,7 +319,6 @@ export default function TimetableScreen({ route, navigation }) {
             );
           }
 
-          // RESOURCE
           const isMain = !item._isSub;
           return (
             <View style={s.rowWrap}>
@@ -303,26 +350,62 @@ export default function TimetableScreen({ route, navigation }) {
   );
 }
 
-function Legend() {
+function Legend({ activeFilters, onToggle }) {
+  const isActive = (key) => activeFilters.has(key);
   return (
     <View style={s.legendWrap}>
       <Text style={s.legendTitle}>Legend</Text>
+
       <View style={s.legendRow}>
         {/* MAIN STAGE */}
-        <View style={[s.legendChip, { backgroundColor: COLORS.mainBg }]}>
+        <TouchableOpacity
+          onPress={() => onToggle("main")}
+          style={[
+            s.legendChip,
+            { backgroundColor: COLORS.mainBg },
+            isActive("main") && s.legendChipActive,
+          ]}
+          activeOpacity={0.8}
+        >
           <View style={[s.legendDot, { backgroundColor: COLORS.mainDot }]} />
-          <Text style={s.legendText}>Main stage resource</Text>
-        </View>
+          <Text style={[s.legendText, isActive("main") && s.legendTextActive]}>
+            Main stage resource
+          </Text>
+        </TouchableOpacity>
+
         {/* RESOURCE IN SUBEVENT */}
-        <View style={[s.legendChip, { backgroundColor: COLORS.resBg }]}>
+        <TouchableOpacity
+          onPress={() => onToggle("resSub")}
+          style={[
+            s.legendChip,
+            { backgroundColor: COLORS.resBg },
+            isActive("resSub") && s.legendChipActive,
+          ]}
+          activeOpacity={0.8}
+        >
           <View style={[s.legendDot, { backgroundColor: COLORS.resDot }]} />
-          <Text style={s.legendText}>Resource (in subevent)</Text>
-        </View>
+          <Text
+            style={[s.legendText, isActive("resSub") && s.legendTextActive]}
+          >
+            Resource (in subevent)
+          </Text>
+        </TouchableOpacity>
+
         {/* SUBEVENT HEADER */}
-        <View style={[s.legendChip, { backgroundColor: COLORS.subBg }]}>
+        <TouchableOpacity
+          onPress={() => onToggle("sub")}
+          style={[
+            s.legendChip,
+            { backgroundColor: COLORS.subBg },
+            isActive("sub") && s.legendChipActive,
+          ]}
+          activeOpacity={0.8}
+        >
           <View style={[s.legendDot, { backgroundColor: COLORS.subDot }]} />
-          <Text style={s.legendText}>Subevent</Text>
-        </View>
+          <Text style={[s.legendText, isActive("sub") && s.legendTextActive]}>
+            Subevent
+          </Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -374,7 +457,22 @@ const s = StyleSheet.create({
     backgroundColor: "#F2F3F8",
     marginRight: 10,
   },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: "#222" },
+  headerTitle: { fontSize: 22, fontWeight: "700", color: "#222", flex: 1 },
+
+  resetBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: "#F3F4F6",
+  },
+  resetTxt: {
+    marginLeft: 6,
+    color: "#4B5563",
+    fontWeight: "600",
+    fontSize: 12,
+  },
 
   legendWrap: { paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8 },
   legendTitle: {
@@ -392,9 +490,15 @@ const s = StyleSheet.create({
     borderRadius: 10,
     marginRight: 8,
     marginBottom: 6,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  legendChipActive: {
+    borderColor: "#111827",
   },
   legendDot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
   legendText: { fontSize: 12, color: "#111827", fontWeight: "600" },
+  legendTextActive: { textDecorationLine: "underline" },
 
   dayHeader: { paddingHorizontal: 8, paddingTop: 14, paddingBottom: 6 },
   dayTitle: {
