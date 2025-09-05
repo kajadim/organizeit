@@ -74,14 +74,12 @@ const RegisterScreen = ({ navigation }) => {
       });
 
       if (response.ok) {
-        setMsgType("success");
-        setMessage("Registration successful!");
         const user = await response.json();
         await AsyncStorage.setItem("user", JSON.stringify(user));
 
         setTimeout(() => {
           navigation.reset({ index: 0, routes: [{ name: "Home" }] });
-        }, 1200);
+        }, 400);
       } else {
         const text = await response.text();
         setMsgType("error");
