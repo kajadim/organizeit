@@ -65,8 +65,6 @@ export default function EventDetailsScreen() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
-        setFetchingEvent(true);
-        setLoadError(null);
         const res = await fetch(`${API_URL_EVENTS}/${id}`);
         if (!res.ok) throw new Error("Ne postoji event");
         const data = await res.json();
@@ -79,9 +77,7 @@ export default function EventDetailsScreen() {
         }
       } catch (e) {
         setEvent(null);
-        setLoadError(e?.message || "Event not found");
       } finally {
-        setFetchingEvent(false);
         setLoading(false);
         setChecking(false);
       }
@@ -132,7 +128,7 @@ export default function EventDetailsScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#564DFE" />
-        <Text>Waiting</Text>
+        <Text>Checking...</Text>
       </View>
     );
   }
@@ -140,10 +136,9 @@ export default function EventDetailsScreen() {
   if (!event)
     return (
       <View style={styles.center}>
-        <Text>{loadError || "Event not found"}</Text>
+        <Text>Event not found</Text>
       </View>
     );
-  }
 
   // normalni prikaz ako user NIJE attend
   return (
@@ -173,13 +168,12 @@ export default function EventDetailsScreen() {
         <View style={styles.headerOverlay}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => {
-              if (navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
-              }
-            }}
+            onPress={() =>
+              navigation.reset({
+                index: 0,
+                routes: [{ name: "Home" }],
+              })
+            }
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>

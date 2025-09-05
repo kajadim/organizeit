@@ -112,12 +112,18 @@ export default function BuyTicketScreen() {
 
         {/* HEADER OVERLAY */}
         <View style={styles.headerOverlay}>
-          <TouchableOpacity
+           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => {
               const id = event?.id ?? event?._id;
               if (id) {
-                navigation.replace("EventDetails", { id });
+                navigation.reset({
+                  index: 1,
+                  routes: [
+                    { name: "Home" },
+                    { name: "EventDetails", params: { id } },
+                  ],
+                });
               } else if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
@@ -125,6 +131,7 @@ export default function BuyTicketScreen() {
               }
             }}
           >
+
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <Text style={styles.overlayTitle}>Select Ticket</Text>
