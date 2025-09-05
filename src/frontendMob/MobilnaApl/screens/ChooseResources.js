@@ -130,11 +130,7 @@ export default function ChooseResourcesScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() =>
-            navigation.goBack()
-          }
-        >
+        <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#222" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Resource</Text>
@@ -195,9 +191,7 @@ export default function ChooseResourcesScreen() {
                       styles.input,
                       availableAmount < 1 && { opacity: 0.5 },
                     ]}
-                    value={
-                      q === undefined || q === null ? "" : String(q)
-                    }
+                    value={q === undefined || q === null ? "" : String(q)}
                     onChangeText={(text) => {
                       setQuantities((prev) => {
                         if (text === "") {

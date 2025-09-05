@@ -224,11 +224,14 @@ export default function ProfileScreen() {
 
       {/* HEADER */}
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={()  =>
-    navigation.reset({
-      index: 0,
-      routes: [{ name: "Home" }],
-    })}>
+        <TouchableOpacity
+          onPress={() =>
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "Home" }],
+            })
+          }
+        >
           <Ionicons
             name="arrow-back"
             size={22}
