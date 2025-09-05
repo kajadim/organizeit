@@ -18,12 +18,12 @@ import { API_URL } from "@env";
 // BOJE
 const COLORS = {
   mainBg: "#DCFCE7", // zelena pozadina — MAIN STAGE
-  resBg: "#FFE4E6",  // crvena pozadina — RES u subeventu
-  subBg: "#EEF2FF",  // plava pozadina — SUBEVENT header
+  resBg: "#FFE4E6", // crvena pozadina — RES u subeventu
+  subBg: "#EEF2FF", // plava pozadina — SUBEVENT header
 
-  mainDot: "#EF4444", // crveni kružić za MAIN STAGE (isti kao res po zahtevu)
-  resDot: "#EF4444",  // crveni kružić i za RES u subeventima
-  subDot: "#6366F1",  // plavi kružić za SUBEVENT header
+  mainDot: "#EF4444", // crveni kružić (po zahtevu) za MAIN STAGE
+  resDot: "#EF4444", // crveni kružić i za RES u subeventima
+  subDot: "#6366F1", // plavi kružić za SUBEVENT header
 
   connector: "#CBD5E1",
 };
@@ -32,7 +32,6 @@ const API_RES_BY_EVENT = (id) => `${API_URL}/ResourceReservation/event/${id}`;
 const API_SUBS_BY_EVENT = (id) => `${API_URL}/subevent/by-event/${id}`;
 const API_SUPPLIER = (id) => `${API_URL}/suppliers/${id}`;
 
-// Helpers
 function toDate(dateStr, timeStr) {
   if (!dateStr) return null;
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -63,8 +62,9 @@ function splitSubeventByDays(start, end) {
   while (dayKey(cur) <= dayKey(e)) {
     const isFirst = dayKey(cur) === dayKey(start);
     const isLast = dayKey(cur) === dayKey(e);
+
     const sliceStart = isFirst ? start : startOfDay(cur);
-    const sliceEnd   = isLast ? e     : endOfDay(cur);
+    const sliceEnd = isLast ? e : endOfDay(cur);
 
     slices.push({
       _dayKey: dayKey(cur),
@@ -80,13 +80,13 @@ function splitSubeventByDays(start, end) {
   return slices;
 }
 
-// Tekst vremena za subevent slice
+// Tekst vremena za subevent slice po pravilima
 function subSliceTimeText(slice) {
   if (slice._isFirst && slice._isLast) {
     return `Start • ${fmtTime(slice._start)}   End • ${fmtTime(slice._end)}`;
   }
   if (slice._isFirst) return `Start • ${fmtTime(slice._start)}`;
-  if (slice._isLast)  return `End • ${fmtTime(slice._end)}`;
+  if (slice._isLast) return `End • ${fmtTime(slice._end)}`;
   return ""; // middle day: bez vremena
 }
 
@@ -95,22 +95,8 @@ export default function TimetableScreen({ route, navigation }) {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [items, setItems] = useState([]); // RES items
-  const [subs, setSubs]   = useState([]); // SUB headers (daily-sliced)
-
-  // FILTERI (aktivni čipovi u legendi)
-  // keys: 'main' (Main stage resource), 'sub' (Subevent headers), 'resSub' (Resources inside subevents)
-  const [activeFilters, setActiveFilters] = useState(new Set());
-
-  const toggleFilter = (key) => {
-    setActiveFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-  const resetFilters = () => setActiveFilters(new Set());
+  const [items, setItems] = useState([]); // RES
+  const [subs, setSubs] = useState([]); // SUB headers (daily-sliced)
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -127,7 +113,7 @@ export default function TimetableScreen({ route, navigation }) {
         subevents.map((s) => [s.id || s._id, s.name || "Subevent"])
       );
 
-      // supplier imena
+      // (opciono) supplier imena
       const supIds = [
         ...new Set(resources.map((r) => r.supplierId).filter(Boolean)),
       ];
@@ -149,7 +135,9 @@ export default function TimetableScreen({ route, navigation }) {
           _start: toDate(r.dateFrom, r.timeFrom),
           _end: toDate(r.dateTo ?? r.dateFrom, r.timeTo),
           _dayKey: r.dateFrom,
-          _subName: r.subeventId ? subMap.get(r.subeventId) || "Subevent" : null,
+          _subName: r.subeventId
+            ? subMap.get(r.subeventId) || "Subevent"
+            : null,
           _supName: r.supplierId ? supMap.get(r.supplierId) || null : null,
           _isSub: !!r.subeventId, // true -> u subeventu, false -> MAIN STAGE
         }))
@@ -158,9 +146,12 @@ export default function TimetableScreen({ route, navigation }) {
 
       // SUB — podela po danima sa flagovima
       const subHeaders = subevents.flatMap((s) => {
-        const sStart = toDate(s.dateFrom || s.startDate, s.timeFrom || s.startTime);
-        const sEnd   = toDate(s.dateTo   || s.endDate,   s.timeTo   || s.endTime);
-        const parts  = splitSubeventByDays(sStart, sEnd);
+        const sStart = toDate(
+          s.dateFrom || s.startDate,
+          s.timeFrom || s.startTime
+        );
+        const sEnd = toDate(s.dateTo || s.endDate, s.timeTo || s.endTime);
+        const parts = splitSubeventByDays(sStart, sEnd);
         return parts.map((p) => ({
           _type: "SUB",
           id: `sub-${s.id || s._id}-${p._dayKey}`,
@@ -170,7 +161,7 @@ export default function TimetableScreen({ route, navigation }) {
           _end: p._end,
           _dayKey: p._dayKey,
           _isFirst: p._isFirst,
-          _isLast:  p._isLast,
+          _isLast: p._isLast,
           _isMiddle: p._isMiddle,
         }));
       });
@@ -186,36 +177,8 @@ export default function TimetableScreen({ route, navigation }) {
     fetchAll();
   }, [fetchAll]);
 
-  // Primena filtera
-  const filtered = useMemo(() => {
-    const noFilters = activeFilters.size === 0;
-    if (noFilters) {
-      return { items, subs };
-    }
-
-    const showMain   = activeFilters.has("main");
-    const showSubHdr = activeFilters.has("sub") || activeFilters.has("resSub"); // resSub uvek povlači i subevent header-e
-    const showResSub = activeFilters.has("resSub");
-
-    let outItems = [];
-    let outSubs  = [];
-
-    if (showMain) {
-      outItems = outItems.concat(items.filter((x) => !x._isSub)); // samo main stage resursi
-    }
-    if (showResSub) {
-      outItems = outItems.concat(items.filter((x) => x._isSub));  // resursi unutar subeventa
-    }
-    if (showSubHdr) {
-      outSubs = subs; // prikaži sve subevent header-e po danima
-    }
-
-    return { items: outItems, subs: outSubs };
-  }, [activeFilters, items, subs]);
-
-  // Sekcije (po danima)
   const sections = useMemo(() => {
-    const timeline = [...filtered.subs, ...filtered.items];
+    const timeline = [...subs, ...items];
     const byDay = new Map();
     for (const it of timeline) {
       const key =
@@ -237,7 +200,7 @@ export default function TimetableScreen({ route, navigation }) {
           return a._type === "SUB" ? -1 : 1; // SUB pre RES na istom vremenu
         }),
       }));
-  }, [filtered]);
+  }, [items, subs]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -265,12 +228,7 @@ export default function TimetableScreen({ route, navigation }) {
           <Ionicons name="arrow-back" size={22} color="#222" />
         </TouchableOpacity>
         <Text style={s.headerTitle}>Time table</Text>
-
-        {/* Reset filtera */}
-        <TouchableOpacity onPress={resetFilters} style={s.resetBtn}>
-          <Ionicons name="refresh" size={18} color="#4B5563" />
-          <Text style={s.resetTxt}>Reset</Text>
-        </TouchableOpacity>
+        <View style={{ flex: 1 }} />
       </View>
 
       <SectionList
@@ -279,12 +237,7 @@ export default function TimetableScreen({ route, navigation }) {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-        ListHeaderComponent={
-          <Legend
-            activeFilters={activeFilters}
-            onToggle={toggleFilter}
-          />
-        }
+        ListHeaderComponent={<Legend />}
         renderSectionHeader={({ section }) => (
           <View style={s.dayHeader}>
             <Text style={s.dayTitle}>
@@ -303,18 +256,22 @@ export default function TimetableScreen({ route, navigation }) {
         )}
         renderItem={({ item }) => {
           if (item._type === "SUB") {
+            // SUBEVENT HEADER (plavo), vreme po pravilima (start/end/middle)
             const timeText = subSliceTimeText(item);
             return (
               <View style={[s.row, { backgroundColor: COLORS.subBg }]}>
                 <View style={[s.dot, { backgroundColor: COLORS.subDot }]} />
                 <View style={{ flex: 1 }}>
                   {!!timeText && <Text style={s.timeTxt}>{timeText}</Text>}
-                  <Text style={[s.titleTxt, { color: "#1E293B" }]}>{item.name}</Text>
+                  <Text style={[s.titleTxt, { color: "#1E293B" }]}>
+                    {item.name}
+                  </Text>
                 </View>
               </View>
             );
           }
 
+          // RESOURCE
           const isMain = !item._isSub;
           return (
             <View style={s.rowWrap}>
@@ -322,9 +279,14 @@ export default function TimetableScreen({ route, navigation }) {
                 <View style={s.subBlock}>
                   <View style={s.subLabelWrap}>
                     <View
-                      style={[s.subLabelDot, { backgroundColor: COLORS.subDot }]}
+                      style={[
+                        s.subLabelDot,
+                        { backgroundColor: COLORS.subDot },
+                      ]}
                     />
-                    <Text style={s.subLabelText}>Subevent: {item._subName}</Text>
+                    <Text style={s.subLabelText}>
+                      Subevent: {item._subName}
+                    </Text>
                   </View>
                   <View style={s.connector} />
                   <TimeRow item={item} isMain={isMain} />
@@ -341,67 +303,33 @@ export default function TimetableScreen({ route, navigation }) {
   );
 }
 
-function Legend({ activeFilters, onToggle }) {
-  const isActive = (key) => activeFilters.has(key);
+function Legend() {
   return (
     <View style={s.legendWrap}>
       <Text style={s.legendTitle}>Legend</Text>
-
       <View style={s.legendRow}>
         {/* MAIN STAGE */}
-        <TouchableOpacity
-          onPress={() => onToggle("main")}
-          style={[
-            s.legendChip,
-            { backgroundColor: COLORS.mainBg },
-            isActive("main") && s.legendChipActive,
-          ]}
-          activeOpacity={0.8}
-        >
+        <View style={[s.legendChip, { backgroundColor: COLORS.mainBg }]}>
           <View style={[s.legendDot, { backgroundColor: COLORS.mainDot }]} />
-          <Text style={[s.legendText, isActive("main") && s.legendTextActive]}>
-            Main stage resource
-          </Text>
-        </TouchableOpacity>
-
+          <Text style={s.legendText}>Main stage resource</Text>
+        </View>
         {/* RESOURCE IN SUBEVENT */}
-        <TouchableOpacity
-          onPress={() => onToggle("resSub")}
-          style={[
-            s.legendChip,
-            { backgroundColor: COLORS.resBg },
-            isActive("resSub") && s.legendChipActive,
-          ]}
-          activeOpacity={0.8}
-        >
+        <View style={[s.legendChip, { backgroundColor: COLORS.resBg }]}>
           <View style={[s.legendDot, { backgroundColor: COLORS.resDot }]} />
-          <Text style={[s.legendText, isActive("resSub") && s.legendTextActive]}>
-            Resource (in subevent)
-          </Text>
-        </TouchableOpacity>
-
+          <Text style={s.legendText}>Resource (in subevent)</Text>
+        </View>
         {/* SUBEVENT HEADER */}
-        <TouchableOpacity
-          onPress={() => onToggle("sub")}
-          style={[
-            s.legendChip,
-            { backgroundColor: COLORS.subBg },
-            isActive("sub") && s.legendChipActive,
-          ]}
-          activeOpacity={0.8}
-        >
+        <View style={[s.legendChip, { backgroundColor: COLORS.subBg }]}>
           <View style={[s.legendDot, { backgroundColor: COLORS.subDot }]} />
-          <Text style={[s.legendText, isActive("sub") && s.legendTextActive]}>
-            Subevent
-          </Text>
-        </TouchableOpacity>
+          <Text style={s.legendText}>Subevent</Text>
+        </View>
       </View>
     </View>
   );
 }
 
 function TimeRow({ item, isMain }) {
-  const bg  = isMain ? COLORS.mainBg : COLORS.resBg;
+  const bg = isMain ? COLORS.mainBg : COLORS.resBg;
   const dot = isMain ? COLORS.mainDot : COLORS.resDot;
 
   return (
@@ -446,17 +374,7 @@ const s = StyleSheet.create({
     backgroundColor: "#F2F3F8",
     marginRight: 10,
   },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: "#222", flex: 1 },
-
-  resetBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: "#F3F4F6",
-  },
-  resetTxt: { marginLeft: 6, color: "#4B5563", fontWeight: "600", fontSize: 12 },
+  headerTitle: { fontSize: 22, fontWeight: "700", color: "#222" },
 
   legendWrap: { paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8 },
   legendTitle: {
@@ -474,15 +392,9 @@ const s = StyleSheet.create({
     borderRadius: 10,
     marginRight: 8,
     marginBottom: 6,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  legendChipActive: {
-    borderColor: "#111827",
   },
   legendDot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
   legendText: { fontSize: 12, color: "#111827", fontWeight: "600" },
-  legendTextActive: { textDecorationLine: "underline" },
 
   dayHeader: { paddingHorizontal: 8, paddingTop: 14, paddingBottom: 6 },
   dayTitle: {

@@ -8,12 +8,9 @@ import {
   Linking,
   Platform,
   Dimensions,
-  ActivityIndicator,
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import axios from "axios";
 
 import { useLoader } from "../contexts/LoaderContext";
 import { API_URL } from "@env";
@@ -22,8 +19,6 @@ import { API_URL } from "@env";
 import MapLeafletWeb from "./MapLeafletWeb";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
-const API_URL_USER = `${API_URL}/User`;
-
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
 
@@ -32,35 +27,11 @@ export default function EventDetailsScreen() {
   const navigation = useNavigation();
   const { setLoading } = useLoader();
   const { id } = route.params;
-
   const [organizer, setOrganizer] = useState(null);
   const [event, setEvent] = useState(null);
-  const [checking, setChecking] = useState(true);
+  const [fetchingEvent, setFetchingEvent] = useState(true); // novo
+  const [loadError, setLoadError] = useState(null);
 
-  // proverava da li user već ima kartu za event
-  const checkIfJoined = async (eventId) => {
-    try {
-      const userJson = await AsyncStorage.getItem("user");
-      if (!userJson) return false;
-
-      const parsed = JSON.parse(userJson);
-      const userId = parsed?.userId;
-      if (!userId) return false;
-
-      const res = await axios.get(`${API_URL_USER}/${userId}`);
-      const tickets = res.data?.userTicket || [];
-
-      // LOG da vidiš šta vraća
-      console.log("[CHECK JOINED] target =", eventId, "tickets =", tickets.map(t => t.eventId));
-
-      return tickets.some((t) => String(t.eventId) === String(eventId));
-    } catch (e) {
-      console.log("checkIfJoined error:", e.message);
-      return false;
-    }
-  };
-
-  // učitaj event
   useEffect(() => {
     const fetchEvent = async () => {
       try {
@@ -71,25 +42,19 @@ export default function EventDetailsScreen() {
         if (!res.ok) throw new Error("Ne postoji event");
         const data = await res.json();
         setEvent(data);
-
-        // odmah nakon učitavanja proveri
-        const joined = await checkIfJoined(data.id ?? data._id ?? id);
-        if (joined) {
-          navigation.replace("MyEvent", { id: data.id ?? data._id ?? id });
-        }
+        setLoadError(null);
       } catch (e) {
         setEvent(null);
         setLoadError(e?.message || "Event not found");
       } finally {
         setFetchingEvent(false);
         setLoading(false);
-        setChecking(false);
       }
     };
     if (id) fetchEvent();
   }, [id]);
 
-  // učitaj organizatora
+  // Za organizatora
   useEffect(() => {
     if (!event?.organizerId) return;
     const fetchOrganizer = async () => {
@@ -98,7 +63,7 @@ export default function EventDetailsScreen() {
         if (!res.ok) throw new Error("Ne postoji organizer");
         const data = await res.json();
         setOrganizer(data);
-      } catch {
+      } catch (e) {
         setOrganizer(null);
       }
     };
@@ -128,16 +93,9 @@ export default function EventDetailsScreen() {
     return str.length > 5 ? str.slice(0, 5) : str;
   }
 
-  if (checking) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#564DFE" />
-        <Text>Waiting</Text>
-      </View>
-    );
-  }
+  if (fetchingEvent) return null;
 
-  if (!event)
+  if (!event) {
     return (
       <View style={styles.center}>
         <Text>{loadError || "Event not found"}</Text>
@@ -145,7 +103,6 @@ export default function EventDetailsScreen() {
     );
   }
 
-  // normalni prikaz ako user NIJE attend
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
       <View style={styles.mapBox}>
@@ -174,7 +131,10 @@ export default function EventDetailsScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => {
-              if (navigation.canGoBack()) {
+              const id = event?.id ?? event?._id;
+              if (id) {
+                navigation.replace("Home");
+              } else if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
                 navigation.reset({ index: 0, routes: [{ name: "Home" }] });
@@ -279,7 +239,6 @@ function InfoCard({ icon, label, subtitle, onPress }) {
     content
   );
 }
-
 const styles = StyleSheet.create({
   center: {
     flex: 1,

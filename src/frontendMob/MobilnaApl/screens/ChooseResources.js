@@ -29,7 +29,7 @@ export default function ChooseResourcesScreen() {
   const [quantities, setQuantities] = useState({});
   const [cart, setCart] = useState(selectedResources);
 
-  // Fetch resources
+  // Fetch all resource reservations for this event
   useEffect(() => {
     const fetchResources = async () => {
       try {
@@ -37,8 +37,10 @@ export default function ChooseResourcesScreen() {
           `${API_URL}/ResourceReservation/event/${eventId}`
         );
         const forPurchase = (res.data || []).filter((r) => r.isForPurchase);
+
         setResources(forPurchase);
 
+        // Subevent fetch
         const uniqueSubIds = [
           ...new Set(forPurchase.map((r) => r.subeventId).filter(Boolean)),
         ];
@@ -59,13 +61,14 @@ export default function ChooseResourcesScreen() {
     fetchResources();
   }, [eventId]);
 
-  // Refresh quantities
+  // Kad se selectedResources promene (ili prvi put), osveži quantities!
   useEffect(() => {
     if (!selectedResources || selectedResources.length === 0) {
       setQuantities({});
       setCart([]);
       return;
     }
+
     let q = {};
     selectedResources.forEach((item) => {
       q[item.reservationId] = item.quantity;
@@ -74,7 +77,7 @@ export default function ChooseResourcesScreen() {
     setCart(selectedResources);
   }, [selectedResources]);
 
-  // Add to cart
+  // Dodavanje u korpu
   const addToCart = (reservation) => {
     const qty = quantities[reservation.reservationId] || 0;
     if (qty < 1) return;
@@ -100,28 +103,22 @@ export default function ChooseResourcesScreen() {
     });
   };
 
-  // Plus/minus
+  // Plus/minus funkcije
   const handleIncrease = (reservationId, max) => {
-    setQuantities((prev) => {
-      const current = Number.isInteger(prev[reservationId])
-        ? prev[reservationId]
-        : 0;
-      const next = Math.min(Math.max(1, current + 1), max);
-      return { ...prev, [reservationId]: next };
-    });
+    setQuantities((prev) => ({
+      ...prev,
+      [reservationId]: Math.min((prev[reservationId] || 0) + 1, max),
+    }));
   };
 
   const handleDecrease = (reservationId) => {
-    setQuantities((prev) => {
-      const current = Number.isInteger(prev[reservationId])
-        ? prev[reservationId]
-        : 1;
-      const next = Math.max(1, current - 1);
-      return { ...prev, [reservationId]: next };
-    });
+    setQuantities((prev) => ({
+      ...prev,
+      [reservationId]: Math.max((prev[reservationId] || 0) - 1, 0),
+    }));
   };
 
-  // Total
+  // Prikaz ukupne cene
   const totalPrice = cart.reduce(
     (sum, r) => sum + (r.price || 0) * (r.quantity || 0),
     0
@@ -130,18 +127,12 @@ export default function ChooseResourcesScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() =>
-            navigation.goBack()
-          }
-        >
+        <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#222" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Resource</Text>
       </View>
-
       <Text style={styles.section}>Available resources</Text>
-
       <ScrollView contentContainerStyle={{ padding: 14 }}>
         {resources.length === 0 ? (
           <Text style={{ textAlign: "center", marginTop: 40 }}>
@@ -150,11 +141,6 @@ export default function ChooseResourcesScreen() {
         ) : (
           resources.map((r) => {
             const availableAmount = r.amount;
-            const q = quantities[r.reservationId];
-            const isQtyValid =
-              Number.isInteger(q) && q >= 1 && q <= availableAmount;
-            const canAdd = isQtyValid && availableAmount > 0;
-
             return (
               <View key={r.reservationId} style={styles.resourceCard}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -166,37 +152,28 @@ export default function ChooseResourcesScreen() {
                         : "Main Event"}
                     </Text>
                     <Text style={styles.amountText}>
-                      {availableAmount > 0
-                        ? `Available amount: ${availableAmount}`
-                        : "Out of stock"}
+                      Available amount: {availableAmount}
                     </Text>
                   </View>
                   <Text style={styles.price}>
                     {r.price === 0 ? "Free" : `${r.price}$`}
                   </Text>
                 </View>
-
                 <View style={styles.inputRow}>
                   {/* MINUS */}
                   <TouchableOpacity
-                    style={[
-                      styles.qtyBtn,
-                      (!q || q <= 1) && styles.qtyBtnDisabled,
-                    ]}
-                    disabled={!q || q <= 1}
+                    style={styles.qtyBtn}
                     onPress={() => handleDecrease(r.reservationId)}
                   >
                     <Text style={styles.qtyBtnText}>−</Text>
                   </TouchableOpacity>
-
                   {/* INPUT */}
                   <TextInput
-                    style={[
-                      styles.input,
-                      availableAmount < 1 && { opacity: 0.5 },
-                    ]}
+                    style={styles.input}
                     value={
-                      q === undefined || q === null ? "" : String(q)
+                      quantities[r.reservationId] !== undefined
+                        ? quantities[r.reservationId].toString()
+                        : ""
                     }
                     onChangeText={(text) => {
                       setQuantities((prev) => {
@@ -205,44 +182,31 @@ export default function ChooseResourcesScreen() {
                           delete newState[r.reservationId];
                           return newState;
                         }
-                        const parsed = parseInt(text, 10);
-                        const safe = isNaN(parsed) ? 1 : parsed;
-                        const clamped = Math.max(
-                          1,
-                          Math.min(availableAmount, safe)
-                        );
-                        return { ...prev, [r.reservationId]: clamped };
+                        return {
+                          ...prev,
+                          [r.reservationId]: Math.max(
+                            0,
+                            Math.min(availableAmount, parseInt(text) || 0)
+                          ),
+                        };
                       });
                     }}
                     keyboardType="numeric"
                     placeholder="Insert"
-                    editable={availableAmount > 0}
                   />
-
                   {/* PLUS */}
                   <TouchableOpacity
-                    style={[
-                      styles.qtyBtn,
-                      (availableAmount < 1 ||
-                        (Number.isInteger(q) && q >= availableAmount)) &&
-                        styles.qtyBtnDisabled,
-                    ]}
-                    disabled={
-                      availableAmount < 1 ||
-                      (Number.isInteger(q) && q >= availableAmount)
-                    }
+                    style={styles.qtyBtn}
                     onPress={() =>
                       handleIncrease(r.reservationId, availableAmount)
                     }
                   >
                     <Text style={styles.qtyBtnText}>+</Text>
                   </TouchableOpacity>
-
                   {/* DODAJ U KORPU */}
                   <TouchableOpacity
-                    style={[styles.addBtn, !canAdd && styles.addBtnDisabled]}
+                    style={styles.addBtn}
                     onPress={() => addToCart(r)}
-                    disabled={!canAdd}
                   >
                     <Text style={{ color: "#fff", fontWeight: "bold" }}>
                       ADD TO CART
@@ -254,7 +218,6 @@ export default function ChooseResourcesScreen() {
           })
         )}
       </ScrollView>
-
       <View style={styles.bottomBox}>
         <Text style={styles.totalPrice}>
           Resources price: {totalPrice === 0 ? "Free" : `${totalPrice}$`}
@@ -374,9 +337,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginLeft: 8,
   },
-  addBtnDisabled: {
-    opacity: 0.5,
-  },
   qtyBtn: {
     width: 32,
     height: 32,
@@ -385,9 +345,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginHorizontal: 3,
-  },
-  qtyBtnDisabled: {
-    opacity: 0.3,
   },
   qtyBtnText: {
     fontSize: 22,
