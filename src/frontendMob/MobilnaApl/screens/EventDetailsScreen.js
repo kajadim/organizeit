@@ -65,6 +65,8 @@ export default function EventDetailsScreen() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
+        setFetchingEvent(true);
+        setLoadError(null);
         const res = await fetch(`${API_URL_EVENTS}/${id}`);
         if (!res.ok) throw new Error("Ne postoji event");
         const data = await res.json();
@@ -77,7 +79,9 @@ export default function EventDetailsScreen() {
         }
       } catch (e) {
         setEvent(null);
+        setLoadError(e?.message || "Event not found");
       } finally {
+        setFetchingEvent(false);
         setLoading(false);
         setChecking(false);
       }
@@ -136,9 +140,10 @@ export default function EventDetailsScreen() {
   if (!event)
     return (
       <View style={styles.center}>
-        <Text>Event not found</Text>
+        <Text>{loadError || "Event not found"}</Text>
       </View>
     );
+  }
 
   // normalni prikaz ako user NIJE attend
   return (

@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   scrollContent: {
     alignItems: "center",
-    paddingTop: 62,
+    paddingTop: 36,
     paddingHorizontal: 16,
   },
   circleOuter: {

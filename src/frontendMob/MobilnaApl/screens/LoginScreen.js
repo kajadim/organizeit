@@ -6,7 +6,9 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Switch,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from "react-native";
 import { API_URL } from "@env";
 //import Constants from "expo-constants";
@@ -16,6 +18,7 @@ import Icon from "react-native-vector-icons/FontAwesome";
 import { useLoader } from "../contexts/LoaderContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNotification } from "../contexts/NotificationContext";
+
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
@@ -25,7 +28,7 @@ export default function LoginScreen({ navigation }) {
   const { fetchNotifications } = useNotification();
 
   const handleLogin = async () => {
-    setMessage(""); // očisti staru poruku
+    setMessage("");
     if (!email || !pwd) {
       setMessage("Please enter email and password.");
       setMsgColor("#ff3333");
@@ -36,13 +39,8 @@ export default function LoginScreen({ navigation }) {
       setLoading(true);
       const response = await fetch(`${API_URL}/Auth/login`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email,
-          password: pwd,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: pwd }),
       });
 
       if (response.ok) {
@@ -53,11 +51,8 @@ export default function LoginScreen({ navigation }) {
 
         setTimeout(() => {
           setMessage("");
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Home" }],
-          });
-        }, 900);
+          navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+        }, 100);
       } else {
         const text = await response.text();
         setMessage("Incorrect email or password.");
@@ -72,77 +67,95 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <Image source={require("../assets/logo.png")} style={styles.logo} />
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: "#fff" }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        style={{ flex: 1, backgroundColor: "#fff" }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          backgroundColor: "#fff",
+          paddingBottom: 20,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.container}>
+          <Image source={require("../assets/logo.png")} style={styles.logo} />
 
-      <Text style={styles.title}>Sign in</Text>
+          <Text style={styles.title}>Sign in</Text>
 
-      {/* Email */}
-      <View style={styles.inputWrapper}>
-        <Icon name="envelope" size={20} color="#666" style={styles.icon} />
-        <TextInput
-          style={styles.input}
-          placeholder="example@mail.com"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={(text) => {
-            setEmail(text);
-            setMessage(""); // očisti poruku na promenu
-          }}
-          placeholderTextColor="#666"
-          autoCapitalize="none"
-        />
-      </View>
+          {/* Email */}
+          <View style={styles.inputWrapper}>
+            <Icon name="envelope" size={20} color="#666" style={styles.icon} />
+            <TextInput
+              style={styles.input}
+              placeholder="example@mail.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              returnKeyType="next"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                setMessage("");
+              }}
+              placeholderTextColor="#666"
+            />
+          </View>
 
-      {/* Password */}
-      <View style={styles.inputWrapper}>
-        <Icon name="lock" size={20} color="#666" style={styles.icon} />
-        <TextInput
-          style={styles.input}
-          placeholder="Your password"
-          secureTextEntry
-          value={pwd}
-          onChangeText={(text) => {
-            setPwd(text);
-            setMessage(""); // očisti poruku na promenu
-          }}
-          placeholderTextColor="#666"
-        />
-      </View>
+          {/* Password */}
+          <View style={styles.inputWrapper}>
+            <Icon name="lock" size={20} color="#666" style={styles.icon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Your password"
+              secureTextEntry
+              returnKeyType="done"
+              value={pwd}
+              onChangeText={(text) => {
+                setPwd(text);
+                setMessage("");
+              }}
+              placeholderTextColor="#666"
+            />
+          </View>
 
-      {/* Sign In button */}
-      <TouchableOpacity style={styles.button} onPress={handleLogin}>
-        <Text style={styles.buttonText}>SIGN IN</Text>
-        <View style={styles.circle}>
-          <Icon name="sign-in" size={16} color="#fff" />
+          {/* Sign In button */}
+          <TouchableOpacity style={styles.button} onPress={handleLogin}>
+            <Text style={styles.buttonText}>SIGN IN</Text>
+            <View style={styles.circle}>
+              <Icon name="sign-in" size={16} color="#fff" />
+            </View>
+          </TouchableOpacity>
+
+          {/* Poruka za korisnika */}
+          {message !== "" && (
+            <Text
+              style={{
+                color: msgColor,
+                fontWeight: "600",
+                marginTop: 14,
+                fontSize: 15,
+                textAlign: "center",
+              }}
+            >
+              {message}
+            </Text>
+          )}
+
+          {/* Link to Register */}
+          <Text style={styles.footerText}>
+            Don’t have an account?{" "}
+            <Text
+              style={styles.signInLink}
+              onPress={() => navigation.navigate("Register")}
+            >
+              Sign up
+            </Text>
+          </Text>
         </View>
-      </TouchableOpacity>
-
-      {/* Poruka za korisnika */}
-      {message !== "" && (
-        <Text
-          style={{
-            color: msgColor,
-            fontWeight: "600",
-            marginTop: 14,
-            fontSize: 15,
-          }}
-        >
-          {message}
-        </Text>
-      )}
-
-      {/* Link to Register */}
-      <Text style={styles.footerText}>
-        Don’t have an account?{" "}
-        <Text
-          style={styles.signInLink}
-          onPress={() => navigation.navigate("Register")}
-        >
-          Sign up
-        </Text>
-      </Text>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -177,24 +190,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#f9f9f9",
     paddingHorizontal: 10,
   },
-  icon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    height: 45,
-    color: "#000",
-  },
-  remember: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    marginBottom: 10,
-  },
-  rememberText: {
-    marginLeft: 8,
-    color: "#444",
-  },
+  icon: { marginRight: 10 },
+  input: { flex: 1, height: 45, color: "#000" },
   button: {
     flexDirection: "row",
     alignItems: "center",
@@ -206,11 +203,7 @@ const styles = StyleSheet.create({
     width: "100%",
     justifyContent: "center",
   },
-  buttonText: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 16,
-  },
+  buttonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
   circle: {
     backgroundColor: "#3D56F0",
     width: 30,
@@ -220,12 +213,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginLeft: 10,
   },
-  footerText: {
-    marginTop: 20,
-    color: "#444",
-  },
-  signInLink: {
-    color: "#2563eb",
-    fontWeight: "600",
-  },
+  footerText: { marginTop: 20, color: "#444" },
+  signInLink: { color: "#2563eb", fontWeight: "600" },
 });

@@ -663,7 +663,7 @@ const HomeScreen = () => {
       >
         {filteredEvents.length === 0 ? (
           <Text style={{ textAlign: "center", marginTop: 30, color: "#888" }}>
-            Nema događaja za izabrani tip.
+            No events for selected type.
           </Text>
         ) : (
           filteredEvents.map((event) => {
