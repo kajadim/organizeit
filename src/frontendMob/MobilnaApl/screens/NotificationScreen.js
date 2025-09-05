@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -45,25 +45,24 @@ export default function NotificationScreen() {
     markAsRead,
     acknowledgeNew,
   } = useNotification();
+  const lastFetchRef = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
       acknowledgeNew?.();
-      let cancelled = false;
-      (async () => {
-        try {
-          await fetchNotifications?.();
-        } catch {}
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }, [fetchNotifications, acknowledgeNew])
+      const now = Date.now();
+      if (now - lastFetchRef.current > 30_000) {
+        lastFetchRef.current = now;
+        fetchNotifications?.();
+      }
+      return () => {};
+    }, [])
   );
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalContent, setModalContent] = useState({ title: "", text: "" });
+  const [modalEvent, setModalEvent] = useState(null);
 
   const onRefresh = useCallback(async () => {
     try {
@@ -132,11 +131,13 @@ export default function NotificationScreen() {
             eventId: null,
             type: "event_unavailable",
           });
+          setModalEvent(null);
           setModalVisible(true);
           return;
         }
 
         const data = await res.json();
+        setModalEvent(data);
         console.log("[CHECK EVENT DATA]", data);
 
         if (data.isCanceled === true || data.isCancelled === true) {
@@ -275,31 +276,23 @@ export default function NotificationScreen() {
                 ]}
                 onPress={async () => {
                   setModalVisible(false);
-                  try {
-                    const res = await fetch(
-                      `${API_URL}/Events/${modalContent.eventId}`
+                  if (!modalEvent) {
+                    Alert.alert(
+                      "Event not available",
+                      "This event has been cancelled or deleted."
                     );
-                    if (!res.ok) {
-                      Alert.alert(
-                        "Event not available",
-                        "This event has been cancelled or deleted."
-                      );
-                      return;
-                    }
-                    const data = await res.json();
-                    if (data.isCanceled === true) {
-                      Alert.alert(
-                        "Event cancelled",
-                        "This event was cancelled."
-                      );
-                      return;
-                    }
-                    navigation.navigate("MyEvent", {
-                      id: data.id ?? data._id,
-                    });
-                  } catch (err) {
-                    Alert.alert("Error", "Could not open this event.");
+                    return;
                   }
+                  if (
+                    modalEvent.isCanceled === true ||
+                    modalEvent.isCancelled === true
+                  ) {
+                    Alert.alert("Event cancelled", "This event was cancelled.");
+                    return;
+                  }
+                  navigation.navigate("MyEvent", {
+                    id: modalEvent.id ?? modalEvent._id,
+                  });
                 }}
               >
                 <Text style={styles.modalBtnText}>Go to Event</Text>
