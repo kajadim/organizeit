@@ -116,7 +116,12 @@ export default function TicketSuccess() {
       >
         <TouchableOpacity
           style={styles.homeBtn}
-          onPress={() => navigation.navigate("Home")}
+          onPress={() =>
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "Home" }],
+            })
+          }
           activeOpacity={0.87}
         >
           <Text style={styles.homeBtnText}>RETURN TO HOME</Text>
