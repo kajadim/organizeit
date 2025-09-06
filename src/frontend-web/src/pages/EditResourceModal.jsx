@@ -73,8 +73,16 @@ export default function EditResourceModal({
               min={subevent.dateFrom}
               max={subevent.dateTo}
               onChange={e => setDateFrom(e.target.value)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-              onFocus={(e) => e.currentTarget.showPicker?.()}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
             />
 
           </div>
@@ -86,8 +94,16 @@ export default function EditResourceModal({
               min={dateFrom || subevent.dateFrom}
               max={subevent.dateTo}
               onChange={e => setDateTo(e.target.value)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-              onFocus={(e) => e.currentTarget.showPicker?.()}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
             />
 
           </div>
@@ -97,8 +113,16 @@ export default function EditResourceModal({
               type="time"
               value={timeFrom}
               onChange={e => setTimeFrom(e.target.value)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-              onFocus={(e) => e.currentTarget.showPicker?.()}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
             />
 
           </div>
@@ -108,8 +132,16 @@ export default function EditResourceModal({
               type="time"
               value={timeTo}
               onChange={e => setTimeTo(e.target.value)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-              onFocus={(e) => e.currentTarget.showPicker?.()}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
             />
 
           </div>

@@ -106,7 +106,7 @@ namespace backend_obe_ap.Controllers
         }
 
 
-        [Authorize(Roles = "organizer")]
+        [Authorize(Roles = "organizer,supplier")]
         [HttpGet("reserved/{supplierId}")]
         public async Task<ActionResult> GetReserved(string supplierId)
         {
@@ -115,7 +115,7 @@ namespace backend_obe_ap.Controllers
             return Ok(resources);
         }
 
-        [Authorize(Roles = "organizer")]
+        [Authorize(Roles = "organizer,supplier")]
         [HttpGet("unreserved/{supplierId}")]
         public async Task<ActionResult> GetUnreserved(string supplierId)
         {
