@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -216,12 +217,9 @@ export default function GoToCartScreen() {
       } else if (status === 401) {
         setError("Your session has expired. Please sign in again.");
       } else if (status === 400) {
-        // Back-end vraća:
-        //  - "Invalid request data."
-        //  - "Kupovina nije uspela. Proverite stanje karata, resursa ili balansa."
         const mapped = /Invalid request data/i.test(serverMessage)
           ? "Invalid request data."
-          : /Kupovina nije uspela/i.test(serverMessage)
+          : /Error/i.test(serverMessage)
           ? "Purchase failed. Check ticket/resource availability or your balance."
           : serverMessage || "Bad request.";
         setError(mapped);
@@ -256,53 +254,6 @@ export default function GoToCartScreen() {
           >
             {error}
           </Text>
-        )}
-
-        {/* RESOURCE LIST */}
-        <Text style={styles.section}>Resource List</Text>
-        {cart.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>
-              There are no selected resources, go back and select some!
-            </Text>
-            <TouchableOpacity
-              style={styles.chooseBtn}
-              onPress={() =>
-                navigation.navigate("ChooseResources", {
-                  event,
-                  eventId,
-                  selectedCards: cards,
-                  selectedResources: cart,
-                })
-              }
-            >
-              <Text style={styles.chooseBtnText}>Choose Resources</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          cart.map((r, index) => (
-            <View key={r.reservationId} style={styles.card}>
-              <View style={styles.cardContent}>
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>{r.name}</Text>
-                  <Text style={styles.cardSubtitle}>{r.subevent}</Text>
-                  <Text style={styles.cardSubtitle}>
-                    Selected amount: {r.quantity}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => handleRemoveResource(index)}
-                  style={styles.removeIcon}
-                >
-                  <Ionicons
-                    name="close-circle-outline"
-                    size={26}
-                    color="#000"
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
-          ))
         )}
 
         {/* TICKET LIST - prikazuj samo ako nije besplatan događaj */}
@@ -359,6 +310,53 @@ export default function GoToCartScreen() {
           </>
         )}
 
+        {/* RESOURCE LIST */}
+        <Text style={styles.section}>Resource List</Text>
+        {cart.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyText}>
+              There are no selected resources, go back and select some!
+            </Text>
+            <TouchableOpacity
+              style={styles.chooseBtn}
+              onPress={() =>
+                navigation.navigate("ChooseResources", {
+                  event,
+                  eventId,
+                  selectedCards: cards,
+                  selectedResources: cart,
+                })
+              }
+            >
+              <Text style={styles.chooseBtnText}>Choose Resources</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          cart.map((r, index) => (
+            <View key={r.reservationId} style={styles.card}>
+              <View style={styles.cardContent}>
+                <View style={styles.cardText}>
+                  <Text style={styles.cardTitle}>{r.name}</Text>
+                  <Text style={styles.cardSubtitle}>{r.subevent}</Text>
+                  <Text style={styles.cardSubtitle}>
+                    Selected amount: {r.quantity}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => handleRemoveResource(index)}
+                  style={styles.removeIcon}
+                >
+                  <Ionicons
+                    name="close-circle-outline"
+                    size={26}
+                    color="#000"
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))
+        )}
+
         {/* SUMMARY */}
         <View style={{ marginTop: 26, marginHorizontal: 10 }}>
           <Text style={{ fontWeight: "bold", fontSize: 15, marginBottom: 8 }}>
@@ -387,14 +385,20 @@ export default function GoToCartScreen() {
             styles.continueBtn,
             {
               opacity: hasAnySelection ? 1 : 0.4,
-              backgroundColor: loading ? "#aaa" : "#564DFE",
+              backgroundColor: "#564DFE",
             },
           ]}
           disabled={!hasAnySelection || loading}
           onPress={handleBuy}
         >
-          <Text style={styles.continueText}>BUY</Text>
-          <Ionicons name="arrow-forward" size={18} color="#fff" />
+          {loading ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <>
+              <Text style={styles.continueText}>BUY</Text>
+              <Ionicons name="arrow-forward" size={18} color="#fff" />
+            </>
+          )}
         </TouchableOpacity>
       </View>
     </View>

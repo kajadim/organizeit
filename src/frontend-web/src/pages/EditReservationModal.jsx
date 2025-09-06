@@ -67,6 +67,7 @@ export default function EditReservationModal({
   reservation,
   onUpdate,
   subevents,
+  eventName,
   eventStartDate,
   eventEndDate,
   eventZoneCenter,
@@ -168,17 +169,64 @@ export default function EditReservationModal({
     return dateStr;
   }
 
+  const tnum = (t) => Number((t || "").slice(0,5).replace(":", "") || NaN);
+
+
+  const validateTimeAndLocation = ({
+    dateFrom, dateTo, dateMin, dateMax,
+    timeFrom, timeTo, timeMin, timeMax,
+    subeventId, pin
+  }) => {
+    if (!dateFrom || !dateTo)  return "Select date interval.";
+    if (dateFrom > dateTo)     return "Start date cannot be after end date.";
+    if (dateFrom < dateMin || dateTo > dateMax)
+      return `Date range must be within ${formatDate(dateMin)} - ${formatDate(dateMax)}.`;
+
+    if (!timeFrom || !timeTo)  return "Select time from and to.";
+
+    if (dateFrom === dateMin && timeMin && timeFrom < timeMin)
+      return `Time from cannot be before ${timeMin} on the first day.`;
+    if (dateTo === dateMax && timeMax && timeTo > timeMax)
+      return `Time to cannot be after ${timeMax} on the last day.`;
+
+    if (dateFrom === dateTo && tnum(timeTo) <= tnum(timeFrom))
+      return "End time must be after start time on the same day.";
+
+    if (!subeventId && !pin)
+      return "You must pick a location on the event zone map.";
+
+    return "";
+  };
+
+  const runValidateTime = (over = {}) => {
+    const msg = validateTimeAndLocation({
+      dateFrom, dateTo, dateMin, dateMax,
+      timeFrom, timeTo, timeMin, timeMax,
+      subeventId, pin,
+      ...over,
+    });
+    setError(msg);
+  };
+
   useEffect(() => {
     const ns = Number(newSold);
     if (!Number.isFinite(ns)) { setError("Enter valid number."); return; }
     if (ns > maxSold) setError(`Maximum allowed: ${maxSold}`);
     else if (ns < minSold) setError(`Minimum allowed: ${minSold} (already purchased)`);
-    else if (error) setError("");
+    else setError("");
   }, [newSold, maxSold, minSold]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const msg = validateTimeAndLocation({
+      dateFrom, dateTo, dateMin, dateMax,
+      timeFrom, timeTo, timeMin, timeMax,
+      subeventId, pin
+    });
+
+    if (msg) return setError(msg);
 
     try {
       const ns = Number(newSold);
@@ -226,6 +274,15 @@ export default function EditReservationModal({
     }
   };
 
+  useEffect(() => {
+    const msg = validateTimeAndLocation({
+      dateFrom, dateTo, dateMin, dateMax,
+      timeFrom, timeTo, timeMin, timeMax,
+      subeventId, pin
+    });
+    setError(msg);
+  }, [dateFrom, dateTo, timeFrom, timeTo, subeventId, pin, dateMin, dateMax, timeMin, timeMax]);
+
   const isChanged = useMemo(() => {
     const soldChanged   = Number(newSold) !== orig.sold;
     const dateChanged   = normDate(dateFrom) !== orig.dateFrom || normDate(dateTo) !== orig.dateTo;
@@ -241,6 +298,23 @@ export default function EditReservationModal({
         <div className="ermodal-titlebar">
           <span className="ermodal-title">Edit Resource Reservation</span>
           <button className="ermodal-close" onClick={onClose}>×</button>
+        </div>
+        <div className="ermodal-eventinfo">
+          {selectedSubevent ? (
+            <>
+              <span><b>Subevent:</b> {selectedSubevent.name}</span>
+              <span>
+                <b>Date and time:</b> {formatDate(selectedSubevent.dateFrom)} {selectedSubevent.timeFrom} – {formatDate(selectedSubevent.dateTo)} {selectedSubevent.timeTo}
+              </span>
+            </>
+          ) : (
+            <>
+              <span><b>Main event:</b> {eventName || "Event"}</span>
+              <span>
+                <b>Date and time:</b> {formatDate(eventStartDate)} {eventStartTime} – {formatDate(eventEndDate)} {eventEndTime}
+              </span>
+            </>
+          )}
         </div>
         <form onSubmit={handleSubmit}>
           <div className="ermodal-mainrow">
@@ -268,22 +342,102 @@ export default function EditReservationModal({
               <div className="ermodal-row">
                 <div style={{ flex: 1 }}>
                   <label>Date from</label>
-                  <input type="date" value={dateFrom} min={dateMin} max={dateMax} onChange={e => setDateFrom(e.target.value)} />
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    min={dateMin}
+                    max={dateMax}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setDateFrom(v);
+                      runValidateTime({ dateFrom: v });
+                    }}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Date to</label>
-                  <input type="date" value={dateTo} min={dateFrom || dateMin} max={dateMax} onChange={e => setDateTo(e.target.value)} />
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || dateMin}
+                    max={dateMax}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setDateTo(v);
+                      runValidateTime({ dateTo: v });
+                    }}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
               </div>
 
               <div className="ermodal-row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
-                  <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeFrom}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setTimeFrom(v);
+                      runValidateTime({ timeFrom: v });
+                    }}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Time to</label>
-                  <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeTo}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setTimeTo(v);
+                      runValidateTime({ timeTo: v });
+                    }}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
               </div>
 

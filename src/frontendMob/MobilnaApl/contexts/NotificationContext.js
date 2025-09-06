@@ -17,7 +17,12 @@ const NotificationContext = createContext();
 
 // ---------------- Helpers ----------------
 
+const READ_KEY_BASE = "notif_read_map";
+const ACK_KEY_BASE = "notif_ack_ts";
 const KEY_USER = "user";
+
+const readKeyFor = (uid) => (uid ? `${READ_KEY_BASE}:${uid}` : READ_KEY_BASE);
+const ackKeyFor = (uid) => (uid ? `${ACK_KEY_BASE}:${uid}` : ACK_KEY_BASE);
 
 async function getUser() {
   const raw = await AsyncStorage.getItem(KEY_USER);
@@ -67,6 +72,11 @@ const TYPE_META = {
     color: "#b91c1c",
     icon: "calendar",
   },
+  event_cancel: {
+    title: "Event canceled",
+    color: "#b91c1c",
+    icon: "calendar",
+  },
   ticket_purchase: {
     title: "Registration successful",
     color: "#16a34a",
@@ -104,6 +114,7 @@ function normalize(n) {
   const isCancelType =
     type === "resource_delete" ||
     type === "subevent_delete" ||
+    type === "event_cancelled" ||
     type === "event_cancel";
   if (isCancelType && !/refund/i.test(baseMsg)) {
     const amt = fmtAmount(rawRefund);
@@ -138,23 +149,12 @@ function normalize(n) {
   };
 }
 
-// merge local notifikacije
-function mergeById(prev, serverList) {
-  const locals = prev.filter((n) => n.local === true);
-
-  const makeKey = (n) =>
-    `${n.type || ""}|${n.eventId || ""}|${(n.fullMsg || n.msg || "").slice(
-      0,
-      80
-    )}`;
-
-  const serverKeys = new Set(serverList.map(makeKey));
-  const keepLocals = locals.filter((l) => !serverKeys.has(makeKey(l)));
+// merge
+function mergeById(prev, serverList, uid) {
+  const localsForMe = prev.filter((n) => n.local === true && n.userId === uid);
 
   const map = new Map();
-  [...serverList, ...keepLocals, ...prev.filter((n) => !n.local)].forEach((n) =>
-    map.set(n.id, n)
-  );
+  [...serverList, ...localsForMe].forEach((n) => map.set(n.id, n));
 
   return Array.from(map.values()).sort(
     (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
@@ -166,14 +166,52 @@ function mergeById(prev, serverList) {
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [hasNew, setHasNew] = useState(false);
   const hubRef = useRef(null);
   const backupRef = useRef(null);
   const startingRef = useRef(false);
   const connectedRef = useRef(false);
   const retryTimerRef = useRef(null);
+  const currentUidRef = useRef(null);
+  const [readMap, setReadMap] = useState({});
+  const [lastAckTs, setLastAckTs] = useState(0);
 
   const recalcUnread = (list) =>
     setUnreadCount(list.filter((x) => !x.read).length);
+
+  const readMapRef = useRef({});
+  const lastAckTsRef = useRef(0);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const uid = await getUserId();
+
+        // READ MAP
+        try {
+          const mapStr = await AsyncStorage.getItem(readKeyFor(uid));
+          const map = mapStr ? JSON.parse(mapStr) : {};
+          setReadMap(map);
+          readMapRef.current = map;
+        } catch {}
+
+        // ACK TS
+        try {
+          const ackStr = await AsyncStorage.getItem(ackKeyFor(uid));
+          const ack = ackStr ? parseInt(ackStr, 10) || 0 : 0;
+          setLastAckTs(ack);
+          lastAckTsRef.current = ack;
+        } catch {}
+      } catch {}
+    })();
+  }, []);
+
+  useEffect(() => {
+    readMapRef.current = readMap;
+  }, [readMap]);
+  useEffect(() => {
+    lastAckTsRef.current = lastAckTs;
+  }, [lastAckTs]);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -183,6 +221,41 @@ export function NotificationProvider({ children }) {
         console.log("[NOTIF] fetch skipped: no UID");
         return;
       }
+
+      if (currentUidRef.current && currentUidRef.current !== uid) {
+        setNotifications([]);
+
+        try {
+          const mapStr = await AsyncStorage.getItem(readKeyFor(uid));
+          const map = mapStr ? JSON.parse(mapStr) : {};
+          setReadMap(map);
+          readMapRef.current = map;
+        } catch {}
+
+        try {
+          const ackStr = await AsyncStorage.getItem(ackKeyFor(uid));
+          const ack = ackStr ? parseInt(ackStr, 10) || 0 : 0;
+          setLastAckTs(ack);
+          lastAckTsRef.current = ack;
+        } catch {}
+      }
+      if (!lastAckTsRef.current) {
+        try {
+          const ackStr = await AsyncStorage.getItem(ackKeyFor(uid));
+          const ack = ackStr ? parseInt(ackStr, 10) || 0 : 0;
+          setLastAckTs(ack);
+          lastAckTsRef.current = ack;
+        } catch {}
+      }
+      if (!readMapRef.current || Object.keys(readMapRef.current).length === 0) {
+        try {
+          const mapStr = await AsyncStorage.getItem(readKeyFor(uid));
+          const map = mapStr ? JSON.parse(mapStr) : {};
+          setReadMap(map);
+          readMapRef.current = map;
+        } catch {}
+      }
+      currentUidRef.current = uid;
 
       const url = `${API_URL}/notification/user/${uid}`;
       const res = await axios.get(url, {
@@ -194,12 +267,28 @@ export function NotificationProvider({ children }) {
         : Array.isArray(res.data?.data)
         ? res.data.data
         : [];
-      const serverList = rawList.map(normalize);
+
+      const serverList = rawList
+        .map(normalize)
+        .filter((n) => n.userId && n.userId === uid);
 
       setNotifications((prev) => {
-        const merged = mergeById(prev, serverList);
-        recalcUnread(merged);
-        return merged;
+        const merged = mergeById(prev, serverList, uid);
+
+        const mergedWithRead = merged.map((n) => ({
+          ...n,
+          read: Boolean(readMapRef.current[n.id]) || Boolean(n.read),
+        }));
+
+        recalcUnread(mergedWithRead);
+
+        const hasNewNow = mergedWithRead.some((n) => {
+          const t = new Date(n.timestamp).getTime() || 0;
+          return t > (lastAckTsRef.current || 0);
+        });
+        setHasNew(hasNewNow);
+
+        return mergedWithRead;
       });
     } catch (err) {
       console.error(
@@ -224,6 +313,7 @@ export function NotificationProvider({ children }) {
         return [];
       });
       setUnreadCount(0);
+      setHasNew(false);
 
       await axios.delete(`${API_URL}/notification/user/${uid}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -244,33 +334,89 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  const addLocalNotification = useCallback((payload) => {
+  const addLocalNotification = useCallback(async (payload) => {
+    const uid = await getUserId();
+    if (!uid) return;
+
     const n = normalize({
       ...payload,
+      userId: payload?.userId ?? payload?.UserId ?? uid,
       local: true,
-      type: payload.type || "ticket_purchase",
-      eventId: payload.eventId ?? null,
+      type: payload?.type || payload?.Type || "ticket_purchase",
+      eventId: payload?.eventId ?? payload?.EventId ?? null,
       id:
-        payload.id ??
+        payload?.id ??
+        payload?.Id ??
         `local_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       timestamp: new Date().toISOString(),
     });
 
-    //console.log("[LOCAL NOTIF ADDED]", n);
+    const read = Boolean(readMapRef.current[n.id]);
+    const created = new Date(n.timestamp).getTime() || Date.now();
 
     setNotifications((prev) => {
-      const next = [n, ...prev];
+      const next = [{ ...n, read }, ...prev.filter((x) => x.userId === uid)];
       recalcUnread(next);
+
+      if (created > (lastAckTsRef.current || 0)) setHasNew(true);
+
       return next;
     });
   }, []);
 
-  const markAllRead = useCallback(() => {
+  const markAllRead = useCallback(async () => {
+    let snapshot = [];
+
     setNotifications((prev) => {
       const next = prev.map((n) => ({ ...n, read: true }));
+      snapshot = next;
       recalcUnread(next);
       return next;
     });
+
+    const allMap = Object.fromEntries(snapshot.map((n) => [n.id, true]));
+    setReadMap(allMap);
+
+    try {
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(readKeyFor(uid), JSON.stringify(allMap));
+    } catch {}
+  }, []);
+
+  const markAsRead = useCallback(async (id) => {
+    if (!id) return;
+
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+      recalcUnread(next);
+      return next;
+    });
+
+    let updatedMap;
+    setReadMap((prev) => {
+      updatedMap = { ...(prev || {}), [id]: true };
+      return updatedMap;
+    });
+
+    try {
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(readKeyFor(uid), JSON.stringify(updatedMap));
+    } catch {}
+  }, []);
+
+  const acknowledgeNew = useCallback(async () => {
+    const now = Date.now();
+
+    setHasNew(false);
+    setLastAckTs(now);
+    lastAckTsRef.current = now;
+
+    try {
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(ackKeyFor(uid), String(now));
+    } catch (e) {
+      // swallow
+    }
   }, []);
 
   // Signalr konekcija
@@ -282,11 +428,24 @@ export function NotificationProvider({ children }) {
       return;
     }
 
-    //sklanjanje /api
+    if (
+      hubRef.current &&
+      hubRef.current.state === SignalR.HubConnectionState.Connected
+    ) {
+      console.log("[NOTIF] hub already connected → skip start");
+      return;
+    }
+
+    // reset ako se promenio user
+    if (currentUidRef.current && currentUidRef.current !== uid) {
+      setNotifications([]);
+    }
+    currentUidRef.current = uid;
+
+    // sklanjanje /api
     const baseUrl = API_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
     const hubUrl = `${baseUrl}/hubs/notifications`;
 
-    // LOGOVI pre konekcije
     console.log("[NOTIF] hub url:", hubUrl);
     console.log("[NOTIF] token?", Boolean(token));
 
@@ -296,7 +455,11 @@ export function NotificationProvider({ children }) {
         .withAutomaticReconnect()
         .build();
 
-      connection.on("NotificationCreated", (payload) => {
+      // Guard
+      connection.on("NotificationCreated", async (payload) => {
+        const target = payload?.userId ?? payload?.UserId ?? null;
+        const me = await getUserId();
+        if (!target || target !== me) return;
         addLocalNotification(payload);
       });
 
@@ -389,18 +552,24 @@ export function NotificationProvider({ children }) {
     () => ({
       notifications,
       unreadCount,
+      hasNew,
       fetchNotifications,
       clearNotifications,
       addLocalNotification,
       markAllRead,
+      markAsRead,
+      acknowledgeNew,
     }),
     [
       notifications,
       unreadCount,
+      hasNew,
       fetchNotifications,
       clearNotifications,
       addLocalNotification,
       markAllRead,
+      markAsRead,
+      acknowledgeNew,
     ]
   );
 

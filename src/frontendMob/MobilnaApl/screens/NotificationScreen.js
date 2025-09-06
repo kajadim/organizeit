@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useNotification } from "../contexts/NotificationContext";
 import { API_URL } from "@env";
 //import Constants from "expo-constants";
@@ -37,12 +37,33 @@ function formatDate(d) {
 
 export default function NotificationScreen() {
   const navigation = useNavigation();
-  const { notifications, fetchNotifications, clearNotifications, unreadCount } =
-    useNotification();
+  const {
+    notifications,
+    fetchNotifications,
+    clearNotifications,
+    unreadCount,
+    markAsRead,
+    markAllRead,
+    acknowledgeNew,
+  } = useNotification();
+  const lastFetchRef = useRef(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      acknowledgeNew?.();
+      const now = Date.now();
+      if (now - lastFetchRef.current > 30_000) {
+        lastFetchRef.current = now;
+        fetchNotifications?.();
+      }
+      return () => {};
+    }, [])
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalContent, setModalContent] = useState({ title: "", text: "" });
+  const [modalEvent, setModalEvent] = useState(null);
 
   const onRefresh = useCallback(async () => {
     try {
@@ -53,6 +74,14 @@ export default function NotificationScreen() {
     }
   }, [fetchNotifications]);
 
+  const handleMarkAllRead = useCallback(async () => {
+    try {
+      await markAllRead?.();
+    } catch (e) {
+      Alert.alert("Error", "Error occured.");
+    }
+  }, [markAllRead]);
+
   const data = useMemo(() => notifications, [notifications]);
 
   const renderItem = ({ item }) => {
@@ -60,6 +89,7 @@ export default function NotificationScreen() {
     const iconName = iconMap[item.icon] || "notifications-outline";
 
     const openModal = async (notif) => {
+      markAsRead?.(notif.id);
       const n = {
         id: notif.id ?? notif._id ?? notif.Id ?? null,
         type: notif.type ?? notif.Type ?? null,
@@ -110,11 +140,13 @@ export default function NotificationScreen() {
             eventId: null,
             type: "event_unavailable",
           });
+          setModalEvent(null);
           setModalVisible(true);
           return;
         }
 
         const data = await res.json();
+        setModalEvent(data);
         console.log("[CHECK EVENT DATA]", data);
 
         if (data.isCanceled === true || data.isCancelled === true) {
@@ -149,7 +181,13 @@ export default function NotificationScreen() {
 
     return (
       <TouchableOpacity onPress={() => openModal(item)} activeOpacity={0.85}>
-        <View style={[styles.card, { borderLeftColor: color }]}>
+        <View
+          style={[
+            styles.card,
+            { borderLeftColor: color },
+            item.read && { opacity: 0.6 },
+          ]}
+        >
           <Ionicons
             name={iconName}
             size={24}
@@ -181,6 +219,22 @@ export default function NotificationScreen() {
               <Text style={styles.badgeText}>{unreadCount}</Text>
             </View>
           )}
+
+          {/* MARK ALL READ */}
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert("Mark all read", "Mark all as read?", [
+                { text: "No", style: "cancel" },
+                { text: "Yes", onPress: handleMarkAllRead },
+              ])
+            }
+            disabled={unreadCount === 0}
+            style={{ marginLeft: 8, opacity: unreadCount === 0 ? 0.4 : 1 }}
+          >
+            <Ionicons name="checkmark-done-outline" size={24} color="#0f172a" />
+          </TouchableOpacity>
+
+          {/* CLEAR ALL */}
           <TouchableOpacity
             onPress={clearNotifications}
             style={{ marginLeft: 8 }}
@@ -247,31 +301,23 @@ export default function NotificationScreen() {
                 ]}
                 onPress={async () => {
                   setModalVisible(false);
-                  try {
-                    const res = await fetch(
-                      `${API_URL}/Events/${modalContent.eventId}`
+                  if (!modalEvent) {
+                    Alert.alert(
+                      "Event not available",
+                      "This event has been cancelled or deleted."
                     );
-                    if (!res.ok) {
-                      Alert.alert(
-                        "Event not available",
-                        "This event has been cancelled or deleted."
-                      );
-                      return;
-                    }
-                    const data = await res.json();
-                    if (data.isCanceled === true) {
-                      Alert.alert(
-                        "Event cancelled",
-                        "This event was cancelled."
-                      );
-                      return;
-                    }
-                    navigation.navigate("MyEvent", {
-                      id: data.id ?? data._id,
-                    });
-                  } catch (err) {
-                    Alert.alert("Error", "Could not open this event.");
+                    return;
                   }
+                  if (
+                    modalEvent.isCanceled === true ||
+                    modalEvent.isCancelled === true
+                  ) {
+                    Alert.alert("Event cancelled", "This event was cancelled.");
+                    return;
+                  }
+                  navigation.navigate("MyEvent", {
+                    id: modalEvent.id ?? modalEvent._id,
+                  });
                 }}
               >
                 <Text style={styles.modalBtnText}>Go to Event</Text>

@@ -33,7 +33,9 @@ const HomeScreen = () => {
   const navigation = useNavigation();
   const { setLoading } = useLoader();
   const [events, setEvents] = useState([]);
-  const { unreadCount } = useNotification();
+  const { hasNew } = useNotification();
+  const [myEvents, setMyEvents] = useState([]);
+  const myIds = useMemo(() => new Set(myEvents.map((e) => e.id)), [myEvents]);
 
   // FILTER STATE
   const [selectedTypes, setSelectedTypes] = useState([]);
@@ -67,6 +69,39 @@ const HomeScreen = () => {
     };
     fetchEvents();
   }, []);
+
+  useEffect(() => {
+    const loadMyEvents = async () => {
+      try {
+        const stored = await AsyncStorage.getItem("user");
+        const parsed = stored ? JSON.parse(stored) : null;
+        const userId = parsed?.userId || parsed?.id || parsed?._id;
+        const token = parsed?.token?.replace(/^Bearer\s+/i, "");
+        const headers = token
+          ? { Authorization: `Bearer ${token}` }
+          : undefined;
+
+        if (!userId) {
+          setMyEvents([]);
+          return;
+        }
+
+        // Povuci user podatke da vidiš na koje evente je prijavljen
+        const uRes = await axios.get(`${API_URL}/User/${userId}`, { headers });
+        const tickets = uRes?.data?.userTicket ?? [];
+        const idSet = new Set(tickets.map((t) => t.eventId));
+
+        // filtriraj iz svih events samo one na koje je prijavljen
+        setMyEvents(events.filter((ev) => idSet.has(ev.id)));
+      } catch (e) {
+        setMyEvents([]);
+      }
+    };
+
+    if (events.length > 0) {
+      loadMyEvents();
+    }
+  }, [events]);
 
   useFocusEffect(
     useCallback(() => {
@@ -216,7 +251,7 @@ const HomeScreen = () => {
   // --- DRAWER LOGIKA ---
   const handleSignOut = async () => {
     setMenuVisible(false); // Zatvori meni
-    await AsyncStorage.removeItem("user"); // Obriši user podatke iz AsyncStorage
+    await AsyncStorage.clear(); // Obriši user podatke iz AsyncStorage
     navigation.reset({
       index: 0,
       routes: [{ name: "Login" }],
@@ -592,10 +627,10 @@ const HomeScreen = () => {
             <Feather
               name="bell"
               size={24}
-              color={unreadCount > 0 ? "#F44E4E" : "#fff"}
-              style={unreadCount > 0 && { fontWeight: "bold" }}
+              color={hasNew ? "#F44E4E" : "#fff"}
+              style={hasNew && { fontWeight: "bold" }}
             />
-            {unreadCount > 0 && <View style={styles.bellDot} />}
+            {hasNew && <View style={styles.bellDot} />}
           </TouchableOpacity>
         </View>
 
@@ -663,7 +698,7 @@ const HomeScreen = () => {
       >
         {filteredEvents.length === 0 ? (
           <Text style={{ textAlign: "center", marginTop: 30, color: "#888" }}>
-            Nema događaja za izabrani tip.
+            No events for selected type.
           </Text>
         ) : (
           filteredEvents.map((event) => {
@@ -677,7 +712,10 @@ const HomeScreen = () => {
                   style={styles.cardImageWrap}
                   activeOpacity={0.88}
                   onPress={() =>
-                    navigation.navigate("EventDetails", { id: event.id })
+                    navigation.navigate(
+                      myIds.has(event.id) ? "MyEvent" : "EventDetails",
+                      { id: event.id }
+                    )
                   }
                 >
                   <Image
@@ -732,7 +770,10 @@ const HomeScreen = () => {
                   <TouchableOpacity
                     style={styles.cardDetailsBtn}
                     onPress={() =>
-                      navigation.navigate("EventDetails", { id: event.id })
+                      navigation.navigate(
+                        myIds.has(event.id) ? "MyEvent" : "EventDetails",
+                        { id: event.id }
+                      )
                     }
                   >
                     <Text style={styles.cardDetailsBtnText}>View Details</Text>

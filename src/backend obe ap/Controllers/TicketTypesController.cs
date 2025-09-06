@@ -1,6 +1,7 @@
 ﻿using backend_obe_ap.DTOs;
 using backend_obe_ap.Models;
 using backend_obe_ap.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 
@@ -16,7 +17,7 @@ namespace backend_obe_ap.Controllers
         {
             _ticketTypeService = ticketTypeService;
         }
-
+        [Authorize(Roles = "organizer")]
         [HttpPost]
         public async Task<IActionResult> AddMany([FromBody] List<TicketTypeDto> dto)
         {
@@ -53,6 +54,7 @@ namespace backend_obe_ap.Controllers
             return Ok(types);
         }
 
+        [Authorize(Roles = "organizer")]
         [HttpGet("stats/{eventId}")]
         public async Task<IActionResult> GetStats(string eventId)
         {
@@ -63,11 +65,30 @@ namespace backend_obe_ap.Controllers
 
             return Ok(stats);
         }
+
+        [Authorize(Roles = "organizer")]
         [HttpGet("events/{eventId}/tickets-sold-total")]
         public async Task<ActionResult<long>> GetTotalSold(string eventId)
         {
             var total = await _ticketTypeService.GetTotalSoldByEventId(eventId);
             return Ok(total);
         }
+
+        [Authorize(Roles = "organizer")]
+        [HttpPut("{ticketId}")]
+        public async Task<IActionResult> Update(string ticketId, [FromBody] EditTicketTypeDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(ticketId) || !ObjectId.TryParse(ticketId, out _))
+                return BadRequest(new { message = "Nevažeći ticketId." });
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.Type))
+                return BadRequest(new { message = "Type is required." });
+
+            var ok = await _ticketTypeService.UpdateTypeAndQuantityAsync(ticketId, dto.Type, dto.Quantity);
+            if (!ok) return BadRequest(new { message = "Quantity cannot be lower than already sold." });
+
+            return Ok(new { message = "Updated" });
+        }
+
     }
 }

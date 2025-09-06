@@ -355,21 +355,85 @@ export default function ResourceReservationPage({
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
                   <label>Date from</label>
-                  <input type="date" value={dateFrom} min={dateMin} max={dateMax} onChange={e => setDateFrom(e.target.value)} />
+                <input
+                  type="date"
+                  value={dateFrom}
+                  min={dateMin}
+                  max={dateMax}
+                  onChange={e => setDateFrom(e.target.value)}
+                  onMouseDown={(e) => {
+                    try {
+                      e.currentTarget.showPicker?.();
+                      e.preventDefault();
+                    } catch (err) {
+                      if (err?.name !== "NotAllowedError") {
+                        console.error("showPicker failed:", err);
+                      }
+                    }
+                  }}
+                />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Date to</label>
-                  <input type="date" value={dateTo} min={dateFrom || dateMin} max={dateMax} onChange={e => setDateTo(e.target.value)} />
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || dateMin}
+                    max={dateMax}
+                    onChange={e => setDateTo(e.target.value)}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
               </div>
               <div className="rrp-row">
                 <div style={{ flex: 1 }}>
                   <label>Time from</label>
-                  <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeFrom}
+                    onChange={e => setTimeFrom(e.target.value)}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
                 <div style={{ flex: 1 }}>
                   <label>Time to</label>
-                  <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                  <input
+                    type="time"
+                    value={timeTo}
+                    onChange={e => setTimeTo(e.target.value)}
+                    onMouseDown={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                        e.preventDefault();
+                      } catch (err) {
+                        if (err?.name !== "NotAllowedError") {
+                          console.error("showPicker failed:", err);
+                        }
+                      }
+                    }}
+                  />
+
                 </div>
               </div>
             </div>

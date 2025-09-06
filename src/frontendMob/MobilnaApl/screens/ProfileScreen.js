@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Image,
   ScrollView,
-  Alert,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -46,38 +46,82 @@ export default function ProfileScreen() {
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const [toast, setToast] = useState({
+    visible: false,
+    msg: "",
+    type: "success",
+  });
+
+  const showToast = (msg, type = "success") => {
+    setToast({ visible: true, msg, type });
+    setTimeout(() => {
+      setToast({ visible: false, msg: "", type });
+    }, 2500);
+  };
+
+  const getAuth = async () => {
+    const userJson = await AsyncStorage.getItem("user");
+    if (!userJson) return { userId: null, token: null, userObj: null };
+    const parsed = JSON.parse(userJson);
+    const userId = parsed?.userId || parsed?._id || parsed?.id || null;
+    let token = parsed?.token;
+    if (!token) token = await AsyncStorage.getItem("token");
+    return { userId, token, userObj: parsed };
+  };
+
   useEffect(() => {
     const fetchUserAndEvents = async () => {
       try {
-        const userJson = await AsyncStorage.getItem("user");
-        if (!userJson) return setLoading(false);
-        const userObj = JSON.parse(userJson);
-        const res = await axios.get(`${API_BASE}/${userObj.userId}`);
+        const { userId, token } = await getAuth();
+        if (!userId || !token) {
+          setLoading(false);
+          setUser(null);
+          return;
+        }
+
+        const res = await axios.get(`${API_BASE}/${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         setUser(res.data);
 
-        let allEventIds = new Set();
-        if (res.data.userTicket) {
-          res.data.userTicket.forEach((ticket) => {
-            if (ticket.eventId) allEventIds.add(ticket.eventId);
+        const allEventIds = new Set();
+        if (res.data?.userTicket?.length) {
+          res.data.userTicket.forEach((t) => {
+            if (t?.eventId) allEventIds.add(t.eventId);
           });
         }
+
         const detailedEvents = await Promise.all(
           Array.from(allEventIds).map(async (eventId) => {
             try {
-              const evRes = await axios.get(`${API_EVENTS}/${eventId}`);
+              const evRes = await axios.get(`${API_EVENTS}/${eventId}`, {
+                headers: { Authorization: `Bearer ${token}` },
+              });
               return evRes.data;
-            } catch {
+            } catch (err) {
+              console.log(
+                "Event fetch error:",
+                err?.response?.status,
+                err?.response?.data
+              );
               return null;
             }
           })
         );
-        setMyEvents(detailedEvents.filter((e) => e));
+
+        setMyEvents(detailedEvents.filter(Boolean));
       } catch (err) {
+        console.log(
+          "User fetch error:",
+          err?.response?.status,
+          err?.response?.data
+        );
         setUser(null);
       } finally {
         setLoading(false);
       }
     };
+
     fetchUserAndEvents();
   }, []);
 
@@ -112,37 +156,51 @@ export default function ProfileScreen() {
   }
 
   const handleConfirmDeposit = async () => {
-    const numericAmount = parseFloat(amount);
+    const normalized = (amount || "").replace(",", ".");
+    const numericAmount = parseFloat(normalized);
     if (isNaN(numericAmount) || numericAmount <= 0) {
-      Alert.alert("Invalid amount", "Please enter a valid positive number.");
+      showToast("Please enter a valid positive number.", "error");
       return;
     }
 
     try {
       setSubmitting(true);
-      const userJson = await AsyncStorage.getItem("user");
-      const parsed = JSON.parse(userJson);
-      const userId = parsed?.userId;
+      const { userId, token } = await getAuth();
+      if (!userId || !token) {
+        showToast("Not authenticated. Please sign in again.", "error");
+        return;
+      }
 
-      const res = await axios.post(`${API_BASE}/deposit`, {
-        userId,
-        amount: numericAmount,
-      });
+      const res = await axios.post(
+        `${API_BASE}/deposit`,
+        { userId, amount: numericAmount },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
       const newBalance = res.data?.balance;
       if (typeof newBalance === "number") {
         setUser((prev) => ({ ...prev, balance: newBalance }));
       } else {
-        const updatedUser = await axios.get(`${API_BASE}/${userId}`);
+        const updatedUser = await axios.get(`${API_BASE}/${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         setUser(updatedUser.data);
       }
 
       setShowDeposit(false);
       setAmount("");
-      Alert.alert("Success", "Money successfully deposited.");
+      showToast("Money successfully deposited.", "success");
     } catch (e) {
-      console.log(e?.response?.data || e.message);
-      Alert.alert("Error", "Deposit failed, please try again.");
+      const status = e?.response?.status;
+      const data = e?.response?.data;
+      console.log("DEPOSIT ERROR:", status, data);
+      if (status === 401) {
+        const msg =
+          typeof data === "string" ? data : data?.message || "Unauthorized";
+        showToast(`401: ${msg}`, "error");
+      } else {
+        showToast("Deposit failed, please try again.", "error");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -153,9 +211,27 @@ export default function ProfileScreen() {
       style={styles.container}
       contentContainerStyle={{ paddingBottom: 40 }}
     >
+      {toast.visible && (
+        <View
+          style={[
+            styles.toast,
+            toast.type === "success" ? styles.toastSuccess : styles.toastError,
+          ]}
+        >
+          <Text style={styles.toastText}>{toast.msg}</Text>
+        </View>
+      )}
+
       {/* HEADER */}
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.navigate("Home")}>
+        <TouchableOpacity
+          onPress={() =>
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "Home" }],
+            })
+          }
+        >
           <Ionicons
             name="arrow-back"
             size={22}
@@ -254,7 +330,7 @@ export default function ProfileScreen() {
             <TextInput
               style={styles.input}
               placeholder="0.00"
-              keyboardType="numeric"
+              keyboardType={Platform.OS === "ios" ? "decimal-pad" : "numeric"}
               value={amount}
               onChangeText={setAmount}
               editable={!submitting}
@@ -392,7 +468,7 @@ const styles = StyleSheet.create({
     borderColor: "#b7c3e2",
   },
   eventDate: {
-    color: "#4d1cffff",
+    color: "#4D1CFF",
     fontWeight: "bold",
     fontSize: 13,
     marginBottom: 2,
@@ -485,5 +561,31 @@ const styles = StyleSheet.create({
   cancelText: {
     color: "#444",
     fontWeight: "600",
+  },
+  toast: {
+    position: "absolute",
+    top: 70,
+    left: 16,
+    right: 16,
+    zIndex: 999,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  toastSuccess: {
+    backgroundColor: "#10b981",
+  },
+  toastError: {
+    backgroundColor: "#ef4444",
+  },
+  toastText: {
+    color: "#fff",
+    fontWeight: "600",
+    textAlign: "center",
   },
 });

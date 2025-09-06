@@ -128,6 +128,48 @@ namespace backend_obe_ap.Services
             return totalSold;
         }
 
+        public async Task<bool> UpdateTypeAndQuantityAsync(string id, string newType, int newQuantity)
+        {
+            var tt = await _ticketTypes.Find(x => x.Id == id).FirstOrDefaultAsync();
+            if (tt == null) return false;
+
+            // PRE: if (newQuantity <= tt.Sold) return false;
+            // POSLE: dozvoli JEDNAKO sold
+            if (newQuantity < tt.Sold) return false;
+
+            var update = Builders<TicketType>.Update
+                .Set(x => x.Type, newType)
+                .Set(x => x.Quantity, newQuantity);
+
+            var res = await _ticketTypes.UpdateOneAsync(x => x.Id == id, update);
+            return res.ModifiedCount > 0;
+        }
+        public async Task<bool> ResetTicketsByEventId(string eventId)
+        {
+            if (string.IsNullOrWhiteSpace(eventId) || !ObjectId.TryParse(eventId, out _))
+                return false;
+
+            try
+            {
+                var tickets = await _ticketTypes.Find(t => t.EventId == eventId).ToListAsync();
+                if (!tickets.Any()) return false;
+
+                foreach (var t in tickets)
+                {
+                    var filter = Builders<TicketType>.Filter.Eq(x => x.Id, t.Id);
+                    var update = Builders<TicketType>.Update
+                        .Set(x => x.Sold, 0);
+
+                    await _ticketTypes.UpdateOneAsync(filter, update);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                return false;
+            }
+        }
 
     }
 }

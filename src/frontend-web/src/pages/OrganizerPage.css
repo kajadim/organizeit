@@ -515,3 +515,17 @@ body, html {
     white-space: nowrap;
   }
 }
+
+.event-list-card { 
+  cursor: pointer; 
+}
+
+.event-list-card:hover {
+  box-shadow: 0 6px 18px rgba(90,120,180,0.12);
+}
+
+.event-list-card:focus-visible {
+  outline: 2px solid #2340d3;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px rgba(35,64,211,0.15);
+}

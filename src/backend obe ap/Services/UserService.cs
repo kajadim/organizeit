@@ -727,5 +727,89 @@ namespace backend_obe_ap.Services
                 return false;
             }
         }
+
+        public async Task<(List<UserByEventView> Items, long Total)> GetUsersByEventPaged(
+    string eventId, int page, int pageSize, string? q)
+        {
+            var baseFilter = Builders<User>.Filter.ElemMatch(
+                u => u.UserTicket, t => t.EventId == eventId);
+
+            FilterDefinition<User> filter = baseFilter;
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var rx = new BsonRegularExpression(q, "i"); 
+                filter = Builders<User>.Filter.And(
+                    baseFilter,
+                    Builders<User>.Filter.Or(
+                        Builders<User>.Filter.Regex(u => u.Name, rx),
+                        Builders<User>.Filter.Regex(u => u.Surname, rx),
+                        Builders<User>.Filter.Regex(u => u.Email, rx)
+                    )
+                );
+            }
+
+            var total = await _users.CountDocumentsAsync(filter);
+
+            var users = await _users.Find(filter)
+                .SortBy(u => u.Name)
+                .Skip((page - 1) * pageSize)
+                .Limit(pageSize)
+                .ToListAsync();
+
+            var result = new List<UserByEventView>();
+
+            foreach (var user in users)
+            {
+                var ticketForEvent = user.UserTicket?.FirstOrDefault(t => t.EventId == eventId);
+                if (ticketForEvent == null) continue;
+
+                var ticketInfoList = new List<TicketInfo>();
+                foreach (var sel in ticketForEvent.UserTicketSelection ?? new List<UserTicketType>())
+                {
+                    var tt = await _ticketTypeService.GetById(sel.TicketTypeId);
+                    if (tt != null)
+                    {
+                        ticketInfoList.Add(new TicketInfo
+                        {
+                            TicketTypeId = sel.TicketTypeId,
+                            TicketName = tt.Type,
+                            AmountReserved = sel.AmountReserved
+                        });
+                    }
+                }
+
+                var resourceInfoList = new List<ResourceInfo>();
+                foreach (var resSel in ticketForEvent.UserResourceSelection ?? new List<UserResource>())
+                {
+                    var rr = await _resourceReservationService.GetById(resSel.ResourceReservationId);
+                    if (rr != null)
+                    {
+                        var resEntity = await _resourceService.GetById(rr.ResourceId);
+                        if (resEntity != null)
+                        {
+                            resourceInfoList.Add(new ResourceInfo
+                            {
+                                ResourceReservationId = resSel.ResourceReservationId,
+                                ResourceName = resEntity.Type,
+                                AmountReserved = resSel.AmountReserved
+                            });
+                        }
+                    }
+                }
+
+                result.Add(new UserByEventView
+                {
+                    UserId = user.Id,
+                    Name = user.Name,
+                    Surname = user.Surname,
+                    Email = user.Email,
+                    Tickets = ticketInfoList,
+                    Resources = resourceInfoList
+                });
+            }
+
+            return (result, total);
+        }
     }
 }

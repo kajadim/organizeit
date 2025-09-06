@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import L from "leaflet";
@@ -37,22 +37,49 @@ function formatDate(dateStr) {
   return dateStr;
 }
 
-function MapAutoResize({ depsKey }) {
+function MapAutoResize({ depsKey, observeEl }) {
   const map = useMap();
 
   useEffect(() => {
     map.whenReady(() => setTimeout(() => map.invalidateSize(), 0));
   }, [map]);
 
-  useEffect(() => {
-    map.invalidateSize();
-  }, [map, depsKey]);
+  useEffect(() => { map.invalidateSize(); }, [map, depsKey]);
 
   useEffect(() => {
     const onResize = () => map.invalidateSize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [map]);
+
+  useEffect(() => {
+    if (!observeEl?.current) return;
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(observeEl.current);
+    return () => ro.disconnect();
+  }, [map, observeEl]);
+
+  return null;
+}
+
+function FitCircleOnEdit({ editZone, draftCenter, draftRadius }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!editZone) return;
+    if (!draftCenter || !Number.isFinite(draftRadius) || draftRadius <= 0) return;
+
+    map.whenReady(() => {
+      requestAnimationFrame(() => {
+        const bounds = L
+          .latLng(draftCenter.lat, draftCenter.lng)
+          .toBounds(Math.max(1, draftRadius));
+
+        map.invalidateSize();
+        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 17, animate: true });
+      });
+    });
+  }, [editZone, draftCenter?.lat, draftCenter?.lng, draftRadius, map]);
 
   return null;
 }
@@ -108,6 +135,8 @@ export default function EventMapPage()
     const [editZone, setEditZone] = useState(false);  
     const [draftCenter, setDraftCenter] = useState(null);
     const [draftRadius, setDraftRadius] = useState(0); 
+
+    const mapWrapRef = useRef(null);
 
     const isUpcoming = useMemo(() => {
         if (!event) return false;
@@ -211,7 +240,7 @@ export default function EventMapPage()
             </div>
 
             <div className="eventmap-content">
-                <div className="eventmap-map-wrap">
+                <div className="eventmap-map-wrap" ref={mapWrapRef}>
                     {!event ? (
                     <div style={{ padding: 40, color: "#888", textAlign: "center" }}>Loading map...</div>
                     ) : (
@@ -220,7 +249,8 @@ export default function EventMapPage()
                             zoom={15}
                             className="map"
                         >
-                            <MapAutoResize depsKey={`${selected?.type ?? ''}-${event?.id ?? ''}-${subevents.length}-${resources.length}`} />
+                            <MapAutoResize depsKey={`${editZone}-${selected?.type ?? ''}-${resIndex}-${subevents.length}-${resources.length}`} observeEl={mapWrapRef}/>
+                            <FitCircleOnEdit editZone={editZone} draftCenter={draftCenter} draftRadius={draftRadius} />
                             <TileLayer
                                 url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors'
@@ -232,6 +262,7 @@ export default function EventMapPage()
                                         center={[draftCenter.lat, draftCenter.lng]}
                                         radius={draftRadius}
                                         pathOptions={{ color: isZoneValid ? "#295bec" : "#e11d48", fillOpacity: 0.18 }}
+                                        interactive={false}
                                     />
                                 ))
                                 : (event && event.zoneRadius > 0 && (
@@ -239,6 +270,7 @@ export default function EventMapPage()
                                         center={[event.latitude, event.longitude]}
                                         radius={event.zoneRadius}
                                         pathOptions={{ color: "#295bec", fillOpacity: 0.18 }}
+                                        interactive={false}
                                     />
                                 ))
                             }
@@ -247,6 +279,7 @@ export default function EventMapPage()
                                 position={draftCenter ? [draftCenter.lat, draftCenter.lng] : eventCenter}
                                 icon={eventIcon}
                                 draggable={isUpcoming && editZone}
+                                autoPanOnFocus={false}
                                 eventHandlers={{
                                     dragend: (e) => {
                                     if (!(isUpcoming && editZone)) return;
@@ -262,6 +295,7 @@ export default function EventMapPage()
                                 key={s.id || s._id}
                                 position={[s.latitude, s.longitude]}
                                 icon={subeventIcon}
+                                autoPanOnFocus={false}
                                 eventHandlers={{
                                     click: () => handleMarkerClick('subevent', s)
                                 }}
@@ -275,6 +309,7 @@ export default function EventMapPage()
                                     key={r.reservationId || r._id}
                                     position={getResourcePin(r)}
                                     icon={resourceIcon}
+                                    autoPanOnFocus={false}
                                     eventHandlers={{
                                         click: () => handleMarkerClick('resource', r)
                                     }}
@@ -420,6 +455,7 @@ export default function EventMapPage()
                         </div>
 
                         <input
+                        className="z-range"
                         type="range"
                         min={0}
                         max={Math.max(5000, minNeeded + 200)}
@@ -431,11 +467,10 @@ export default function EventMapPage()
                         <small>Min needed to cover all pins: <b>{minNeeded} m</b></small>
                         </div>
 
-                        {!isZoneValid && (
-                        <div className="z-error">
+                        
+                        <div className={`z-error ${!isZoneValid ? 'show' : ''}`}>
                             ❗ Current radius does not cover all subevents/resources.
                         </div>
-                        )}
 
                         <div className="z-actions">
                         <button

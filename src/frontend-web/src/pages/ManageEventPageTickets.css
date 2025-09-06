@@ -209,3 +209,41 @@
   .ticket-details { font-size: 0.78rem; }
   .income-subtext { font-size: 0.68rem; }
 }
+
+
+.ticket-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+
+.ticket-edit-btn {
+  background: #fff;
+  border: 1.2px solid #bfc8eb;
+  border-radius: 7px;
+  color: #3a41ad;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: background .13s;
+  white-space: nowrap;
+}
+
+.ticket-edit-btn:hover {
+  background: #f7f7ff;
+}
+
+.ticket-edit-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .ticket-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

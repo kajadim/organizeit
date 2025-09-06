@@ -67,19 +67,83 @@ export default function EditResourceModal({
           </div>
           <div>
             <label>Date from</label>
-            <input type="date" value={dateFrom} min={subevent.dateFrom} max={subevent.dateTo} onChange={e => setDateFrom(e.target.value)} />
+            <input
+              type="date"
+              value={dateFrom}
+              min={subevent.dateFrom}
+              max={subevent.dateTo}
+              onChange={e => setDateFrom(e.target.value)}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
+            />
+
           </div>
           <div>
             <label>Date to</label>
-            <input type="date" value={dateTo} min={dateFrom || subevent.dateFrom} max={subevent.dateTo} onChange={e => setDateTo(e.target.value)} />
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || subevent.dateFrom}
+              max={subevent.dateTo}
+              onChange={e => setDateTo(e.target.value)}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
+            />
+
           </div>
           <div>
             <label>Time from</label>
-            <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+            <input
+              type="time"
+              value={timeFrom}
+              onChange={e => setTimeFrom(e.target.value)}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
+            />
+
           </div>
           <div>
             <label>Time to</label>
-            <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+            <input
+              type="time"
+              value={timeTo}
+              onChange={e => setTimeTo(e.target.value)}
+              onMouseDown={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                    e.preventDefault();
+                  } catch (err) {
+                    if (err?.name !== "NotAllowedError") {
+                      console.error("showPicker failed:", err);
+                    }
+                  }
+                }}
+            />
+
           </div>
                     {error && <div className="input-error">{error}</div>}
           <div className="modal-actions">

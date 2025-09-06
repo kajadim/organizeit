@@ -29,18 +29,25 @@ export default function EventDetailsScreen() {
   const { id } = route.params;
   const [organizer, setOrganizer] = useState(null);
   const [event, setEvent] = useState(null);
+  const [fetchingEvent, setFetchingEvent] = useState(true); // novo
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     const fetchEvent = async () => {
       try {
         setLoading(true);
+        setFetchingEvent(true);
+        setLoadError(null);
         const res = await fetch(`${API_URL_EVENTS}/${id}`);
-        if (!res.ok) throw new Error("Ne postoji event");
+        if (!res.ok) throw new Error("Event does not exist");
         const data = await res.json();
         setEvent(data);
+        setLoadError(null);
       } catch (e) {
         setEvent(null);
+        setLoadError(e?.message || "Event not found");
       } finally {
+        setFetchingEvent(false);
         setLoading(false);
       }
     };
@@ -53,7 +60,7 @@ export default function EventDetailsScreen() {
     const fetchOrganizer = async () => {
       try {
         const res = await fetch(`${API_URL}/organizers/${event.organizerId}`);
-        if (!res.ok) throw new Error("Ne postoji organizer");
+        if (!res.ok) throw new Error("No organizer");
         const data = await res.json();
         setOrganizer(data);
       } catch (e) {
@@ -86,12 +93,15 @@ export default function EventDetailsScreen() {
     return str.length > 5 ? str.slice(0, 5) : str;
   }
 
-  if (!event)
+  if (fetchingEvent) return null;
+
+  if (!event) {
     return (
       <View style={styles.center}>
-        <Text>Event not found</Text>
+        <Text>{loadError || "Event not found"}</Text>
       </View>
     );
+  }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -121,10 +131,13 @@ export default function EventDetailsScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => {
-              if (navigation.canGoBack()) {
+              const id = event?.id ?? event?._id;
+              if (id) {
+                navigation.replace("Home");
+              } else if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
-                navigation.navigate("Home");
+                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
               }
             }}
           >
@@ -192,7 +205,12 @@ export default function EventDetailsScreen() {
       </View>
       <TouchableOpacity
         style={styles.attendBtn}
-        onPress={() => navigation.navigate("SelectTicket", { event })}
+        onPress={() =>
+          navigation.navigate("SelectTicket", {
+            event,
+            fromScreen: "EventDetails",
+          })
+        }
         activeOpacity={0.88}
       >
         <Text style={styles.attendTxt}>ATTEND</Text>
@@ -337,7 +355,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     justifyContent: "center",
     marginTop: 20,
-    marginBottom: 40,
+    marginBottom: 60,
     shadowColor: "#564DFE",
     shadowOpacity: 0.2,
     shadowRadius: 8,

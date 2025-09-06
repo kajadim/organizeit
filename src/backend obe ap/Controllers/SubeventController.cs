@@ -20,6 +20,7 @@ namespace backend_obe_ap.Controllers
             _userService = userService;
         }
 
+        [Authorize(Roles = "organizer,customer,supplier")]
         [HttpGet("by-event/{eventId}")]
         public async Task<IActionResult> GetByEventId(string eventId)
         {
@@ -35,14 +36,14 @@ namespace backend_obe_ap.Controllers
                 return NotFound();
             return Ok(subevent);
         }
-
+        [Authorize(Roles = "organizer")]
         [HttpPost]
         public async Task<IActionResult> Add([FromBody] AddSubeventDto dto)
         {
             var result = await _service.AddSubevent(dto);
             return Ok(result);
         }
-
+        [Authorize(Roles = "organizer")]
         [HttpPut]
         public async Task<ActionResult> EditSubevent([FromBody] EditSubeventDto dto)
         {
@@ -61,7 +62,7 @@ namespace backend_obe_ap.Controllers
 
             return Ok();
         }
-
+        [Authorize(Roles = "organizer")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteSubevent(string id)
         {

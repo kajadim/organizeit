@@ -80,7 +80,7 @@ export default function TicketTypeScreen({ route, navigation }) {
 
         setTickets(detailedTickets);
       } catch (err) {
-        console.log("Greška pri učitavanju:", err?.message || err);
+        console.log("Error while loading: ", err?.message || err);
         setTickets([]);
       } finally {
         setLoading(false);
@@ -89,6 +89,21 @@ export default function TicketTypeScreen({ route, navigation }) {
 
     fetchAll();
   }, [eventId]);
+
+  const getEventStartLocal = (ev) => {
+    if (!ev) return null;
+    const dateStr = ev.startDate;
+    if (!dateStr) return null;
+    const timeStr = (ev.startTime && ev.startTime.slice(0, 5)) || "00:00";
+    const [y, m, d] = dateStr.split("-").map((n) => parseInt(n, 10));
+    const [hh, mm] = timeStr.split(":").map((n) => parseInt(n, 10));
+    return new Date(y, m - 1, d, hh, mm);
+  };
+
+  const eventStarted = (() => {
+    const start = getEventStartLocal(event);
+    return start ? Date.now() >= start.getTime() : false;
+  })();
 
   return (
     <View style={styles.container}>
@@ -142,11 +157,19 @@ export default function TicketTypeScreen({ route, navigation }) {
 
       {/* CTA – vodi na SelectTicket sa CELIM event objektom */}
       <TouchableOpacity
-        style={[styles.ctaBtn, { opacity: event ? 1 : 0.5 }]}
-        disabled={!event}
-        onPress={() => navigation.navigate("SelectTicket", { event })}
+        style={[styles.ctaBtn, { opacity: event && !eventStarted ? 1 : 0.5 }]}
+        disabled={!event || eventStarted}
+        onPress={() => {
+          if (eventStarted) return;
+          navigation.navigate("SelectTicket", {
+            event,
+            fromScreen: "MyTicket",
+          });
+        }}
       >
-        <Text style={styles.ctaTxt}>Add more tickets</Text>
+        <Text style={styles.ctaTxt}>
+          {eventStarted ? "Event finished" : "Add more tickets"}
+        </Text>
         <Ionicons name="arrow-forward" size={18} color="#fff" />
       </TouchableOpacity>
     </View>
@@ -221,7 +244,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#564DFE",
     marginHorizontal: 12,
-    marginBottom: 35,
+    marginBottom: 55,
     marginTop: 6,
     borderRadius: 14,
     paddingVertical: 14,

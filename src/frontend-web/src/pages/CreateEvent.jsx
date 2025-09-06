@@ -47,19 +47,35 @@ function nowHHMM() {
 function CircleSelector({ center, setCenter, radius, onMapClick }) {
   useMapEvents({
     click(e) {
-      setCenter({ lat: e.latlng.lat, lng: e.latlng.lng });
-      onMapClick?.(e.latlng);
+      const { lat, lng } = e.latlng;
+      setCenter({ lat, lng });
+      onMapClick?.({ lat, lng });
     }
   });
 
-  return center ? (
-    <>
-      <Marker position={[center.lat, center.lng]} />
-      <Circle center={[center.lat, center.lng]} radius={radius} pathOptions={{ color: "#295bec" }} />
-    </>
-  ) : null;
-}
+  if (!center) return null;
 
+  return (
+    <>
+      <Marker
+        position={[center.lat, center.lng]}
+        draggable={true}
+        eventHandlers={{
+          dragend: (e) => {
+            const { lat, lng } = e.target.getLatLng();
+            setCenter({ lat, lng });
+            onMapClick?.({ lat, lng });
+          }
+        }}
+      />
+      <Circle
+        center={[center.lat, center.lng]}
+        radius={radius}
+        pathOptions={{ color: "#295bec" }}
+      />
+    </>
+  );
+}
 async function getAddressFromCoords(lat, lng) {
   const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
   if (!res.ok) return {};
@@ -479,7 +495,12 @@ export default function CreateEvent() {
                 <div className="date-row" style={{ marginTop: 10, marginBottom: 0 }}>
                   <div className="date-time-col">
                     <label className="input-label">Start date</label>
-                    <input name="startDate" className="date-input" type="date" min={todayISO} value={form.startDate}
+                    <input
+                      name="startDate"
+                      className="date-input"
+                      type="date"
+                      min={todayISO}
+                      value={form.startDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -488,17 +509,50 @@ export default function CreateEvent() {
                         }
                       }}
                       onChange={handleChange}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
                     />
+
                     {fieldErrors.startDate && <div className="input-error">{fieldErrors.startDate}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">Start time</label>
-                    <input name="startTime" className="time-input" type="time" value={form.startTime} min={form.startDate === todayISO ? nowTime : undefined} onChange={handleChange} />
+                    <input
+                      name="startTime"
+                      className="time-input"
+                      type="time"
+                      value={form.startTime}
+                      onChange={handleChange}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
+                    />
+
                     {fieldErrors.startTime && <div className="input-error">{fieldErrors.startTime}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End date</label>
-                    <input name="endDate" className="date-input" type="date" min={form.startDate || todayISO} value={form.endDate}
+                    <input
+                      name="endDate"
+                      className="date-input"
+                      type="date"
+                      min={form.startDate || todayISO}
+                      value={form.endDate}
                       onInput={(e) => {
                         let parts = e.target.value.split("-");
                         if (parts[0] && parts[0].length > 4) {
@@ -507,12 +561,40 @@ export default function CreateEvent() {
                         }
                       }}
                       onChange={handleChange}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
                     />
+
                     {fieldErrors.endDate && <div className="input-error">{fieldErrors.endDate}</div>}
                   </div>
                   <div className="date-time-col">
                     <label className="input-label">End time</label>
-                    <input name="endTime" className="time-input" type="time" value={form.endTime} onChange={handleChange} />
+                    <input
+                      name="endTime"
+                      className="time-input"
+                      type="time"
+                      value={form.endTime}
+                      onChange={handleChange}
+                      onMouseDown={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                          e.preventDefault();
+                        } catch (err) {
+                          if (err?.name !== "NotAllowedError") {
+                            console.error("showPicker failed:", err);
+                          }
+                        }
+                      }}
+                    />
+
                     {fieldErrors.endTime && <div className="input-error">{fieldErrors.endTime}</div>}
                   </div>
                 </div>
@@ -523,7 +605,6 @@ export default function CreateEvent() {
                     <label className="custom-checkbox-wrapper" htmlFor="freeEvent" style={{ marginTop: 4 }}>
                       <span
                         className={"custom-checkbox" + (form.freeEvent ? " custom-checkbox-checked" : "")}
-                        aria-hidden="true"
                       >
                         <input
                           id="freeEvent"

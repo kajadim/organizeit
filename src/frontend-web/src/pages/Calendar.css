@@ -103,9 +103,10 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
-  grid-auto-rows: minmax(84px, auto);
+  grid-auto-rows: 84px;
   min-height: 0;                    
-  overflow: auto;                        
+  overflow: auto;   
+  overscroll-behavior: contain;                     
 }
 
 .ecp-day {
@@ -183,17 +184,17 @@
 
 @media (min-width: 1000px) {
   .cal-modal {
-    height: auto;       
-    max-height: 90vh;   
+    height: min(700px, 90vh); 
+    max-height: 90vh;
   }
 
   .ecp-calendar {
-    grid-template-rows: auto auto auto; 
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
   .ecp-days {
-    overflow: visible;   
-    margin-bottom: 6px;  
+    overflow: auto;
+    margin-bottom: 6px;
   }
 }
 

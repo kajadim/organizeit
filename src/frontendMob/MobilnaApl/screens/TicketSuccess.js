@@ -70,22 +70,20 @@ export default function TicketSuccess() {
                 {eventName || "Summer Festival"}
               </Text>
 
-              {/* (Opcionalno) da se prikazu i karte 
-            <Text style={styles.detailItem}>
-              <Text style={styles.detailLabel}>TICKETS:</Text>{" "}
-              {purchasedTickets.length === 0 ? "None" : ""}
-            </Text>
-            {purchasedTickets.length > 0 && (
-              <View style={{ marginTop: 6, marginLeft: 4 }}>
-                {purchasedTickets.map((t) => (
-                  <Text key={t.id} style={styles.detailItem}>
-                    • {t.type} x{t.quantity} = $
-                    {(t.price * t.quantity).toFixed(2)}
-                  </Text>
-                ))}
-              </View>
-            )}
-            */}
+              <Text style={styles.detailItem}>
+                <Text style={styles.detailLabel}>TICKETS:</Text>{" "}
+                {purchasedTickets.length === 0 ? "None" : ""}
+              </Text>
+              {purchasedTickets.length > 0 && (
+                <View style={{ marginTop: 6, marginLeft: 4 }}>
+                  {purchasedTickets.map((t) => (
+                    <Text key={t.id} style={styles.detailItem}>
+                      • {t.type} x{t.quantity} = $
+                      {(t.price * t.quantity).toFixed(2)}
+                    </Text>
+                  ))}
+                </View>
+              )}
 
               {/*Resursi*/}
               <Text style={styles.detailItem}>
@@ -118,7 +116,12 @@ export default function TicketSuccess() {
       >
         <TouchableOpacity
           style={styles.homeBtn}
-          onPress={() => navigation.navigate("Home")}
+          onPress={() =>
+            navigation.reset({
+              index: 0,
+              routes: [{ name: "Home" }],
+            })
+          }
           activeOpacity={0.87}
         >
           <Text style={styles.homeBtnText}>RETURN TO HOME</Text>
@@ -138,7 +141,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   scrollContent: {
     alignItems: "center",
-    paddingTop: 62,
+    paddingTop: 36,
     paddingHorizontal: 16,
   },
   circleOuter: {

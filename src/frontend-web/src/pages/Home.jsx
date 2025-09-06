@@ -57,7 +57,7 @@ export default function Home() {
           <h2 className="welcome">Welcome to OrganizeIT</h2>
 
           <p className="description">
-            A platform that connects organizers, suppliers and users. Plan events,
+            A platform that connects organizers, suppliers and guests. Plan events,
             manage resources and sell tickets in one place.
           </p>
 

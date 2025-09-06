@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import "./AddSubeventModal.css";
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -45,6 +45,7 @@ function fmtDate(d) {
   const [y,m,day] = d.split("-");
   return `${day}.${m}.${y}.`;
 }
+function hhmm(t){ return (t||"").slice(0,5); }
 function padHhmm(t) {
   if (!t) return "";
   const hhmm = t.slice(0,5);
@@ -77,6 +78,34 @@ export default function AddSubeventModal({
   const [timeTo, setTimeTo] = useState("");
   const [pin, setPin] = useState(null);
   const [error, setError] = useState("");
+
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    let msg = "";
+    if (dateFrom && dateTo && dateFrom > dateTo) msg = "Start date cannot be after end date.";
+    else if (dateFrom && dateFrom < eventStartDate) msg = `Start date must be on or after ${fmtDate(eventStartDate)}.`;
+    else if (dateTo && dateTo > eventEndDate) msg = `End date must be on or before ${fmtDate(eventEndDate)}.`;
+    else if (dateFrom && timeFrom && eventStartTime && dateFrom === eventStartDate && hhmm(timeFrom) < hhmm(eventStartTime))
+      msg = `Start time must be after ${hhmm(eventStartTime)} on the first day.`;
+    else if (dateTo && timeTo && eventEndTime && dateTo === eventEndDate && hhmm(timeTo) > hhmm(eventEndTime))
+      msg = `End time must be before ${hhmm(eventEndTime)} on the last day.`;
+    else if (dateFrom && dateTo && timeFrom && timeTo && dateFrom === dateTo && hhmm(timeFrom) >= hhmm(timeTo))
+      msg = "End time must be after start time on the same day.";
+
+    setError(msg);
+  }, [open, dateFrom, dateTo, timeFrom, timeTo, eventStartDate, eventEndDate, eventStartTime, eventEndTime]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (error) {
+      requestAnimationFrame(() => {
+        scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+  }, [open, error]);
 
   const isValid = useMemo(() => {
     if (!name || !dateFrom || !dateTo || !timeFrom || !timeTo || !pin) return false;
@@ -140,25 +169,90 @@ export default function AddSubeventModal({
           </div>
         </div>
 
-        <div className="modal-scroll">
-          <form onSubmit={handleSubmit}>
+        <div className="modal-scroll"  ref={scrollRef}>
+          {error && <div className="modal-errorbar">{error}</div>}
+          <form id="addsub-form" onSubmit={handleSubmit}>
             <label>Name</label>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Subevent name" />
 
             <label>Date from</label>
-            <input type="date" value={dateFrom} min={eventStartDate} max={eventEndDate} onChange={e => setDateFrom(e.target.value)} />
+            <input
+              type="date"
+              value={dateFrom}
+              min={eventStartDate}
+              max={eventEndDate}
+              onChange={e => setDateFrom(e.target.value)}
+              onMouseDown={(e) => {
+                try {
+                  e.currentTarget.showPicker?.();
+                  e.preventDefault();
+                } catch (err) {
+                  if (err?.name !== "NotAllowedError") {
+                    console.error("showPicker failed:", err);
+                  }
+                }
+              }}
+            />
+
 
             <label>Date to</label>
-            <input type="date" value={dateTo} min={dateFrom || eventStartDate} max={eventEndDate} onChange={e => setDateTo(e.target.value)} />
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || eventStartDate}
+              max={eventEndDate}
+              onChange={e => setDateTo(e.target.value)}
+              onMouseDown={(e) => {
+                try {
+                  e.currentTarget.showPicker?.();
+                  e.preventDefault();
+                } catch (err) {
+                  if (err?.name !== "NotAllowedError") {
+                    console.error("showPicker failed:", err);
+                  }
+                }
+              }}
+            />
+
 
             <div className="row">
               <div style={{ flex: 1 }}>
                 <label>Time from</label>
-                <input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                <input
+                  type="time"
+                  value={timeFrom}
+                  onChange={e => setTimeFrom(e.target.value)}
+                  onMouseDown={(e) => {
+                    try {
+                      e.currentTarget.showPicker?.();
+                      e.preventDefault();
+                    } catch (err) {
+                      if (err?.name !== "NotAllowedError") {
+                        console.error("showPicker failed:", err);
+                      }
+                    }
+                  }}
+                />
+
               </div>
               <div style={{ flex: 1 }}>
                 <label>Time to</label>
-                <input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                <input
+                  type="time"
+                  value={timeTo}
+                  onChange={e => setTimeTo(e.target.value)}
+                  onMouseDown={(e) => {
+                    try {
+                      e.currentTarget.showPicker?.();
+                      e.preventDefault();
+                    } catch (err) {
+                      if (err?.name !== "NotAllowedError") {
+                        console.error("showPicker failed:", err);
+                      }
+                    }
+                  }}
+                />
+
               </div>
             </div>
 
@@ -175,9 +269,6 @@ export default function AddSubeventModal({
                 />
               </MapContainer>
             </div>
-
-            {error && <div className="input-error">{error}</div>}
-
           </form>
         </div>
       </div>

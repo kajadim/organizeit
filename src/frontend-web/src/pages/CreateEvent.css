@@ -680,3 +680,22 @@ textarea {
 
 .card { overflow: hidden; }       
 .create-event-container { overflow-x: hidden; } 
+
+.date-input {
+  cursor: pointer;
+}
+
+.date-input:focus-visible {
+  outline: 2px solid #2340d3;
+  outline-offset: 2px;
+}
+
+.time-input {
+  cursor: pointer;
+}
+
+.time-input:focus-visible {
+  outline: 2px solid #2340d3;
+  outline-offset: 2px;
+}
+
