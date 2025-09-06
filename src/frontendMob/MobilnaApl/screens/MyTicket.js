@@ -161,7 +161,10 @@ export default function TicketTypeScreen({ route, navigation }) {
         disabled={!event || eventStarted}
         onPress={() => {
           if (eventStarted) return;
-          navigation.navigate("SelectTicket", { event });
+          navigation.navigate("SelectTicket", {
+            event,
+            fromScreen: "MyTicket",
+          });
         }}
       >
         <Text style={styles.ctaTxt}>

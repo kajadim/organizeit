@@ -141,17 +141,12 @@ export default function ResourceListScreen() {
 
   const goToAddResource = () => {
     if (event) {
-      try {
-        navigation.navigate("SelectTicket", { event });
-      } catch {
-        navigation.navigate("SelectTicket", { event });
-      }
+      navigation.navigate("SelectTicket", {
+        event,
+        fromScreen: "ResourceList",
+      });
     } else {
-      try {
-        navigation.navigate("SelectTicket");
-      } catch {
-        navigation.navigate("SelectTicket");
-      }
+      navigation.navigate("SelectTicket", { fromScreen: "ResourceList" });
     }
   };
 

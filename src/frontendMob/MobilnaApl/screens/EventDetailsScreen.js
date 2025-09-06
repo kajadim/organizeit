@@ -205,7 +205,12 @@ export default function EventDetailsScreen() {
       </View>
       <TouchableOpacity
         style={styles.attendBtn}
-        onPress={() => navigation.navigate("SelectTicket", { event })}
+        onPress={() =>
+          navigation.navigate("SelectTicket", {
+            event,
+            fromScreen: "EventDetails",
+          })
+        }
         activeOpacity={0.88}
       >
         <Text style={styles.attendTxt}>ATTEND</Text>

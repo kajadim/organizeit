@@ -23,6 +23,7 @@ import { useNotification } from "../contexts/NotificationContext";
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
   const [message, setMessage] = useState("");
   const [msgColor, setMsgColor] = useState("#34c759");
   const { setLoading } = useLoader();
@@ -111,7 +112,7 @@ export default function LoginScreen({ navigation }) {
             <TextInput
               style={styles.input}
               placeholder="Your password"
-              secureTextEntry
+              secureTextEntry={!showPwd}
               returnKeyType="done"
               value={pwd}
               onChangeText={(text) => {
@@ -120,6 +121,13 @@ export default function LoginScreen({ navigation }) {
               }}
               placeholderTextColor="#666"
             />
+            <TouchableOpacity onPress={() => setShowPwd(!showPwd)}>
+              <Icon
+                name={showPwd ? "eye-slash" : "eye"}
+                size={20}
+                color="#666"
+              />
+            </TouchableOpacity>
           </View>
 
           {/* Sign In button */}

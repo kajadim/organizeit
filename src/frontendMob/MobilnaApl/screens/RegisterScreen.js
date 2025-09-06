@@ -27,6 +27,8 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [message, setMessage] = useState("");
   const [msgType, setMsgType] = useState("error");
   const { setLoading } = useLoader();
@@ -154,10 +156,20 @@ const RegisterScreen = ({ navigation }) => {
                 placeholder="Your password"
                 value={password}
                 onChangeText={setPassword}
-                secureTextEntry
+                secureTextEntry={!showPwd}
                 placeholderTextColor="#666"
                 returnKeyType="next"
+                autoCapitalize="none"
+                textContentType="newPassword"
+                autoComplete="password-new"
               />
+              <TouchableOpacity onPress={() => setShowPwd(!showPwd)}>
+                <Icon
+                  name={showPwd ? "eye-slash" : "eye"}
+                  size={20}
+                  color="#666"
+                />
+              </TouchableOpacity>
             </View>
 
             <View style={styles.inputWrapper}>
@@ -167,10 +179,22 @@ const RegisterScreen = ({ navigation }) => {
                 placeholder="Confirm password"
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
-                secureTextEntry
+                secureTextEntry={!showConfirmPwd}
                 placeholderTextColor="#666"
                 returnKeyType="done"
+                autoCapitalize="none"
+                textContentType="newPassword"
+                autoComplete="password-new"
               />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPwd(!showConfirmPwd)}
+              >
+                <Icon
+                  name={showConfirmPwd ? "eye-slash" : "eye"}
+                  size={20}
+                  color="#666"
+                />
+              </TouchableOpacity>
             </View>
 
             {/* Poruka o grešci ili uspehu */}
@@ -189,7 +213,7 @@ const RegisterScreen = ({ navigation }) => {
             <TouchableOpacity style={styles.button} onPress={handleSignUp}>
               <Text style={styles.buttonText}>SIGN UP</Text>
               <View style={styles.circle}>
-                <Text style={styles.arrow}>→</Text>
+                <Icon name="sign-in" size={16} color="#fff" />
               </View>
             </TouchableOpacity>
 

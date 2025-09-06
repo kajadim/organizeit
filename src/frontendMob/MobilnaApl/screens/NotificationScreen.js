@@ -43,6 +43,7 @@ export default function NotificationScreen() {
     clearNotifications,
     unreadCount,
     markAsRead,
+    markAllRead,
     acknowledgeNew,
   } = useNotification();
   const lastFetchRef = useRef(0);
@@ -72,6 +73,14 @@ export default function NotificationScreen() {
       setRefreshing(false);
     }
   }, [fetchNotifications]);
+
+  const handleMarkAllRead = useCallback(async () => {
+    try {
+      await markAllRead?.();
+    } catch (e) {
+      Alert.alert("Error", "Error occured.");
+    }
+  }, [markAllRead]);
 
   const data = useMemo(() => notifications, [notifications]);
 
@@ -210,6 +219,22 @@ export default function NotificationScreen() {
               <Text style={styles.badgeText}>{unreadCount}</Text>
             </View>
           )}
+
+          {/* MARK ALL READ */}
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert("Mark all read", "Mark all as read?", [
+                { text: "No", style: "cancel" },
+                { text: "Yes", onPress: handleMarkAllRead },
+              ])
+            }
+            disabled={unreadCount === 0}
+            style={{ marginLeft: 8, opacity: unreadCount === 0 ? 0.4 : 1 }}
+          >
+            <Ionicons name="checkmark-done-outline" size={24} color="#0f172a" />
+          </TouchableOpacity>
+
+          {/* CLEAR ALL */}
           <TouchableOpacity
             onPress={clearNotifications}
             style={{ marginLeft: 8 }}

@@ -17,9 +17,12 @@ const NotificationContext = createContext();
 
 // ---------------- Helpers ----------------
 
-const READ_KEY = "notif_read_map";
-const ACK_KEY = "notif_ack_ts";
+const READ_KEY_BASE = "notif_read_map";
+const ACK_KEY_BASE = "notif_ack_ts";
 const KEY_USER = "user";
+
+const readKeyFor = (uid) => (uid ? `${READ_KEY_BASE}:${uid}` : READ_KEY_BASE);
+const ackKeyFor = (uid) => (uid ? `${ACK_KEY_BASE}:${uid}` : ACK_KEY_BASE);
 
 async function getUser() {
   const raw = await AsyncStorage.getItem(KEY_USER);
@@ -182,13 +185,23 @@ export function NotificationProvider({ children }) {
   useEffect(() => {
     (async () => {
       try {
-        const mapStr = await AsyncStorage.getItem(READ_KEY);
-        if (mapStr) setReadMap(JSON.parse(mapStr));
-      } catch {}
+        const uid = await getUserId();
 
-      try {
-        const ackStr = await AsyncStorage.getItem(ACK_KEY);
-        if (ackStr) setLastAckTs(parseInt(ackStr, 10) || 0);
+        // READ MAP
+        try {
+          const mapStr = await AsyncStorage.getItem(readKeyFor(uid));
+          const map = mapStr ? JSON.parse(mapStr) : {};
+          setReadMap(map);
+          readMapRef.current = map;
+        } catch {}
+
+        // ACK TS
+        try {
+          const ackStr = await AsyncStorage.getItem(ackKeyFor(uid));
+          const ack = ackStr ? parseInt(ackStr, 10) || 0 : 0;
+          setLastAckTs(ack);
+          lastAckTsRef.current = ack;
+        } catch {}
       } catch {}
     })();
   }, []);
@@ -211,6 +224,36 @@ export function NotificationProvider({ children }) {
 
       if (currentUidRef.current && currentUidRef.current !== uid) {
         setNotifications([]);
+
+        try {
+          const mapStr = await AsyncStorage.getItem(readKeyFor(uid));
+          const map = mapStr ? JSON.parse(mapStr) : {};
+          setReadMap(map);
+          readMapRef.current = map;
+        } catch {}
+
+        try {
+          const ackStr = await AsyncStorage.getItem(ackKeyFor(uid));
+          const ack = ackStr ? parseInt(ackStr, 10) || 0 : 0;
+          setLastAckTs(ack);
+          lastAckTsRef.current = ack;
+        } catch {}
+      }
+      if (!lastAckTsRef.current) {
+        try {
+          const ackStr = await AsyncStorage.getItem(ackKeyFor(uid));
+          const ack = ackStr ? parseInt(ackStr, 10) || 0 : 0;
+          setLastAckTs(ack);
+          lastAckTsRef.current = ack;
+        } catch {}
+      }
+      if (!readMapRef.current || Object.keys(readMapRef.current).length === 0) {
+        try {
+          const mapStr = await AsyncStorage.getItem(readKeyFor(uid));
+          const map = mapStr ? JSON.parse(mapStr) : {};
+          setReadMap(map);
+          readMapRef.current = map;
+        } catch {}
       }
       currentUidRef.current = uid;
 
@@ -312,10 +355,7 @@ export function NotificationProvider({ children }) {
     const created = new Date(n.timestamp).getTime() || Date.now();
 
     setNotifications((prev) => {
-      const next = [
-        { ...n, read },
-        ...prev.filter((x) => x.userId === uid || x.local),
-      ];
+      const next = [{ ...n, read }, ...prev.filter((x) => x.userId === uid)];
       recalcUnread(next);
 
       if (created > (lastAckTsRef.current || 0)) setHasNew(true);
@@ -325,43 +365,58 @@ export function NotificationProvider({ children }) {
   }, []);
 
   const markAllRead = useCallback(async () => {
+    let snapshot = [];
+
     setNotifications((prev) => {
       const next = prev.map((n) => ({ ...n, read: true }));
+      snapshot = next;
       recalcUnread(next);
       return next;
     });
-    const nextMap = Object.fromEntries(notifications.map((n) => [n.id, true]));
-    setReadMap(nextMap);
+
+    const allMap = Object.fromEntries(snapshot.map((n) => [n.id, true]));
+    setReadMap(allMap);
 
     try {
-      await AsyncStorage.setItem(READ_KEY, JSON.stringify(nextMap));
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(readKeyFor(uid), JSON.stringify(allMap));
     } catch {}
-  }, [notifications]);
+  }, []);
 
-  const markAsRead = useCallback(
-    async (id) => {
-      setNotifications((prev) => {
-        const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
-        recalcUnread(next);
-        return next;
-      });
+  const markAsRead = useCallback(async (id) => {
+    if (!id) return;
 
-      const nextMap = { ...readMap, [id]: true };
-      setReadMap(nextMap);
-      try {
-        await AsyncStorage.setItem(READ_KEY, JSON.stringify(nextMap));
-      } catch {}
-    },
-    [readMap]
-  );
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+      recalcUnread(next);
+      return next;
+    });
+
+    let updatedMap;
+    setReadMap((prev) => {
+      updatedMap = { ...(prev || {}), [id]: true };
+      return updatedMap;
+    });
+
+    try {
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(readKeyFor(uid), JSON.stringify(updatedMap));
+    } catch {}
+  }, []);
 
   const acknowledgeNew = useCallback(async () => {
-    setHasNew(false);
     const now = Date.now();
+
+    setHasNew(false);
     setLastAckTs(now);
+    lastAckTsRef.current = now;
+
     try {
-      await AsyncStorage.setItem(ACK_KEY, String(now));
-    } catch {}
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(ackKeyFor(uid), String(now));
+    } catch (e) {
+      // swallow
+    }
   }, []);
 
   // Signalr konekcija
