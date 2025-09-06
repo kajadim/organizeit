@@ -1,7 +1,15 @@
 import "react-native-gesture-handler";
-import React, { useEffect, useState } from "react";
-import { View, ActivityIndicator } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  View,
+  ActivityIndicator,
+  AppState,
+  DeviceEventEmitter,
+} from "react-native";
+import {
+  NavigationContainer,
+  createNavigationContainerRef,
+} from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jwtDecode } from "jwt-decode";
@@ -28,50 +36,180 @@ import { NotificationProvider } from "./contexts/NotificationContext";
 
 const Stack = createNativeStackNavigator();
 
+export const navigationRef = createNavigationContainerRef();
+
 export default function App() {
   const [initialRoute, setInitialRoute] = useState(null);
 
-  useEffect(() => {
-    const checkToken = async () => {
-      try {
-        const saved = await AsyncStorage.getItem("user");
-        if (!saved) {
-          setInitialRoute("Login");
-          return;
-        }
+  // Ref-ovi za tajmere i AppState
+  const logoutTimerRef = useRef(null);
+  const pollRef = useRef(null);
+  const appStateRef = useRef(AppState.currentState);
+  const isAuthedRef = useRef(false);
 
-        const userObj = JSON.parse(saved);
+  const clearTimers = () => {
+    if (logoutTimerRef.current) {
+      clearTimeout(logoutTimerRef.current);
+      logoutTimerRef.current = null;
+    }
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
 
-        const token =
-          userObj?.token ?? userObj?.data?.token ?? userObj?.accessToken;
+  const logout = async (reason = "expired") => {
+    console.log(`[AutoLogout] Performing logout. reason=${reason}`);
+    isAuthedRef.current = false;
+    try {
+      await AsyncStorage.removeItem("user");
+    } catch {}
+    clearTimers();
 
-        if (!token) {
-          await AsyncStorage.removeItem("user");
-          setInitialRoute("Login");
-          return;
-        }
-
-        const { exp } = jwtDecode(token) || {};
-        console.log(">>> Token exp:", exp);
-
-        const nowSec = Math.floor(Date.now() / 1000);
-        console.log(">>> Current time:", nowSec);
-
-        if (exp && exp > nowSec) {
-          console.log(">>> Token VALID, sve radi i prebacuje na Home");
-          setInitialRoute("Home");
-        } else {
-          console.log(">>> Token EXPIRED, go to Login");
-          await AsyncStorage.removeItem("user");
-          setInitialRoute("Login");
-        }
-      } catch (e) {
-        console.log(">>> Error decoding token:", e);
-        setInitialRoute("Login");
+    if (navigationRef.isReady()) {
+      const r = navigationRef.getCurrentRoute();
+      if (!r || r.name !== "Login") {
+        navigationRef.reset({
+          index: 0,
+          routes: [{ name: "Login", params: { reason } }],
+        });
       }
-    };
+    }
+    setInitialRoute("Login");
+  };
 
-    checkToken();
+  const getStoredTokenExp = async () => {
+    const saved = await AsyncStorage.getItem("user");
+    if (!saved) return null;
+    const userObj = JSON.parse(saved);
+    const token =
+      userObj?.token ?? userObj?.data?.token ?? userObj?.accessToken;
+    if (!token) return null;
+
+    try {
+      const decoded = jwtDecode(token) || {};
+      if (typeof decoded.exp === "number") {
+        console.log(
+          "[AutoLogout] Decoded exp:",
+          decoded.exp,
+          "=>",
+          new Date(decoded.exp * 1000).toISOString()
+        );
+        return decoded.exp; // exp u sekundama
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const scheduleAutoLogout = (expSec) => {
+    if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
+
+    const nowMs = Date.now();
+    const targetMs = expSec * 1000;
+    const msUntilExp = Math.max(0, targetMs - nowMs);
+
+    console.log(
+      `[AutoLogout] Scheduling timeout in ${msUntilExp}ms ` +
+        `(fires at ${new Date(targetMs).toISOString()})`
+    );
+
+    logoutTimerRef.current = setTimeout(() => {
+      const firedAt = Date.now();
+      const drift = firedAt - targetMs;
+      console.log(
+        `[AutoLogout] TIMEOUT FIRED at ${new Date(firedAt).toISOString()} ` +
+          `(expected ${new Date(
+            targetMs
+          ).toISOString()}, drift=${drift}ms, appState=${
+            AppState.currentState
+          })`
+      );
+      logout("expired");
+    }, msUntilExp);
+  };
+
+  const checkAndSchedule = async () => {
+    try {
+      const exp = await getStoredTokenExp();
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      if (!exp) {
+        console.log(
+          "[AutoLogout] No token/exp — staying on Login if already there"
+        );
+        isAuthedRef.current = false;
+        return false;
+      }
+      if (exp <= nowSec) {
+        console.log("[AutoLogout] Token already expired");
+        if (isAuthedRef.current) {
+          await logout("expired");
+        }
+        isAuthedRef.current = false;
+        return false;
+      }
+
+      console.log(
+        `[AutoLogout] Token valid. secondsLeft=${
+          exp - nowSec
+        } (exp=${exp}, now=${nowSec})`
+      );
+      isAuthedRef.current = true;
+      scheduleAutoLogout(exp);
+      return true;
+    } catch (e) {
+      console.log(">>> Greška pri proveri tokena:", e);
+      if (isAuthedRef.current) await logout("no-token");
+      isAuthedRef.current = false;
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    (async () => {
+      const ok = await checkAndSchedule();
+      setInitialRoute(ok ? "Home" : "Login");
+    })();
+
+    const onLogin = DeviceEventEmitter.addListener("auth:login", () => {
+      console.log(
+        "[AutoLogout] Received auth:login — scheduling based on fresh token"
+      );
+      checkAndSchedule();
+    });
+
+    const onLogout = DeviceEventEmitter.addListener("auth:logout", () => {
+      console.log("[AutoLogout] Received auth:logout — performing logout");
+      logout("manual");
+    });
+
+    const sub = AppState.addEventListener("change", (next) => {
+      if (
+        appStateRef.current.match(/inactive|background/) &&
+        next === "active"
+      ) {
+        console.log("[AutoLogout] App came to foreground — re-check schedule");
+        checkAndSchedule();
+      }
+      appStateRef.current = next;
+    });
+
+    pollRef.current = setInterval(() => {
+      if (!isAuthedRef.current) {
+        return;
+      }
+      console.log("[AutoLogout] Periodic check (60s)...");
+      checkAndSchedule();
+    }, 60_000);
+
+    return () => {
+      sub.remove();
+      clearTimers();
+      onLogin.remove();
+      onLogout.remove();
+    };
   }, []);
 
   if (!initialRoute) {
@@ -85,7 +223,7 @@ export default function App() {
   return (
     <LoaderProvider>
       <NotificationProvider>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <Stack.Navigator
             initialRouteName={initialRoute}
             screenOptions={{ headerShown: false }}

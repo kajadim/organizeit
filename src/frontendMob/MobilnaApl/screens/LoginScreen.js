@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  DeviceEventEmitter,
 } from "react-native";
 import { API_URL } from "@env";
 //import Constants from "expo-constants";
@@ -48,6 +49,7 @@ export default function LoginScreen({ navigation }) {
         await AsyncStorage.setItem("user", JSON.stringify(userObj));
 
         await fetchNotifications();
+        DeviceEventEmitter.emit("auth:login");
 
         setTimeout(() => {
           setMessage("");

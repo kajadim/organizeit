@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  DeviceEventEmitter,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -76,6 +77,7 @@ const RegisterScreen = ({ navigation }) => {
       if (response.ok) {
         const user = await response.json();
         await AsyncStorage.setItem("user", JSON.stringify(user));
+        DeviceEventEmitter.emit("auth:login");
 
         setTimeout(() => {
           navigation.reset({ index: 0, routes: [{ name: "Home" }] });
