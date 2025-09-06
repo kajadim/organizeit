@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import axios from "axios";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "@env";
 //import Constants from "expo-constants";
 //const { API_URL } = Constants.expoConfig.extra;
@@ -33,6 +35,16 @@ const API_SUBS_BY_EVENT = (id) => `${API_URL}/subevent/by-event/${id}`;
 const API_SUPPLIER = (id) => `${API_URL}/suppliers/${id}`;
 
 // Helpers
+async function getToken() {
+  try {
+    const raw = await AsyncStorage.getItem("user");
+    if (!raw) return null;
+    const u = JSON.parse(raw);
+    return u?.token ?? u?.accessToken ?? u?.data?.token ?? null;
+  } catch {
+    return null;
+  }
+}
 function toDate(dateStr, timeStr) {
   if (!dateStr) return null;
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -87,19 +99,19 @@ function subSliceTimeText(slice) {
   }
   if (slice._isFirst) return `Start • ${fmtTime(slice._start)}`;
   if (slice._isLast) return `End • ${fmtTime(slice._end)}`;
-  return ""; // middle day: bez vremena
+  return "";
 }
 
 export default function TimetableScreen({ route, navigation }) {
-  const { eventId } = route.params;
+  const eventId = route?.params?.eventId;
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
   const [items, setItems] = useState([]); // RES
   const [subs, setSubs] = useState([]); // SUB headers (daily-sliced)
 
-  // FILTERI (aktivni čipovi u legendi)
-  // keys: 'main' (Main stage resource), 'sub' (Subevent headers), 'resSub' (Resources inside subevents)
+  // FILTERI
   const [activeFilters, setActiveFilters] = useState(new Set());
 
   const toggleFilter = (key) => {
@@ -112,108 +124,139 @@ export default function TimetableScreen({ route, navigation }) {
   };
   const resetFilters = () => setActiveFilters(new Set());
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [resR, resS] = await Promise.all([
-        axios.get(API_RES_BY_EVENT(eventId)),
-        axios.get(API_SUBS_BY_EVENT(eventId)),
-      ]);
+  const fetchAll = useCallback(
+    async (signal) => {
+      if (!eventId) {
+        setError("Missing event id.");
+        setItems([]);
+        setSubs([]);
+        setLoading(false);
+        return;
+      }
+      try {
+        setError("");
+        setLoading(true);
 
-      const resources = Array.isArray(resR.data) ? resR.data : [];
-      const subevents = Array.isArray(resS.data) ? resS.data : [];
+        const token = await getToken();
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const subMap = new Map(
-        subevents.map((s) => [s.id || s._id, s.name || "Subevent"])
-      );
+        const [resR, resS] = await Promise.all([
+          axios.get(API_RES_BY_EVENT(eventId), { headers, signal }),
+          axios.get(API_SUBS_BY_EVENT(eventId), { headers, signal }),
+        ]);
 
-      // supplier imena
-      const supIds = [
-        ...new Set(resources.map((r) => r.supplierId).filter(Boolean)),
-      ];
-      const supPairs = await Promise.all(
-        supIds.map((id) =>
-          axios
-            .get(API_SUPPLIER(id))
-            .then((r) => [id, r.data?.name ?? null])
-            .catch(() => [id, null])
-        )
-      );
-      const supMap = new Map(supPairs);
+        const resources = Array.isArray(resR.data)
+          ? resR.data
+          : resR.data?.data || [];
+        const subevents = Array.isArray(resS.data)
+          ? resS.data
+          : resS.data?.data || [];
 
-      // RES (main + sub)
-      const enriched = resources
-        .map((r) => ({
-          ...r,
-          _type: "RES",
-          _start: toDate(r.dateFrom, r.timeFrom),
-          _end: toDate(r.dateTo ?? r.dateFrom, r.timeTo),
-          _dayKey: r.dateFrom,
-          _subName: r.subeventId
-            ? subMap.get(r.subeventId) || "Subevent"
-            : null,
-          _supName: r.supplierId ? supMap.get(r.supplierId) || null : null,
-          _isSub: !!r.subeventId, // true -> u subeventu, false -> MAIN STAGE
-        }))
-        .filter((x) => x._start)
-        .sort((a, b) => a._start - b._start);
-
-      // SUB — podela po danima sa flagovima
-      const subHeaders = subevents.flatMap((s) => {
-        const sStart = toDate(
-          s.dateFrom || s.startDate,
-          s.timeFrom || s.startTime
+        const subMap = new Map(
+          subevents.map((s) => [s.id || s._id, s.name || "Subevent"])
         );
-        const sEnd = toDate(s.dateTo || s.endDate, s.timeTo || s.endTime);
-        const parts = splitSubeventByDays(sStart, sEnd);
-        return parts.map((p) => ({
-          _type: "SUB",
-          id: `sub-${s.id || s._id}-${p._dayKey}`,
-          subId: s.id || s._id,
-          name: s.name || "Subevent",
-          _start: p._start,
-          _end: p._end,
-          _dayKey: p._dayKey,
-          _isFirst: p._isFirst,
-          _isLast: p._isLast,
-          _isMiddle: p._isMiddle,
-        }));
-      });
 
-      setItems(enriched);
-      setSubs(subHeaders);
-    } finally {
-      setLoading(false);
-    }
-  }, [eventId]);
+        // supplier imena
+        const supIds = [
+          ...new Set(resources.map((r) => r.supplierId).filter(Boolean)),
+        ];
+        const supPairs = await Promise.all(
+          supIds.map((id) =>
+            axios
+              .get(API_SUPPLIER(id), { headers, signal })
+              .then((r) => [id, r.data?.name ?? null])
+              .catch(() => [id, null])
+          )
+        );
+        const supMap = new Map(supPairs);
+
+        // RES (main + sub)
+        const enriched = resources
+          .map((r) => ({
+            ...r,
+            _type: "RES",
+            _start: toDate(r.dateFrom, r.timeFrom),
+            _end: toDate(r.dateTo ?? r.dateFrom, r.timeTo),
+            _dayKey: r.dateFrom,
+            _subName: r.subeventId
+              ? subMap.get(r.subeventId) || "Subevent"
+              : null,
+            _supName: r.supplierId ? supMap.get(r.supplierId) || null : null,
+            _isSub: !!r.subeventId,
+          }))
+          .filter((x) => x._start)
+          .sort((a, b) => a._start - b._start);
+
+        // SUB — podela po danima sa flagovima
+        const subHeaders = subevents.flatMap((s) => {
+          const sStart = toDate(
+            s.dateFrom || s.startDate,
+            s.timeFrom || s.startTime
+          );
+          const sEnd = toDate(s.dateTo || s.endDate, s.timeTo || s.endTime);
+          const parts = splitSubeventByDays(sStart, sEnd);
+          return parts.map((p) => ({
+            _type: "SUB",
+            id: `sub-${s.id || s._id}-${p._dayKey}`,
+            subId: s.id || s._id,
+            name: s.name || "Subevent",
+            _start: p._start,
+            _end: p._end,
+            _dayKey: p._dayKey,
+            _isFirst: p._isFirst,
+            _isLast: p._isLast,
+            _isMiddle: p._isMiddle,
+          }));
+        });
+
+        setItems(enriched);
+        setSubs(subHeaders);
+      } catch (err) {
+        if (axios.isCancel(err)) return;
+        console.log(
+          "[Timetable] fetch error:",
+          err?.response?.status,
+          err?.message
+        );
+        setError("Could not load timetable. Pull to refresh or try again.");
+        setItems([]);
+        setSubs([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [eventId]
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      fetchAll(controller.signal);
+      return () => controller.abort();
+    }, [fetchAll])
+  );
 
   useEffect(() => {
-    fetchAll();
+    const controller = new AbortController();
+    fetchAll(controller.signal);
+    return () => controller.abort();
   }, [fetchAll]);
 
   // Primena filtera
   const filtered = useMemo(() => {
     const noFilters = activeFilters.size === 0;
-    if (noFilters) {
-      return { items, subs };
-    }
+    if (noFilters) return { items, subs };
 
     const showMain = activeFilters.has("main");
-    const showSubHdr = activeFilters.has("sub") || activeFilters.has("resSub"); // resSub uvek povlači i subevent header-e
+    const showSubHdr = activeFilters.has("sub") || activeFilters.has("resSub");
     const showResSub = activeFilters.has("resSub");
 
     let outItems = [];
     let outSubs = [];
 
-    if (showMain) {
-      outItems = outItems.concat(items.filter((x) => !x._isSub)); // samo main stage resursi
-    }
-    if (showResSub) {
-      outItems = outItems.concat(items.filter((x) => x._isSub)); // resursi unutar subeventa
-    }
-    if (showSubHdr) {
-      outSubs = subs; // prikaži sve subevent header-e po danima
-    }
+    if (showMain) outItems = outItems.concat(items.filter((x) => !x._isSub));
+    if (showResSub) outItems = outItems.concat(items.filter((x) => x._isSub));
+    if (showSubHdr) outSubs = subs;
 
     return { items: outItems, subs: outSubs };
   }, [activeFilters, items, subs]);
@@ -239,7 +282,7 @@ export default function TimetableScreen({ route, navigation }) {
           const dt = (a._start?.getTime() ?? 0) - (b._start?.getTime() ?? 0);
           if (dt !== 0) return dt;
           if (a._type === b._type) return 0;
-          return a._type === "SUB" ? -1 : 1; // SUB pre RES na istom vremenu
+          return a._type === "SUB" ? -1 : 1; // SUB pre RES
         }),
       }));
   }, [filtered]);
@@ -247,7 +290,8 @@ export default function TimetableScreen({ route, navigation }) {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await fetchAll();
+      const controller = new AbortController();
+      await fetchAll(controller.signal);
     } finally {
       setRefreshing(false);
     }
@@ -277,6 +321,19 @@ export default function TimetableScreen({ route, navigation }) {
           <Text style={s.resetTxt}>Reset</Text>
         </TouchableOpacity>
       </View>
+
+      {error ? (
+        <Text
+          style={{
+            color: "#b91c1c",
+            fontWeight: "600",
+            textAlign: "center",
+            marginTop: 8,
+          }}
+        >
+          {error}
+        </Text>
+      ) : null}
 
       <SectionList
         sections={sections}
@@ -493,9 +550,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
-  legendChipActive: {
-    borderColor: "#111827",
-  },
+  legendChipActive: { borderColor: "#111827" },
   legendDot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
   legendText: { fontSize: 12, color: "#111827", fontWeight: "600" },
   legendTextActive: { textDecorationLine: "underline" },

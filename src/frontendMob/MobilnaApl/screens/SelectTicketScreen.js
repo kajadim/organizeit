@@ -116,13 +116,23 @@ export default function BuyTicketScreen() {
             style={styles.backBtn}
             onPress={() => {
               const id = event?.id ?? event?._id;
+              const fromScreen = route.params?.fromScreen;
+
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+                return;
+              }
+
+              if (fromScreen) {
+                navigation.replace(fromScreen, id ? { id, event } : { event });
+                return;
+              }
+
               if (id) {
                 navigation.replace("EventDetails", { id });
-              } else if (navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+                return;
               }
+              navigation.reset({ index: 0, routes: [{ name: "Home" }] });
             }}
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -164,6 +174,7 @@ export default function BuyTicketScreen() {
                 onSelect: (selected) => setCards(selected),
                 selectedResources: resources,
                 event,
+                fromScreen: route.params?.fromScreen,
               })
             }
           >
@@ -191,6 +202,7 @@ export default function BuyTicketScreen() {
             eventId: event.id,
             selectedResources: resources,
             selectedCards: cards,
+            fromScreen: route.params?.fromScreen,
           })
         }
       >

@@ -39,7 +39,7 @@ export default function EventDetailsScreen() {
         setFetchingEvent(true);
         setLoadError(null);
         const res = await fetch(`${API_URL_EVENTS}/${id}`);
-        if (!res.ok) throw new Error("Ne postoji event");
+        if (!res.ok) throw new Error("Event does not exist");
         const data = await res.json();
         setEvent(data);
         setLoadError(null);
@@ -60,7 +60,7 @@ export default function EventDetailsScreen() {
     const fetchOrganizer = async () => {
       try {
         const res = await fetch(`${API_URL}/organizers/${event.organizerId}`);
-        if (!res.ok) throw new Error("Ne postoji organizer");
+        if (!res.ok) throw new Error("No organizer");
         const data = await res.json();
         setOrganizer(data);
       } catch (e) {
@@ -205,7 +205,12 @@ export default function EventDetailsScreen() {
       </View>
       <TouchableOpacity
         style={styles.attendBtn}
-        onPress={() => navigation.navigate("SelectTicket", { event })}
+        onPress={() =>
+          navigation.navigate("SelectTicket", {
+            event,
+            fromScreen: "EventDetails",
+          })
+        }
         activeOpacity={0.88}
       >
         <Text style={styles.attendTxt}>ATTEND</Text>

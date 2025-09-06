@@ -20,7 +20,7 @@ namespace backend_obe_ap.Controllers
             _userService = userService;
         }
 
-        [Authorize(Roles = "organizer")]
+        [Authorize(Roles = "organizer,customer,supplier")]
         [HttpGet("by-event/{eventId}")]
         public async Task<IActionResult> GetByEventId(string eventId)
         {

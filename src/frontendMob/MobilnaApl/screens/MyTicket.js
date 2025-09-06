@@ -80,7 +80,7 @@ export default function TicketTypeScreen({ route, navigation }) {
 
         setTickets(detailedTickets);
       } catch (err) {
-        console.log("Greška pri učitavanju:", err?.message || err);
+        console.log("Error while loading: ", err?.message || err);
         setTickets([]);
       } finally {
         setLoading(false);
@@ -161,7 +161,10 @@ export default function TicketTypeScreen({ route, navigation }) {
         disabled={!event || eventStarted}
         onPress={() => {
           if (eventStarted) return;
-          navigation.navigate("SelectTicket", { event });
+          navigation.navigate("SelectTicket", {
+            event,
+            fromScreen: "MyTicket",
+          });
         }}
       >
         <Text style={styles.ctaTxt}>
