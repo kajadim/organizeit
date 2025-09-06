@@ -217,12 +217,9 @@ export default function GoToCartScreen() {
       } else if (status === 401) {
         setError("Your session has expired. Please sign in again.");
       } else if (status === 400) {
-        // Back-end vraća:
-        //  - "Invalid request data."
-        //  - "Kupovina nije uspela. Proverite stanje karata, resursa ili balansa."
         const mapped = /Invalid request data/i.test(serverMessage)
           ? "Invalid request data."
-          : /Kupovina nije uspela/i.test(serverMessage)
+          : /Error/i.test(serverMessage)
           ? "Purchase failed. Check ticket/resource availability or your balance."
           : serverMessage || "Bad request.";
         setError(mapped);

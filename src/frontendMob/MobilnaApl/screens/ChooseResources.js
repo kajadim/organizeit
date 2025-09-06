@@ -226,9 +226,7 @@ export default function ChooseResourcesScreen() {
             setSubevents({});
           }
         } else {
-          console.log(
-            "[ChooseResources] nijedan resource nema subeventId → preskačem fetch subeventova"
-          );
+          //console.log( "[ChooseResources] nijedan resource nema subeventId → preskačem fetch subeventova");
           setSubevents({});
         }
       } catch (err) {

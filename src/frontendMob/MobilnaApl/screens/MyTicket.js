@@ -80,7 +80,7 @@ export default function TicketTypeScreen({ route, navigation }) {
 
         setTickets(detailedTickets);
       } catch (err) {
-        console.log("Greška pri učitavanju:", err?.message || err);
+        console.log("Error while loading: ", err?.message || err);
         setTickets([]);
       } finally {
         setLoading(false);
