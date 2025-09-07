@@ -21,6 +21,17 @@ function getSupplierNameForResource(supplierId, suppliers) {
   const found = suppliers.find(s => s.supplierId === supplierId || s.id === supplierId);
   return found ? found.name : "-";
 }
+const rid = (r) => r.reservationId || r.ReservationId || r._id || r.id || r.Id;
+
+const withSold = (listBySubevent, soldMap) =>
+  (listBySubevent || []).map(r => {
+    const id = rid(r);
+    return {
+      ...r,
+      reservationId: id,
+      sold: soldMap.get(id) ?? r.sold ?? r.Sold ?? 0, // prioritet iz /event
+    };
+  });
 
 export default function ManageSubeventResourcePage() {
   const { orgId, eventId, subeventId } = useParams();
@@ -58,21 +69,24 @@ export default function ManageSubeventResourcePage() {
     async function fetchAll() {
       setLoading(true);
       try {
-        const [evtRes, subRes, supRes, resRes] = await Promise.all([
-          api.get(`/events/${eventId}`),                              // parent event -> za status/lock
-          api.get(`/subevent/${subeventId}`),                         // detalji subeventa
+        const [evtRes, subRes, supRes, subeventRes, eventRes] = await Promise.all([
+          api.get(`/events/${eventId}`),                              
+          api.get(`/subevent/${subeventId}`),                        
           api.get(`/resourcereservation/suppliers-with-available-resources`),
-          api.get(`/resourcereservation/by-subevent/${subeventId}`)
+          api.get(`/resourcereservation/by-subevent/${subeventId}`),  
+          api.get(`/resourcereservation/event/${eventId}`),           
         ]);
+
         setParentEvent(evtRes.data);
         setSubevent(subRes.data);
         setSuppliers(supRes.data);
-        setResources(
-          resRes.data.map(r => ({
-            ...r,
-            reservationId: r.reservationId || r.ReservationId || r._id || r.id
-          }))
+
+        
+        const soldMap = new Map(
+          (eventRes.data || []).map(r => [rid(r), r.sold ?? r.Sold ?? 0])
         );
+
+        setResources(withSold(subeventRes.data, soldMap));
       } catch (err) {
         console.error(err);
       }
@@ -105,15 +119,14 @@ export default function ManageSubeventResourcePage() {
         price
       });
       setShowAddResource(false);
-      const [supplierRes, resRes] = await Promise.all([
+      const [supplierRes, subeventRes, resRes] = await Promise.all([
         api.get(`/resourcereservation/suppliers-with-available-resources`),
-        api.get(`/resourcereservation/by-subevent/${subeventId}`)
+        api.get(`/resourcereservation/by-subevent/${subeventId}`),
+        api.get(`/resourcereservation/event/${eventId}`)
       ]);
       setSuppliers(supplierRes.data);
-      setResources(resRes.data.map(r => ({
-        ...r,
-        reservationId: r.reservationId || r.ReservationId || r._id || r.id
-      })));
+      const soldMap = new Map((eventRes.data || []).map(r => [rid(r), r.sold ?? r.Sold ?? 0]));
+      setResources(withSold(subeventRes.data, soldMap));
     } catch (err) {
       alert(err.response?.data?.title || "Failed to reserve resource.");
     }
@@ -125,7 +138,7 @@ export default function ManageSubeventResourcePage() {
       Location: updated.location,
       Latitude: updated.latitude,
       Longitude: updated.longitude,
-      Amount: updated.amount,
+      Sold: updated.sold,
       DateFrom: updated.dateFrom,
       DateTo: updated.dateTo,
       TimeFrom: updated.timeFrom,
@@ -133,11 +146,12 @@ export default function ManageSubeventResourcePage() {
       SubeventId: updated.subeventId,
     });
     setEditResource(null);
-    const res = await api.get(`/resourcereservation/by-subevent/${subeventId}`);
-    setResources(res.data.map(r => ({
-      ...r,
-      reservationId: r.reservationId || r.ReservationId || r._id || r.id
-    })));
+    const [subeventRes, eventRes] = await Promise.all([
+      api.get(`/resourcereservation/by-subevent/${subeventId}`),
+      api.get(`/resourcereservation/event/${eventId}`),
+    ]);
+    const soldMap = new Map((eventRes.data || []).map(r => [rid(r), r.sold ?? r.Sold ?? 0]));
+    setResources(withSold(subeventRes.data, soldMap));
   }
 
   const handleAskDelete = async (r) => {
@@ -152,11 +166,12 @@ export default function ManageSubeventResourcePage() {
 
   async function handleDeleteResource(r) {
     await api.delete(`/resourcereservation/${r.reservationId}`);
-    const res = await api.get(`/resourcereservation/by-subevent/${subeventId}`);
-    setResources(res.data.map(r => ({
-      ...r,
-      reservationId: r.reservationId || r.ReservationId || r._id || r.id
-    })));
+    const [subeventRes, eventRes] = await Promise.all([
+      api.get(`/resourcereservation/by-subevent/${subeventId}`),
+      api.get(`/resourcereservation/event/${eventId}`),
+    ]);
+    const soldMap = new Map((eventRes.data || []).map(r => [rid(r), r.sold ?? r.Sold ?? 0]));
+    setResources(withSold(subeventRes.data, soldMap));
   }
 
   if (loading) return <Loader />;
