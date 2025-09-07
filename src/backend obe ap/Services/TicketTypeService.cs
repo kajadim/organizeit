@@ -151,19 +151,13 @@ namespace backend_obe_ap.Services
 
             try
             {
-                var tickets = await _ticketTypes.Find(t => t.EventId == eventId).ToListAsync();
-                if (!tickets.Any()) return false;
+                var filter = Builders<TicketType>.Filter.Eq(t => t.EventId, eventId);
+                var update = Builders<TicketType>.Update.Set(t => t.Sold, 0);
 
-                foreach (var t in tickets)
-                {
-                    var filter = Builders<TicketType>.Filter.Eq(x => x.Id, t.Id);
-                    var update = Builders<TicketType>.Update
-                        .Set(x => x.Sold, 0);
-
-                    await _ticketTypes.UpdateOneAsync(filter, update);
-                }
-
-                return true;
+                // Ažurira sve tikete tog eventa odjednom.
+                // Ako nema nijednog dokumenta, MatchedCount biće 0, ali je operacija i dalje acknowledged => vraćamo true.
+                var result = await _ticketTypes.UpdateManyAsync(filter, update);
+                return result.IsAcknowledged;
             }
             catch (Exception ex)
             {
