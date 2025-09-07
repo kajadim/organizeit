@@ -30,6 +30,8 @@ export default function ManageEventPage() {
   const { orgId, eventId } = useParams();
   const navigate = useNavigate();
 
+  const redirectToOrg = () => navigate(`/organizer/${orgId}`, { replace: true });
+
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get("tab");
   const savedTab = typeof window !== "undefined" ? localStorage.getItem(`eventTab:${eventId}`) : null;
@@ -126,6 +128,11 @@ export default function ManageEventPage() {
           setFreeEventAttendees(0);
         }
       } catch (err) {
+        const status = err?.response?.status;
+        if (status === 404 || status === 410) {
+          redirectToOrg();
+          return;
+        }
         setApiError("Failed to load data.");
       } finally {
         setLoading(false);
@@ -133,6 +140,41 @@ export default function ManageEventPage() {
     }
     fetchAll();
   }, [eventId]);
+  useEffect(() => {
+    const revalidateIfNeeded = async () => {
+      try {
+        
+        await api.get(`/events/${eventId}`);
+        
+      } catch (err) {
+        const status = err?.response?.status;
+        if (status === 404 || status === 410) {
+          redirectToOrg();
+        }
+      }
+    };
+
+    const onPageShow = (e) => {
+      if (e.persisted) {
+        
+        revalidateIfNeeded();
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        revalidateIfNeeded();
+      }
+    };
+
+  window.addEventListener("pageshow", onPageShow);
+  document.addEventListener("visibilitychange", onVisibility);
+  return () => {
+    window.removeEventListener("pageshow", onPageShow);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+}, [eventId, orgId, navigate]);
+
 
   useEffect(() => {
     if (event?.isFree && tab === "tickets") {

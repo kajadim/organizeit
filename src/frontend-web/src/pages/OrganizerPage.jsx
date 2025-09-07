@@ -126,6 +126,22 @@ export default function OrganizerPage() {
       (!filterEnd   || eventStart <= filterEnd)
     );
   }
+  
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const currentId = localStorage.getItem("userId");
+
+    
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    
+    if (currentId && id !== currentId) {
+      navigate(`/organizer/${currentId}`, { replace: true });
+    }
+  }, [id, navigate]);
 
   useEffect(() => {
     let cancelled = false;
