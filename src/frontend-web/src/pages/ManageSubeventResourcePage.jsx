@@ -119,7 +119,7 @@ export default function ManageSubeventResourcePage() {
         price
       });
       setShowAddResource(false);
-      const [supplierRes, subeventRes, resRes] = await Promise.all([
+      const [supplierRes, subeventRes, eventRes] = await Promise.all([
         api.get(`/resourcereservation/suppliers-with-available-resources`),
         api.get(`/resourcereservation/by-subevent/${subeventId}`),
         api.get(`/resourcereservation/event/${eventId}`)
