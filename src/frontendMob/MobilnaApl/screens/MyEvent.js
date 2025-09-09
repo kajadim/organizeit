@@ -19,6 +19,17 @@ import MapLeafletWeb from "./MapLeafletWeb";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
 
+async function getToken() {
+  try {
+    const raw = await AsyncStorage.getItem("user");
+    if (!raw) return null;
+    const u = JSON.parse(raw);
+    return u?.token ?? u?.accessToken ?? u?.data?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default function EventDetailsScreen() {
   const route = useRoute();
   const navigation = useNavigation();
@@ -45,18 +56,43 @@ export default function EventDetailsScreen() {
   }, [id]);
 
   useEffect(() => {
-    if (!event?.organizerId) return;
-    const fetchOrganizer = async () => {
+    if (!event) return;
+    (async () => {
       try {
-        const res = await fetch(`${API_URL}/organizers/${event.organizerId}`);
-        if (!res.ok) throw new Error("Ne postoji organizer");
+        const inlineName =
+          event?.organizer?.name ??
+          event?.organizerName ??
+          event?.createdBy?.name ??
+          null;
+        if (inlineName && !event?.organizerId) {
+          setOrganizer({ name: inlineName, source: "inline" });
+          return;
+        }
+
+        if (!event?.organizerId) return;
+
+        const token = await getToken();
+        const headers = {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
+        const url = `${API_URL}/organizers/${event.organizerId}`;
+        const res = await fetch(url, { headers });
+
+        if (res.status === 401 || res.status === 403) {
+          setOrganizer({ name: "Organizer", source: "forbidden" });
+          return;
+        }
+        if (!res.ok) {
+          setOrganizer(null);
+          return;
+        }
         const data = await res.json();
-        setOrganizer(data);
-      } catch (e) {
+        setOrganizer(Array.isArray(data) ? data[0] : data);
+      } catch {
         setOrganizer(null);
       }
-    };
-    fetchOrganizer();
+    })();
   }, [event]);
 
   const openInMaps = () => {

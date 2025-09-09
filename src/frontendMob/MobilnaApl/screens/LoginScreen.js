@@ -31,39 +31,76 @@ export default function LoginScreen({ navigation }) {
 
   const handleLogin = async () => {
     setMessage("");
+
     if (!email || !pwd) {
       setMessage("Please enter email and password.");
       setMsgColor("#ff3333");
       return;
     }
 
+    setLoading(true);
+
+    // 1) Login sa timeout-om
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), 12000); // 12s timeout
+
     try {
-      setLoading(true);
-      const response = await fetch(`${API_URL}/Auth/login`, {
+      const res = await fetch(`${API_URL}/Auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password: pwd }),
+        signal: controller.signal,
       });
+      clearTimeout(t);
 
-      if (response.ok) {
-        const userObj = await response.json();
-        await AsyncStorage.setItem("user", JSON.stringify(userObj));
-
-        await fetchNotifications();
-        DeviceEventEmitter.emit("auth:login");
-
-        setTimeout(() => {
-          setMessage("");
-          navigation.reset({ index: 0, routes: [{ name: "Home" }] });
-        }, 100);
-      } else {
-        const text = await response.text();
-        setMessage("Incorrect email or password.");
+      // Ako backend vraća tekst/JSON s opisom greške – iskoristi ga
+      if (!res.ok) {
+        let serverMsg = "Incorrect email or password.";
+        try {
+          const maybeJson = await res.json();
+          if (maybeJson?.message) serverMsg = maybeJson.message;
+        } catch {
+          // ako nije JSON, pokušaj kao text
+          try {
+            const txt = await res.text();
+            if (txt) serverMsg = txt;
+          } catch {}
+        }
         setMsgColor("#ff3333");
+        setMessage(serverMsg);
+        return;
       }
-    } catch (error) {
-      setMessage("Server connection error.");
+
+      // 2) Uspesan login: sačuvaj user-a
+      const userObj = await res.json();
+      await AsyncStorage.setItem("user", JSON.stringify(userObj));
+
+      // 3) Fire-and-forget post-login (ne blokira UI, ne ruši poruku)
+      (async () => {
+        try {
+          await fetchNotifications();
+        } catch (e) {
+          console.warn("fetchNotifications failed:", e);
+        }
+        try {
+          await restartHub?.();
+        } catch (e) {
+          console.warn("restartHub failed:", e);
+        }
+        DeviceEventEmitter.emit("auth:login");
+      })();
+
+      // 4) Navigacija odmah (bez setTimeout)
+      navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+    } catch (err) {
+      clearTimeout(t);
+      // Razlikuj abort vs. mrežnu grešku
+      const isAbort = err?.name === "AbortError";
       setMsgColor("#ff3333");
+      setMessage(
+        isAbort ? "Request timed out. Try again." : "Server connection error."
+      );
+      console.warn("Login error:", err);
     } finally {
       setLoading(false);
     }

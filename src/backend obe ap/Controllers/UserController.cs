@@ -64,9 +64,9 @@ namespace backend_obe_ap.Controllers
 
             var success = await _userService.BuyTicket(dto);
             if (!success)
-                return BadRequest("Kupovina nije uspela. Proverite stanje karata, resursa ili balansa.");
+                return BadRequest("Purchase failed. Please check your card, resource, or balance status.");
 
-            return Ok(new { message = "Kupovina uspela." });
+            return Ok(new { message = "Purchase successful." });
         }
 
         [Authorize(Roles = "customer")]

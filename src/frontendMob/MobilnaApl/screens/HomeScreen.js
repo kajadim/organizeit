@@ -26,14 +26,24 @@ import { useNotification } from "../contexts/NotificationContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const API_URL_EVENTS = `${API_URL}/Events`;
-const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
 const SCREEN_WIDTH = Dimensions.get("window").width;
+
+// Helper: napravi pun URL slike (radi i za "/uploads/..." i za apsolutne URL-ove)
+const buildImageUrl = (p) => {
+  if (!p) return null;
+  if (/^https?:\/\//i.test(p)) return p; // već je pun URL
+  const origin = API_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
+  const path = p.startsWith("/") ? p : `/${p}`;
+  return `${origin}${path}`;
+};
 
 const HomeScreen = () => {
   const navigation = useNavigation();
   const { setLoading } = useLoader();
+  const { hasNew, unreadCount } = useNotification();
+  const showBell = unreadCount > 0 || hasNew;
+
   const [events, setEvents] = useState([]);
-  const { hasNew } = useNotification();
   const [myEvents, setMyEvents] = useState([]);
   const myIds = useMemo(() => new Set(myEvents.map((e) => e.id)), [myEvents]);
 
@@ -44,7 +54,7 @@ const HomeScreen = () => {
   const [dateTo, setDateTo] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [datePickerType, setDatePickerType] = useState("from"); // ili "to"
+  const [datePickerType, setDatePickerType] = useState("from");
   const [search, setSearch] = useState("");
   const [menuVisible, setMenuVisible] = useState(false);
   const [filterVisible, setFilterVisible] = useState(false);
@@ -86,21 +96,16 @@ const HomeScreen = () => {
           return;
         }
 
-        // Povuci user podatke da vidiš na koje evente je prijavljen
         const uRes = await axios.get(`${API_URL}/User/${userId}`, { headers });
         const tickets = uRes?.data?.userTicket ?? [];
         const idSet = new Set(tickets.map((t) => t.eventId));
-
-        // filtriraj iz svih events samo one na koje je prijavljen
         setMyEvents(events.filter((ev) => idSet.has(ev.id)));
-      } catch (e) {
+      } catch {
         setMyEvents([]);
       }
     };
 
-    if (events.length > 0) {
-      loadMyEvents();
-    }
+    if (events.length > 0) loadMyEvents();
   }, [events]);
 
   useFocusEffect(
@@ -132,13 +137,10 @@ const HomeScreen = () => {
         const name = (u?.name || "").trim();
         const surnameRaw = (u?.surname || "").trim();
         const surname = surnameRaw && surnameRaw !== "-" ? surnameRaw : "";
-
         const full = [name, surname].filter(Boolean).join(" ").trim();
 
-        if (isMounted) {
-          setDisplayName(full || u?.email || "User");
-        }
-      } catch (e) {
+        if (isMounted) setDisplayName(full || u?.email || "User");
+      } catch {
         if (isMounted) setDisplayName("User");
       }
     };
@@ -171,43 +173,38 @@ const HomeScreen = () => {
     const typeSet = new Set(events.map((e) => e.type));
     return ["All", ...Array.from(typeSet)];
   }, [events]);
+
   const cities = useMemo(() => {
     const citySet = new Set(events.map((e) => e.location));
     return ["All", ...Array.from(citySet)];
   }, [events]);
+
   const onRefresh = async () => {
     setRefreshing(true);
     const start = Date.now();
 
     try {
       const res = await axios.get(API_URL_EVENTS);
-
-      //refresh traje
       const elapsed = Date.now() - start;
       const delay = Math.max(500 - elapsed, 0);
-
       setTimeout(() => {
-        setEvents(res.data); // ažurira evente TEK POSLE pola sekunde!
+        setEvents(res.data);
         setRefreshing(false);
       }, delay);
-    } catch (err) {
+    } catch {
       setRefreshing(false);
-      // opcionalno: pokaži grešku
     }
   };
 
   // FILTER LOGIKA
   const filteredEvents = useMemo(() => {
     let data = events;
-    // Filter tipovi (multi-select)
     if (selectedTypes.length > 0) {
       data = data.filter((e) => selectedTypes.includes(e.type));
     }
-    // Filter grad
     if (selectedCity !== "All") {
       data = data.filter((e) => e.location === selectedCity);
     }
-    // Filter opseg datuma (startDate u [dateFrom, dateTo])
     if (dateFrom || dateTo) {
       data = data.filter((e) => {
         if (!e.startDate) return false;
@@ -217,7 +214,6 @@ const HomeScreen = () => {
         return true;
       });
     }
-    // Search
     if (search.trim() !== "") {
       const s = search.trim().toLowerCase();
       data = data.filter(
@@ -230,7 +226,7 @@ const HomeScreen = () => {
     return data;
   }, [events, selectedTypes, selectedCity, dateFrom, dateTo, search]);
 
-  // RESETUJ FILTERE
+  // Reset/apply filtera
   const handleReset = () => {
     setSelectedTypes([]);
     setSelectedCity("All");
@@ -240,35 +236,27 @@ const HomeScreen = () => {
     setShowCityList(false);
     setFilterVisible(false);
   };
-
-  // PRIMENI FILTERE
   const handleApply = () => {
     setShowTypeList(false);
     setShowCityList(false);
     setFilterVisible(false);
   };
 
-  // --- DRAWER LOGIKA ---
+  // Drawer actions
   const handleSignOut = async () => {
-    setMenuVisible(false); // Zatvori meni
-    await AsyncStorage.clear(); // Obriši user podatke iz AsyncStorage
-    navigation.reset({
-      index: 0,
-      routes: [{ name: "Login" }],
-    });
+    setMenuVisible(false);
+    await AsyncStorage.clear();
+    navigation.reset({ index: 0, routes: [{ name: "Login" }] });
   };
-
   const handleMyProfile = () => {
     navigation.navigate("ProfileScreen");
   };
 
-  // --- Multi select helper za prikaz ---
-  function formatSelectedTypes() {
+  const formatSelectedTypes = () => {
     if (selectedTypes.length === 0) return "Choose type";
     return selectedTypes.join(", ");
-  }
+  };
 
-  // Vizuelni indikator da li je filter aktivan
   const isAnyFilterActive =
     selectedTypes.length > 0 ||
     selectedCity !== "All" ||
@@ -364,7 +352,7 @@ const HomeScreen = () => {
               </Text>
             </View>
 
-            {/* --- TYPE (MULTI SELECT) --- */}
+            {/* TYPE */}
             <Text style={styles.filterLabel}>Type</Text>
             <TouchableOpacity
               style={[styles.filterOption, { flexDirection: "row" }]}
@@ -402,10 +390,10 @@ const HomeScreen = () => {
                     <TouchableOpacity
                       key={type}
                       onPress={() => {
-                        setSelectedTypes((selectedTypes) =>
-                          selectedTypes.includes(type)
-                            ? selectedTypes.filter((t) => t !== type)
-                            : [...selectedTypes, type]
+                        setSelectedTypes((prev) =>
+                          prev.includes(type)
+                            ? prev.filter((t) => t !== type)
+                            : [...prev, type]
                         );
                       }}
                       style={[
@@ -448,7 +436,7 @@ const HomeScreen = () => {
               </View>
             )}
 
-            {/* --- CITY --- */}
+            {/* CITY */}
             <Text style={styles.filterLabel}>City</Text>
             <TouchableOpacity
               style={[styles.filterOption, { flexDirection: "row" }]}
@@ -511,7 +499,7 @@ const HomeScreen = () => {
               </View>
             )}
 
-            {/* --- DATE RANGE --- */}
+            {/* DATE RANGE */}
             <Text style={styles.filterLabel}>Date from</Text>
             <TouchableOpacity
               style={[styles.filterOption, { flexDirection: "row" }]}
@@ -568,7 +556,7 @@ const HomeScreen = () => {
               />
             )}
 
-            {/* --- Dugmad --- */}
+            {/* Dugmad */}
             <View style={styles.filterButtonRow}>
               <TouchableOpacity style={styles.resetBtn} onPress={handleReset}>
                 <Text style={{ color: "#564DFE", fontWeight: "bold" }}>
@@ -627,10 +615,9 @@ const HomeScreen = () => {
             <Feather
               name="bell"
               size={24}
-              color={hasNew ? "#F44E4E" : "#fff"}
-              style={hasNew && { fontWeight: "bold" }}
+              color={showBell ? "#F44E4E" : "#fff"}
             />
-            {hasNew && <View style={styles.bellDot} />}
+            {showBell && <View style={styles.bellDot} />}
           </TouchableOpacity>
         </View>
 
@@ -669,10 +656,10 @@ const HomeScreen = () => {
                 onPress={() => {
                   if (type === "All") setSelectedTypes([]);
                   else {
-                    setSelectedTypes((selectedTypes) =>
-                      selectedTypes.includes(type)
-                        ? selectedTypes.filter((t) => t !== type)
-                        : [...selectedTypes, type]
+                    setSelectedTypes((prev) =>
+                      prev.includes(type)
+                        ? prev.filter((t) => t !== type)
+                        : [...prev, type]
                     );
                   }
                 }}
@@ -684,7 +671,7 @@ const HomeScreen = () => {
         </View>
       </View>
 
-      {/* Lista događaja NOVI DIZAJN */}
+      {/* Lista događaja */}
       <ScrollView
         contentContainerStyle={styles.scrollContainer}
         refreshControl={
@@ -702,9 +689,15 @@ const HomeScreen = () => {
           </Text>
         ) : (
           filteredEvents.map((event) => {
-            const imgUri = event.imageUrl
-              ? `${API_ORIGIN}${event.imageUrl}`
-              : null;
+            const rawPath =
+              event.imageUrl ??
+              event.ImageUrl ??
+              event.imageURL ??
+              event.image_path ??
+              null;
+
+            const imgUri = buildImageUrl(rawPath);
+
             return (
               <View key={event.id} style={styles.bigEventCard}>
                 {/* Cover slika */}
@@ -726,7 +719,15 @@ const HomeScreen = () => {
                     }
                     style={styles.cardImage}
                     resizeMode="cover"
+                    onError={(e) => {
+                      console.log(
+                        "Image load error:",
+                        imgUri,
+                        e?.nativeEvent?.error
+                      );
+                    }}
                   />
+
                   {/* TYPE LABEL (gore desno) */}
                   <View style={styles.cardTypeLabel}>
                     <Text style={styles.cardTypeLabelText}>{event.type}</Text>
@@ -793,7 +794,6 @@ export default HomeScreen;
 
 // ----------- STILOVI -----------
 const styles = StyleSheet.create({
-  // ... sve tvoje prethodne stilove ...
   container: { flex: 1, backgroundColor: "#fff" },
   absoluteOverlay: {
     position: "absolute",
@@ -1004,11 +1004,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     opacity: 0.7,
     marginRight: 8,
+    borderWidth: 2,
+    borderColor: "transparent",
   },
   tabText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
   scrollContainer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28 },
 
-  // NOVI DIZAJN DOGAĐAJA
+  // KARTICA DOGAĐAJA
   bigEventCard: {
     backgroundColor: "#fff",
     borderRadius: 18,

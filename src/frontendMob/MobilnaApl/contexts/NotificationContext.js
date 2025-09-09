@@ -381,6 +381,15 @@ export function NotificationProvider({ children }) {
       const uid = currentUidRef.current || (await getUserId());
       await AsyncStorage.setItem(readKeyFor(uid), JSON.stringify(allMap));
     } catch {}
+
+    try {
+      const now = Date.now();
+      setHasNew(false);
+      setLastAckTs(now);
+      lastAckTsRef.current = now;
+      const uid = currentUidRef.current || (await getUserId());
+      await AsyncStorage.setItem(ackKeyFor(uid), String(now));
+    } catch {}
   }, []);
 
   const markAsRead = useCallback(async (id) => {
@@ -483,6 +492,14 @@ export function NotificationProvider({ children }) {
     }
   }, [addLocalNotification, fetchNotifications]);
 
+  const restartHub = useCallback(async () => {
+    try {
+      await stopHub();
+    } catch {}
+    connectedRef.current = false;
+    await startHub();
+  }, [stopHub, startHub]);
+
   const stopHub = useCallback(async () => {
     try {
       if (hubRef.current) {
@@ -559,6 +576,7 @@ export function NotificationProvider({ children }) {
       markAllRead,
       markAsRead,
       acknowledgeNew,
+      restartHub,
     }),
     [
       notifications,
@@ -570,6 +588,7 @@ export function NotificationProvider({ children }) {
       markAllRead,
       markAsRead,
       acknowledgeNew,
+      restartHub,
     ]
   );
 

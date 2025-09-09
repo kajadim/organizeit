@@ -47,7 +47,7 @@ namespace backend_obe_ap.Controllers
         {
             
             if (!ObjectId.TryParse(eventId, out _))
-                return BadRequest(new { message = "Nevažeći format eventId." });
+                return BadRequest(new { message = "Invalid eventId format." });
 
             var types = await _ticketTypeService.GetAvailableByEvent(eventId);
 
@@ -59,7 +59,7 @@ namespace backend_obe_ap.Controllers
         public async Task<IActionResult> GetStats(string eventId)
         {
             if (!ObjectId.TryParse(eventId, out _))
-                return BadRequest(new { message = "Nevažeći format eventId." });
+                return BadRequest(new { message = "Invalid eventId format." });
 
             TicketStatsDto stats = await _ticketTypeService.GetStatsByEventAsync(eventId);
 
@@ -79,7 +79,7 @@ namespace backend_obe_ap.Controllers
         public async Task<IActionResult> Update(string ticketId, [FromBody] EditTicketTypeDto dto)
         {
             if (string.IsNullOrWhiteSpace(ticketId) || !ObjectId.TryParse(ticketId, out _))
-                return BadRequest(new { message = "Nevažeći ticketId." });
+                return BadRequest(new { message = "Invalid ticketId." });
 
             if (dto == null || string.IsNullOrWhiteSpace(dto.Type))
                 return BadRequest(new { message = "Type is required." });

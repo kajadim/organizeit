@@ -29,6 +29,7 @@ export default function ChooseResourcesScreen() {
     eventId: eventIdParam,
     selectedResources = [],
     selectedCards = [],
+    onSelect,
   } = route.params ?? {};
 
   const eid = useMemo(
@@ -497,23 +498,15 @@ export default function ChooseResourcesScreen() {
             <TouchableOpacity
               style={styles.cartBtn}
               onPress={() => {
-                navigation.reset({
-                  index: 1,
-                  routes: [
-                    {
-                      name: "EventDetails",
-                      params: { id: event?.id ?? event?._id },
-                    },
-                    {
-                      name: "SelectTicket",
-                      params: {
-                        event,
-                        selectedResources: cart,
-                        selectedCards,
-                      },
-                    },
-                  ],
+                const cb =
+                  typeof onSelect === "function"
+                    ? onSelect
+                    : route.params?.onSelect;
+                cb?.({
+                  selectedResources: cart,
+                  selectedCards,
                 });
+                navigation.goBack();
               }}
             >
               <Text style={styles.cartText}>CONTINUE ({cart.length})</Text>

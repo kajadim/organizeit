@@ -11,6 +11,7 @@ import {
   Image,
   ScrollView,
   Platform,
+  Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -45,6 +46,7 @@ export default function ProfileScreen() {
   const [showDeposit, setShowDeposit] = useState(false);
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
 
   const [toast, setToast] = useState({
     visible: false,
@@ -123,6 +125,19 @@ export default function ProfileScreen() {
     };
 
     fetchUserAndEvents();
+  }, []);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardDidShow", () =>
+      setKbOpen(true)
+    );
+    const hideSub = Keyboard.addListener("keyboardDidHide", () =>
+      setKbOpen(false)
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
   }, []);
 
   const onEventPress = (event) => {
@@ -265,7 +280,10 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>My balance</Text>
         <TouchableOpacity
           style={styles.depositBtn}
-          onPress={() => setShowDeposit(true)}
+          onPress={() => {
+            setAmount("");
+            setShowDeposit(true);
+          }}
         >
           <Text style={styles.depositText}>Deposit Money</Text>
         </TouchableOpacity>
@@ -313,11 +331,24 @@ export default function ProfileScreen() {
         transparent
         visible={showDeposit}
         animationType="fade"
-        onRequestClose={() => setShowDeposit(false)}
+        onRequestClose={() => {
+          if (!submitting) {
+            setShowDeposit(false);
+            setAmount("");
+          }
+        }}
       >
         <Pressable
           style={styles.modalOverlay}
-          onPress={() => !submitting && setShowDeposit(false)}
+          onPress={() => {
+            if (submitting) return;
+            if (kbOpen) {
+              Keyboard.dismiss();
+              return;
+            }
+            setShowDeposit(false);
+            setAmount("");
+          }}
         >
           <View />
         </Pressable>
@@ -352,7 +383,11 @@ export default function ProfileScreen() {
 
           <TouchableOpacity
             style={styles.cancelBtn}
-            onPress={() => !submitting && setShowDeposit(false)}
+            onPress={() => {
+              if (submitting) return;
+              setShowDeposit(false);
+              setAmount("");
+            }}
           >
             <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
