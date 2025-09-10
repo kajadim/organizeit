@@ -20,7 +20,12 @@ import { useNotification } from "../contexts/NotificationContext";
 export default function GoToCartScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { event, selectedResources = [], selectedCards = [] } = route.params;
+  const {
+    event,
+    selectedResources = [],
+    selectedCards = [],
+    onUpdate,
+  } = route.params;
   const eventId = event?.id;
 
   const [cart, setCart] = useState([...selectedResources]);
@@ -66,11 +71,10 @@ export default function GoToCartScreen() {
 
   // CONFIRM (vraca nazad)
   const handleConfirm = () => {
-    navigation.navigate("SelectTicket", {
-      event,
-      selectedCards: cards,
-      selectedResources: cart,
-    });
+    if (typeof onUpdate === "function") {
+      onUpdate({ cards, resources: cart });
+    }
+    navigation.goBack();
   };
 
   // HANDLUJ KUPI (KUPOVINA)

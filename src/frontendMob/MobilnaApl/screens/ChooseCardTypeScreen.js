@@ -40,8 +40,11 @@ export default function ChooseCardTypeScreen() {
         // Prepiši količine iz prethodnog izbora (ako ga ima)
         let q = {};
         res.data.forEach((t) => {
-          const prev = selectedCards.find((c) => c.id === t.id);
-          q[t.id] = prev ? prev.quantity : 0;
+          const prev = selectedCards.find(
+            (c) => (c.id ?? c._id) === (t.id ?? t._id)
+          );
+          const key = t.id ?? t._id;
+          q[key] = prev ? prev.quantity : 0;
         });
         setQuantities(q);
       } catch (err) {
@@ -125,27 +128,23 @@ export default function ChooseCardTypeScreen() {
       {/* GO TO CART DUGME */}
       <View style={styles.cartBtnWrap}>
         <TouchableOpacity
-          style={[styles.cartBtn]}
+          disabled={loading}
+          style={[styles.cartBtn, loading && { opacity: 0.6 }]}
           onPress={() => {
-            navigation.reset({
-              index: 1,
-              routes: [
-                { name: "EventDetails", params: { id: event.id } },
-                {
-                  name: "SelectTicket",
-                  params: {
-                    event,
-                    selectedResources,
-                    selectedCards: ticketTypes
-                      .map((t) => ({
-                        ...t,
-                        quantity: quantities[t.id] || 0,
-                      }))
-                      .filter((t) => t.quantity > 0),
-                  },
-                },
-              ],
+            const chosen = ticketTypes
+              .map((t) => ({
+                ...t,
+                quantity: quantities[t.id] || 0,
+              }))
+              .filter((t) => t.quantity > 0);
+
+            (typeof onSelect === "function"
+              ? onSelect
+              : route.params?.onSelect)?.({
+              selectedCards: chosen,
+              selectedResources,
             });
+            navigation.goBack();
           }}
         >
           <Text style={styles.cartText}>CONTINUE ({totalSelected})</Text>

@@ -19,7 +19,7 @@ namespace backend_obe_ap.Controllers
             _organizerService = organizerService;
         }
 
-        [Authorize(Roles = "organizer")]
+        [Authorize(Roles = "organizer,customer")]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(string id)
         {

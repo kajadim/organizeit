@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useLoader } from "../contexts/LoaderContext";
 import { API_URL } from "@env";
@@ -21,6 +22,17 @@ import MapLeafletWeb from "./MapLeafletWeb";
 const API_URL_EVENTS = `${API_URL}/Events`;
 const MAP_HEIGHT = 256;
 const MAP_WIDTH = Dimensions.get("window").width;
+
+async function getToken() {
+  try {
+    const raw = await AsyncStorage.getItem("user");
+    if (!raw) return null;
+    const u = JSON.parse(raw);
+    return u?.token ?? u?.accessToken ?? u?.data?.token ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export default function EventDetailsScreen() {
   const route = useRoute();
@@ -57,17 +69,23 @@ export default function EventDetailsScreen() {
   // Za organizatora
   useEffect(() => {
     if (!event?.organizerId) return;
-    const fetchOrganizer = async () => {
+    (async () => {
       try {
-        const res = await fetch(`${API_URL}/organizers/${event.organizerId}`);
-        if (!res.ok) throw new Error("No organizer");
+        const token = await getToken();
+        const headers = {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
+        const res = await fetch(`${API_URL}/organizers/${event.organizerId}`, {
+          headers,
+        });
+        if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
         setOrganizer(data);
-      } catch (e) {
+      } catch {
         setOrganizer(null);
       }
-    };
-    fetchOrganizer();
+    })();
   }, [event]);
 
   const openInMaps = () => {

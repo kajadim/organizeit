@@ -171,10 +171,14 @@ export default function BuyTicketScreen() {
               navigation.navigate("ChooseCardType", {
                 eventId: event.id,
                 selectedCards: cards,
-                onSelect: (selected) => setCards(selected),
                 selectedResources: resources,
                 event,
                 fromScreen: route.params?.fromScreen,
+                onSelect: ({ selectedCards, selectedResources }) => {
+                  if (Array.isArray(selectedCards)) setCards(selectedCards);
+                  if (Array.isArray(selectedResources))
+                    setResources(selectedResources);
+                },
               })
             }
           >
@@ -203,6 +207,11 @@ export default function BuyTicketScreen() {
             selectedResources: resources,
             selectedCards: cards,
             fromScreen: route.params?.fromScreen,
+            onSelect: ({ selectedResources, selectedCards }) => {
+              if (Array.isArray(selectedResources))
+                setResources(selectedResources);
+              if (Array.isArray(selectedCards)) setCards(selectedCards);
+            },
           })
         }
       >
@@ -257,6 +266,10 @@ export default function BuyTicketScreen() {
             event,
             selectedCards: cards,
             selectedResources: resources,
+            onUpdate: ({ cards: nextCards, resources: nextResources }) => {
+              setCards(nextCards);
+              setResources(nextResources);
+            },
           });
         }}
       >
